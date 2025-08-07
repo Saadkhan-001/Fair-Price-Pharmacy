@@ -20,6 +20,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAppSettings, type AppSettings } from '@/context/app-settings-context';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 
 const storeSettingsFormSchema = z.object({
   storeName: z.string().min(2, { message: 'Store name must be at least 2 characters.' }),
@@ -505,3 +506,5 @@ export default function SettingsPage() {
     </div>
   );
 }
+
+    
