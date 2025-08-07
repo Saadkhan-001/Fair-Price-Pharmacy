@@ -31,8 +31,8 @@ const billSettingsSchema = z.object({
 
 const appSettingsFormSchema = z.object({
   defaultDiscountPercentage: z.coerce.number().min(0).max(100).optional(),
-  cashiers: z.array(z.string()),
-  paymentMethods: z.array(z.string()),
+  cashiers: z.array(z.string()).optional(),
+  paymentMethods: z.array(z.string()).optional(),
   nextOrderNumber: z.coerce.number().min(1),
   orderNumberPrefix: z.string().optional(),
   general: billSettingsSchema,
@@ -201,7 +201,8 @@ export default function SettingsPage() {
 
     const handleSaveToFile = () => {
         try {
-            const settingsJson = JSON.stringify(form.getValues(), null, 2);
+            const currentSettings = form.getValues();
+            const settingsJson = JSON.stringify(currentSettings, null, 2);
             const blob = new Blob([settingsJson], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -245,6 +246,7 @@ export default function SettingsPage() {
                                 description: 'Your settings have been loaded successfully.',
                             });
                         } else {
+                            console.error('Zod validation error:', result.error);
                             throw new Error('Invalid settings file format.');
                         }
                     } catch (error) {
@@ -521,5 +523,4 @@ export default function SettingsPage() {
       </FormProvider>
     </div>
   );
-
-    
+}
