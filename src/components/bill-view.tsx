@@ -16,6 +16,7 @@ interface BillViewProps {
       policies?: string;
       footerMessage?: string;
       showBarcode?: boolean;
+      orderNumberPrefix?: string;
   };
   orderId?: string;
   paymentMethod?: string;
@@ -42,12 +43,13 @@ export function BillView({
     policies,
     footerMessage = 'Thank you for your visit!',
     showBarcode = true,
+    orderNumberPrefix = 'FPP',
   } = settings;
 
   const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const discountPercentage = subtotal > 0 ? (discount / subtotal) * 100 : 0;
   const billDate = new Date().toLocaleString('en-US', { timeZone: 'Asia/Karachi' });
-  const finalOrderId = orderId || 'ORD-' + Date.now();
+  const finalOrderId = orderId || `${orderNumberPrefix}-${Date.now()}`;
   const policyItems = policies?.split('\n').filter(p => p.trim() !== '');
 
   return (
@@ -70,7 +72,7 @@ export function BillView({
             {paymentMethod && <span className="text-right">Paid Via: {paymentMethod}</span>}
         </div>
       </div>
-      <Separator className="my-2 bg-foreground h-px" />
+      <Separator className="my-2 bg-foreground h-px font-bold" />
       <ul>
         {order.map((item) => (
           <li key={item.id} className="flex justify-between my-1">
@@ -81,7 +83,7 @@ export function BillView({
           </li>
         ))}
       </ul>
-      <Separator className="my-2 bg-foreground h-px" />
+      <Separator className="my-2 bg-foreground h-px font-bold" />
       <div className="space-y-1">
         <div className="flex justify-between">
           <span>Subtotal</span>
@@ -93,7 +95,7 @@ export function BillView({
                 <span>-PKR {discount.toFixed(2)}</span>
             </div>
         )}
-        <Separator className="my-1 bg-foreground h-px" />
+        <Separator className="my-1 bg-foreground h-px font-bold" />
         <div className="flex justify-between font-bold text-base">
           <span>Total</span>
           <span>PKR {total.toFixed(2)}</span>
@@ -101,10 +103,10 @@ export function BillView({
       </div>
       {policyItems && policyItems.length > 0 && (
         <>
-            <Separator className="my-2 bg-foreground h-px" />
+            <Separator className="my-2 bg-foreground h-px font-bold" />
             <div className="text-left p-2 border-t border-b border-foreground/50">
                 <p className="font-bold mb-1 text-xs text-center">Policies</p>
-                 <div className="text-foreground/80 text-[11px] space-y-1">
+                 <div className="text-foreground/80 text-[11px] space-y-0">
                     {policyItems.map((policy, index) => (
                         <div key={index}>
                             <span>{policy}</span>
@@ -120,7 +122,7 @@ export function BillView({
         </div>
       )}
       <p className="text-center text-xs mt-4">{footerMessage}</p>
-      <Separator className="my-2 bg-foreground h-px" />
+      <Separator className="my-2 bg-foreground h-px font-bold" />
       <p className="text-center text-[10px] mt-2 text-muted-foreground">Developed by Saadkhan +923165794442</p>
     </div>
   );

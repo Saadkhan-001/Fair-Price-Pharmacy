@@ -41,7 +41,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, on
 
   const handlePayment = () => {
     // In a real app, this would involve API calls to a payment provider.
-    const newOrderId = `ORD-${settings.nextOrderNumber}`;
+    const newOrderId = `${settings.orderNumberPrefix || 'FPP'}-${settings.nextOrderNumber}`;
     setOrderId(newOrderId);
     setSettings({ nextOrderNumber: settings.nextOrderNumber + 1 });
     

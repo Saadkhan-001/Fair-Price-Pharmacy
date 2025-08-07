@@ -14,6 +14,7 @@ interface AppSettings {
   cashiers: string[];
   paymentMethods: string[];
   nextOrderNumber: number;
+  orderNumberPrefix: string;
 }
 
 const defaultSettings: AppSettings = {
@@ -31,6 +32,7 @@ Store below 25°C, dry & away from sunlight.`,
   cashiers: ['Admin', 'Saad'],
   paymentMethods: ['Cash', 'Credit Card', 'Easypaisa'],
   nextOrderNumber: 1,
+  orderNumberPrefix: 'FPP',
 };
 
 interface AppSettingsContextType {

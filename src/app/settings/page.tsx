@@ -33,6 +33,7 @@ const storeSettingsFormSchema = z.object({
   cashiers: z.array(z.string()),
   paymentMethods: z.array(z.string()),
   nextOrderNumber: z.coerce.number().min(1, { message: 'Order number must be at least 1.' }),
+  orderNumberPrefix: z.string().optional(),
 });
 
 const users = [
@@ -113,7 +114,7 @@ export default function SettingsPage() {
   const mockDiscountPercentage = formValues.defaultDiscountPercentage || 0;
   const mockDiscount = (mockSubtotal * mockDiscountPercentage) / 100;
   const mockTotal = mockSubtotal - mockDiscount;
-  const mockOrderId = `ORD-${formValues.nextOrderNumber || 'PREVIEW'}`;
+  const mockOrderId = `${formValues.orderNumberPrefix || 'FPP'}-${formValues.nextOrderNumber || 'PREVIEW'}`;
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -201,7 +202,24 @@ export default function SettingsPage() {
                         </FormItem>
                       )}
                     />
-                     <FormField
+                     <div className="grid grid-cols-2 gap-4">
+                        <FormField
+                            control={form.control}
+                            name="orderNumberPrefix"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Order Number Prefix</FormLabel>
+                                <FormControl>
+                                    <Input placeholder="FPP" {...field} />
+                                </FormControl>
+                                <FormDescription>
+                                    A prefix for your order numbers.
+                                </FormDescription>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                        <FormField
                         control={form.control}
                         name="nextOrderNumber"
                         render={({ field }) => (
@@ -211,12 +229,13 @@ export default function SettingsPage() {
                                 <Input type="number" placeholder="1" {...field} />
                             </FormControl>
                             <FormDescription>
-                                The next order will use this number. It will increment automatically.
+                                The next order number.
                             </FormDescription>
                             <FormMessage />
                             </FormItem>
                         )}
                         />
+                    </div>
                     <FormField
                       control={form.control}
                       name="defaultDiscountPercentage"
