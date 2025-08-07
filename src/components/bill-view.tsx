@@ -41,6 +41,7 @@ export function BillView({
   } = settings;
 
   const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  const discountPercentage = subtotal > 0 ? (discount / subtotal) * 100 : 0;
   const billDate = new Date().toLocaleString('en-US', { timeZone: 'Asia/Karachi' });
   const finalOrderId = orderId || 'ORD-' + Date.now();
   const policyItems = policies?.split('\n').filter(p => p.trim() !== '');
@@ -80,7 +81,7 @@ export function BillView({
         </div>
         {discount > 0 && (
             <div className="flex justify-between">
-                <span>Discount</span>
+                <span>Discount ({discountPercentage.toFixed(1)}%)</span>
                 <span>-PKR {discount.toFixed(2)}</span>
             </div>
         )}
@@ -95,7 +96,7 @@ export function BillView({
             <Separator className="my-2" />
             <div className="text-center p-2 border-t border-b">
                 <p className="font-bold mb-1 text-xs">Policies</p>
-                 <div className="text-left text-muted-foreground text-[10px]">
+                 <div className="text-left text-muted-foreground text-[10px] space-y-0">
                     {policyItems.map((policy, index) => (
                         <div key={index} className="flex items-start">
                             <span className="mr-2">→</span>
