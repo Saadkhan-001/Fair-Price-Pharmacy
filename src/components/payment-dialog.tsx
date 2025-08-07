@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
-import { ReceiptPreview } from './receipt-preview';
+import { BillView } from './bill-view';
 import type { OrderItem } from '@/app/page';
 
 interface PaymentDialogProps {
@@ -41,7 +41,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total, order, onPaymentSuc
   
   const handlePrintReceipt = () => {
     // In a real app, this would trigger the browser's print dialog
-    alert('Printing receipt...');
+    alert('Printing bill...');
   };
 
   const change = cashReceived !== null ? cashReceived - total : 0;
@@ -106,10 +106,10 @@ export function PaymentDialog({ isOpen, onOpenChange, total, order, onPaymentSuc
             <h2 className="text-2xl font-bold mb-2">Payment Successful!</h2>
             <p className="text-muted-foreground mb-6">Change due: PKR {change > 0 ? change.toFixed(2) : '0.00'}</p>
             <div className="w-full max-w-sm mx-auto bg-background/50 p-4 rounded-lg border-dashed border mb-6">
-                <ReceiptPreview order={order} total={total} />
+                <BillView order={order} total={total} />
             </div>
             <div className="flex w-full space-x-4">
-              <Button variant="outline" className="w-full" onClick={handlePrintReceipt}>Print Receipt</Button>
+              <Button variant="outline" className="w-full" onClick={handlePrintReceipt}>Print Bill</Button>
               <Button className="w-full" onClick={handleNewSale}>New Sale</Button>
             </div>
           </div>

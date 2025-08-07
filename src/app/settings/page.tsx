@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { MoreHorizontal, PlusCircle } from 'lucide-react';
-import { ReceiptPreview } from '@/components/receipt-preview';
+import { BillView } from '@/components/bill-view';
 import { products } from '@/lib/products';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
@@ -104,7 +104,7 @@ export default function SettingsPage() {
                       name="footerMessage"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Receipt Footer Message</FormLabel>
+                          <FormLabel>Bill Footer Message</FormLabel>
                           <FormControl>
                             <Input placeholder="Thank you for your visit!" {...field} />
                           </FormControl>
@@ -119,9 +119,9 @@ export default function SettingsPage() {
             </Card>
             <Card className="lg:col-span-3">
                <CardContent className="p-6 flex flex-col items-center justify-center gap-4">
-                <h3 className="text-lg font-semibold text-center">Receipt Preview</h3>
+                <h3 className="text-lg font-semibold text-center">Bill Preview</h3>
                 <div className="w-full max-w-sm mx-auto bg-card-foreground/5 p-4 rounded-lg">
-                    <ReceiptPreview
+                    <BillView
                         order={mockOrder}
                         total={mockTotal}
                         storeName={formValues.storeName || 'Fair Price Pharmacy'}

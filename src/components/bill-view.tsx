@@ -1,29 +1,29 @@
 import type { OrderItem } from '@/app/page';
 import { Separator } from './ui/separator';
 
-interface ReceiptPreviewProps {
+interface BillViewProps {
   order: OrderItem[];
   total: number;
   storeName?: string;
   footerMessage?: string;
 }
 
-export function ReceiptPreview({
+export function BillView({
   order,
   total,
   storeName = 'Fair Price Pharmacy',
   footerMessage = 'Thank you for your visit!',
-}: ReceiptPreviewProps) {
+}: BillViewProps) {
   const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const tax = total - subtotal;
 
-  const receiptDate = new Date().toLocaleString('en-US', { timeZone: 'Asia/Karachi' });
+  const billDate = new Date().toLocaleString('en-US', { timeZone: 'Asia/Karachi' });
 
   return (
     <div className="bg-background p-4 rounded-lg font-mono text-sm text-foreground w-full">
       <div className="text-center mb-4">
         <h3 className="font-bold text-lg">{storeName}</h3>
-        <p className="text-xs">{receiptDate} (PKT)</p>
+        <p className="text-xs">{billDate} (PKT)</p>
       </div>
       <Separator className="my-2" />
       <ul>
