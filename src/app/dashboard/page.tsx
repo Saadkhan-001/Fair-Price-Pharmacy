@@ -6,17 +6,17 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/
 import type { ChartConfig } from '@/components/ui/chart';
 
 const salesData = [
-  { month: 'January', sales: 4000 },
-  { month: 'February', sales: 3000 },
-  { month: 'March', sales: 5000 },
-  { month: 'April', sales: 4500 },
-  { month: 'May', sales: 6000 },
-  { month: 'June', sales: 5500 },
+  { month: 'January', sales: 1200000 },
+  { month: 'February', sales: 900000 },
+  { month: 'March', sales: 1500000 },
+  { month: 'April', sales: 1350000 },
+  { month: 'May', sales: 1800000 },
+  { month: 'June', sales: 1650000 },
 ];
 
 const salesChartConfig = {
   sales: {
-    label: 'Sales ($)',
+    label: 'Sales (PKR)',
     color: 'hsl(var(--primary))',
   },
 } satisfies ChartConfig;
@@ -61,10 +61,10 @@ export default function DashboardPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
-            <span className="text-sm text-muted-foreground">$</span>
+            <span className="text-sm text-muted-foreground">PKR</span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">$45,231.89</div>
+            <div className="text-2xl font-bold">12,587,965</div>
             <p className="text-xs text-muted-foreground">+20.1% from last month</p>
           </CardContent>
         </Card>
@@ -81,10 +81,10 @@ export default function DashboardPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Average Order Value</CardTitle>
-            <span className="text-sm text-muted-foreground">$</span>
+            <span className="text-sm text-muted-foreground">PKR</span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">$12.75</div>
+            <div className="text-2xl font-bold">3,540</div>
             <p className="text-xs text-muted-foreground">+5.2% from last month</p>
           </CardContent>
         </Card>

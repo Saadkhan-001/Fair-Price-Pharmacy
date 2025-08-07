@@ -85,7 +85,7 @@ export default function POSPage() {
                 </CardContent>
                 <CardFooter className="p-3 flex-col items-start">
                   <p className="font-semibold text-sm">{product.name}</p>
-                  <p className="text-xs text-muted-foreground">${product.price.toFixed(2)}</p>
+                  <p className="text-xs text-muted-foreground">PKR {product.price.toFixed(2)}</p>
                 </CardFooter>
               </Card>
             ))}
@@ -127,14 +127,14 @@ export default function POSPage() {
                     />
                     <div className="flex-1">
                       <p className="font-medium">{item.name}</p>
-                      <p className="text-sm text-muted-foreground">${item.price.toFixed(2)}</p>
+                      <p className="text-sm text-muted-foreground">PKR {item.price.toFixed(2)}</p>
                     </div>
                     <div className="flex items-center space-x-2">
                       <Button variant="outline" size="icon" className="h-6 w-6" onClick={() => updateQuantity(item.id, item.quantity - 1)}> - </Button>
                       <span>{item.quantity}</span>
                       <Button variant="outline" size="icon" className="h-6 w-6" onClick={() => updateQuantity(item.id, item.quantity + 1)}> + </Button>
                     </div>
-                    <p className="font-medium w-16 text-right">${(item.price * item.quantity).toFixed(2)}</p>
+                    <p className="font-medium w-16 text-right">PKR {(item.price * item.quantity).toFixed(2)}</p>
                   </li>
                 ))}
               </ul>
@@ -146,16 +146,16 @@ export default function POSPage() {
             <div className="w-full space-y-2 text-sm">
               <div className="flex justify-between">
                 <p>Subtotal</p>
-                <p>${subtotal.toFixed(2)}</p>
+                <p>PKR {subtotal.toFixed(2)}</p>
               </div>
               <div className="flex justify-between">
                 <p>Tax ({(taxRate * 100).toFixed(0)}%)</p>
-                <p>${tax.toFixed(2)}</p>
+                <p>PKR {tax.toFixed(2)}</p>
               </div>
               <Separator />
               <div className="flex justify-between font-bold text-lg">
                 <p>Total</p>
-                <p>${total.toFixed(2)}</p>
+                <p>PKR {total.toFixed(2)}</p>
               </div>
             </div>
             <Button
@@ -163,7 +163,7 @@ export default function POSPage() {
               onClick={() => setPaymentDialogOpen(true)}
               disabled={order.length === 0}
             >
-              Charge ${total.toFixed(2)}
+              Charge PKR {total.toFixed(2)}
             </Button>
           </CardFooter>
         )}

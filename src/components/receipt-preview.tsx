@@ -17,11 +17,13 @@ export function ReceiptPreview({
   const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const tax = total - subtotal;
 
+  const receiptDate = new Date().toLocaleString('en-US', { timeZone: 'Asia/Karachi' });
+
   return (
     <div className="bg-background p-4 rounded-lg font-mono text-sm text-foreground w-full">
       <div className="text-center mb-4">
         <h3 className="font-bold text-lg">{storeName}</h3>
-        <p className="text-xs">{new Date().toLocaleString()}</p>
+        <p className="text-xs">{receiptDate} (PKT)</p>
       </div>
       <Separator className="my-2" />
       <ul>
@@ -30,7 +32,7 @@ export function ReceiptPreview({
             <span>
               {item.quantity} x {item.name}
             </span>
-            <span>${(item.price * item.quantity).toFixed(2)}</span>
+            <span>PKR {(item.price * item.quantity).toFixed(2)}</span>
           </li>
         ))}
       </ul>
@@ -38,15 +40,15 @@ export function ReceiptPreview({
       <div className="space-y-1">
         <div className="flex justify-between">
           <span>Subtotal</span>
-          <span>${subtotal.toFixed(2)}</span>
+          <span>PKR {subtotal.toFixed(2)}</span>
         </div>
         <div className="flex justify-between">
           <span>Tax</span>
-          <span>${tax.toFixed(2)}</span>
+          <span>PKR {tax.toFixed(2)}</span>
         </div>
         <div className="flex justify-between font-bold text-base">
           <span>Total</span>
-          <span>${total.toFixed(2)}</span>
+          <span>PKR {total.toFixed(2)}</span>
         </div>
       </div>
       <Separator className="my-2" />
