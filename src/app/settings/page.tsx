@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -43,21 +44,26 @@ const appSettingsFormSchema = z.object({
 
 const BillSettingsForm = ({ templateType }: { templateType: 'general' | 'sehatCard' | 'wholesale' }) => {
     const { control, setValue, watch } = useFormContext();
-    const logoUrl = watch(`${templateType}.logoUrl`);
+    const logoUrl = watch('general.logoUrl');
 
     const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
       if (file) {
           const reader = new FileReader();
           reader.onloadend = () => {
-              setValue(`${templateType}.logoUrl`, reader.result as string, { shouldDirty: true });
+              const newLogoUrl = reader.result as string;
+              setValue('general.logoUrl', newLogoUrl, { shouldDirty: true });
+              setValue('sehatCard.logoUrl', newLogoUrl, { shouldDirty: true });
+              setValue('wholesale.logoUrl', newLogoUrl, { shouldDirty: true });
           };
           reader.readAsDataURL(file);
       }
     };
 
     const clearLogo = () => {
-        setValue(`${templateType}.logoUrl`, '', { shouldDirty: true });
+        setValue('general.logoUrl', '', { shouldDirty: true });
+        setValue('sehatCard.logoUrl', '', { shouldDirty: true });
+        setValue('wholesale.logoUrl', '', { shouldDirty: true });
     }
 
     return (
@@ -447,3 +453,4 @@ export default function SettingsPage() {
     </div>
   );
 }
+
