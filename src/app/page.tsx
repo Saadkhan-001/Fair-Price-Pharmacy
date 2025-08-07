@@ -1,3 +1,181 @@
-export default function Home() {
-  return <></>;
+'use client';
+
+import { useState } from 'react';
+import Image from 'next/image';
+import { PlusCircle, Trash2, X } from 'lucide-react';
+import { products, type Product } from '@/lib/products';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Separator } from '@/components/ui/separator';
+import { PaymentDialog } from '@/components/payment-dialog';
+import { useToast } from '@/hooks/use-toast';
+
+export type OrderItem = Product & {
+  quantity: number;
+};
+
+export default function POSPage() {
+  const [order, setOrder] = useState<OrderItem[]>([]);
+  const [isPaymentDialogOpen, setPaymentDialogOpen] = useState(false);
+  const { toast } = useToast();
+
+  const addToOrder = (product: Product) => {
+    setOrder((prevOrder) => {
+      const existingItem = prevOrder.find((item) => item.id === product.id);
+      if (existingItem) {
+        return prevOrder.map((item) =>
+          item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
+        );
+      }
+      return [...prevOrder, { ...product, quantity: 1 }];
+    });
+  };
+
+  const updateQuantity = (productId: string, quantity: number) => {
+    if (quantity <= 0) {
+      setOrder((prevOrder) => prevOrder.filter((item) => item.id !== productId));
+    } else {
+      setOrder((prevOrder) =>
+        prevOrder.map((item) => (item.id === productId ? { ...item, quantity } : item))
+      );
+    }
+  };
+
+  const clearOrder = () => {
+    setOrder([]);
+  };
+
+  const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  const taxRate = 0.08;
+  const tax = subtotal * taxRate;
+  const total = subtotal + tax;
+
+  const handlePaymentSuccess = () => {
+    toast({
+      title: 'Payment Successful',
+      description: 'The order has been completed.',
+    });
+    clearOrder();
+  };
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-3 h-screen max-h-screen overflow-hidden">
+      <div className="lg:col-span-2 p-4 flex flex-col">
+        <header className="mb-4">
+          <h1 className="text-3xl font-bold tracking-tight">Products</h1>
+        </header>
+        <ScrollArea className="flex-1">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+            {products.map((product) => (
+              <Card
+                key={product.id}
+                className="overflow-hidden cursor-pointer transition-all hover:shadow-lg hover:-translate-y-1"
+                onClick={() => addToOrder(product)}
+              >
+                <CardContent className="p-0">
+                  <Image
+                    src={product.image}
+                    alt={product.name}
+                    width={300}
+                    height={300}
+                    className="aspect-square object-cover"
+                    data-ai-hint={product.hint}
+                  />
+                </CardContent>
+                <CardFooter className="p-3 flex-col items-start">
+                  <p className="font-semibold text-sm">{product.name}</p>
+                  <p className="text-xs text-muted-foreground">${product.price.toFixed(2)}</p>
+                </CardFooter>
+              </Card>
+            ))}
+          </div>
+        </ScrollArea>
+      </div>
+
+      <Card className="lg:col-span-1 m-4 rounded-xl shadow-lg flex flex-col">
+        <CardHeader>
+          <CardTitle className="flex justify-between items-center">
+            <span>Current Order</span>
+            {order.length > 0 && (
+              <Button variant="ghost" size="icon" onClick={clearOrder} className="text-muted-foreground hover:text-destructive">
+                <Trash2 className="h-5 w-5" />
+              </Button>
+            )}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="flex-1 flex flex-col p-0">
+          <ScrollArea className="flex-1 px-6">
+            {order.length === 0 ? (
+              <div className="h-full flex items-center justify-center">
+                <div className="text-center text-muted-foreground">
+                  <PlusCircle className="mx-auto h-12 w-12" />
+                  <p className="mt-2">Click on a product to start an order.</p>
+                </div>
+              </div>
+            ) : (
+              <ul className="space-y-4">
+                {order.map((item) => (
+                  <li key={item.id} className="flex items-center space-x-4">
+                    <Image
+                      src={item.image}
+                      alt={item.name}
+                      width={48}
+                      height={48}
+                      className="rounded-md"
+                       data-ai-hint={item.hint}
+                    />
+                    <div className="flex-1">
+                      <p className="font-medium">{item.name}</p>
+                      <p className="text-sm text-muted-foreground">${item.price.toFixed(2)}</p>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <Button variant="outline" size="icon" className="h-6 w-6" onClick={() => updateQuantity(item.id, item.quantity - 1)}> - </Button>
+                      <span>{item.quantity}</span>
+                      <Button variant="outline" size="icon" className="h-6 w-6" onClick={() => updateQuantity(item.id, item.quantity + 1)}> + </Button>
+                    </div>
+                    <p className="font-medium w-16 text-right">${(item.price * item.quantity).toFixed(2)}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </ScrollArea>
+        </CardContent>
+        {order.length > 0 && (
+          <CardFooter className="flex-col !p-6 bg-muted/50 mt-auto">
+            <div className="w-full space-y-2 text-sm">
+              <div className="flex justify-between">
+                <p>Subtotal</p>
+                <p>${subtotal.toFixed(2)}</p>
+              </div>
+              <div className="flex justify-between">
+                <p>Tax ({(taxRate * 100).toFixed(0)}%)</p>
+                <p>${tax.toFixed(2)}</p>
+              </div>
+              <Separator />
+              <div className="flex justify-between font-bold text-lg">
+                <p>Total</p>
+                <p>${total.toFixed(2)}</p>
+              </div>
+            </div>
+            <Button
+              className="w-full mt-4 text-lg py-6"
+              onClick={() => setPaymentDialogOpen(true)}
+              disabled={order.length === 0}
+            >
+              Charge ${total.toFixed(2)}
+            </Button>
+          </CardFooter>
+        )}
+      </Card>
+
+      <PaymentDialog
+        isOpen={isPaymentDialogOpen}
+        onOpenChange={setPaymentDialogOpen}
+        total={total}
+        order={order}
+        onPaymentSuccess={handlePaymentSuccess}
+      />
+    </div>
+  );
 }

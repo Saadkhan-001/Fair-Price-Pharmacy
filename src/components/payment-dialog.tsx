@@ -1,0 +1,120 @@
+'use client';
+
+import { useState } from 'react';
+import { CheckCircle, CreditCard, DollarSign } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
+import { ReceiptPreview } from './receipt-preview';
+import type { OrderItem } from '@/app/page';
+
+interface PaymentDialogProps {
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  total: number;
+  order: OrderItem[];
+  onPaymentSuccess: () => void;
+}
+
+export function PaymentDialog({ isOpen, onOpenChange, total, order, onPaymentSuccess }: PaymentDialogProps) {
+  const [paymentStatus, setPaymentStatus] = useState<'pending' | 'success'>('pending');
+  const [cashReceived, setCashReceived] = useState<number | null>(null);
+
+  const handlePayment = () => {
+    // In a real app, this would involve API calls to a payment provider.
+    setTimeout(() => {
+      setPaymentStatus('success');
+      onPaymentSuccess();
+    }, 1000);
+  };
+
+  const handleNewSale = () => {
+    onOpenChange(false);
+    // Use a timeout to allow the dialog to close before resetting state
+    setTimeout(() => {
+      setPaymentStatus('pending');
+      setCashReceived(null);
+    }, 300);
+  };
+  
+  const handlePrintReceipt = () => {
+    // In a real app, this would trigger the browser's print dialog
+    alert('Printing receipt...');
+  };
+
+  const change = cashReceived !== null ? cashReceived - total : 0;
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[480px]">
+        {paymentStatus === 'pending' ? (
+          <>
+            <DialogHeader>
+              <DialogTitle className="text-center text-2xl">Payment</DialogTitle>
+            </DialogHeader>
+            <div className="text-center mb-4">
+              <p className="text-muted-foreground">Total Amount Due</p>
+              <p className="text-4xl font-bold">${total.toFixed(2)}</p>
+            </div>
+            <Tabs defaultValue="card" className="w-full">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="card"><CreditCard className="mr-2 h-4 w-4" />Card</TabsTrigger>
+                <TabsTrigger value="cash"><DollarSign className="mr-2 h-4 w-4" />Cash</TabsTrigger>
+              </TabsList>
+              <TabsContent value="card" className="mt-4 space-y-4">
+                <div className="space-y-2">
+                    <Label htmlFor="card-number">Card Number</Label>
+                    <Input id="card-number" placeholder="**** **** **** ****" />
+                </div>
+                <div className="grid grid-cols-3 gap-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="expiry">Expiry</Label>
+                        <Input id="expiry" placeholder="MM/YY" />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="cvc">CVC</Label>
+                        <Input id="cvc" placeholder="***" />
+                    </div>
+                     <div className="space-y-2">
+                        <Label htmlFor="zip">ZIP</Label>
+                        <Input id="zip" placeholder="12345" />
+                    </div>
+                </div>
+                <Button className="w-full text-lg py-6" onClick={handlePayment}>Pay ${total.toFixed(2)}</Button>
+              </TabsContent>
+              <TabsContent value="cash" className="mt-4 space-y-4">
+                 <div className="space-y-2">
+                    <Label htmlFor="cash-received">Cash Received</Label>
+                    <Input id="cash-received" type="number" placeholder="e.g., 50.00" value={cashReceived ?? ''} onChange={(e) => setCashReceived(parseFloat(e.target.value) || null)} />
+                </div>
+                {cashReceived !== null && (
+                    <div className="text-center text-lg">
+                        <p>Change Due: <span className="font-bold">${change > 0 ? change.toFixed(2) : '0.00'}</span></p>
+                    </div>
+                )}
+                <Button className="w-full text-lg py-6" onClick={handlePayment} disabled={cashReceived === null || cashReceived < total}>
+                  Finalize Payment
+                </Button>
+              </TabsContent>
+            </Tabs>
+          </>
+        ) : (
+          <div className="flex flex-col items-center justify-center text-center py-8">
+            <CheckCircle className="h-16 w-16 text-green-500 mb-4" />
+            <h2 className="text-2xl font-bold mb-2">Payment Successful!</h2>
+            <p className="text-muted-foreground mb-6">Change due: ${change > 0 ? change.toFixed(2) : '0.00'}</p>
+            <div className="w-full max-w-sm mx-auto bg-background/50 p-4 rounded-lg border-dashed border mb-6">
+                <ReceiptPreview order={order} total={total} />
+            </div>
+            <div className="flex w-full space-x-4">
+              <Button variant="outline" className="w-full" onClick={handlePrintReceipt}>Print Receipt</Button>
+              <Button className="w-full" onClick={handleNewSale}>New Sale</Button>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
