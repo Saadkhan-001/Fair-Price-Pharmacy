@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -20,6 +21,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAppSettings } from '@/context/app-settings-context';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 
 const storeSettingsFormSchema = z.object({
   storeName: z.string().min(2, { message: 'Store name must be at least 2 characters.' }),
@@ -44,9 +46,19 @@ const users = [
 
 export default function SettingsPage() {
     const { toast } = useToast();
-    const { settings, setSettings } = useAppSettings();
+    const { 
+        settings, 
+        setSettings, 
+        templates, 
+        activeTemplateId, 
+        setActiveTemplateId,
+        addTemplate,
+        deleteTemplate
+    } = useAppSettings();
+
     const [newCashier, setNewCashier] = useState('');
     const [newPaymentMethod, setNewPaymentMethod] = useState('');
+    const [newProfileName, setNewProfileName] = useState('');
 
   const form = useForm<z.infer<typeof storeSettingsFormSchema>>({
     resolver: zodResolver(storeSettingsFormSchema),
@@ -109,6 +121,31 @@ export default function SettingsPage() {
     form.setValue('paymentMethods', updatedMethods);
   };
   
+  const handleAddProfile = () => {
+      if (newProfileName.trim() !== '') {
+          addTemplate(newProfileName.trim());
+          setNewProfileName('');
+          toast({
+              title: 'Template Created',
+              description: `New template "${newProfileName.trim()}" has been created.`,
+          });
+      }
+  }
+
+  const handleDeleteProfile = (id: string) => {
+      const templateToDelete = templates.find(t => t.id === id);
+      if (templateToDelete) {
+        if (confirm(`Are you sure you want to delete the "${templateToDelete.name}" template?`)) {
+            deleteTemplate(id);
+            toast({
+                title: 'Template Deleted',
+                description: `Template "${templateToDelete.name}" has been deleted.`,
+                variant: 'destructive'
+            });
+        }
+      }
+  }
+
   const mockOrder = products.slice(0, 2).map((p, i) => ({ ...p, quantity: i + 1 }));
   const mockSubtotal = mockOrder.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const mockDiscountPercentage = formValues.defaultDiscountPercentage || 0;
@@ -127,6 +164,7 @@ export default function SettingsPage() {
             <div className="flex justify-between items-center">
               <TabsList>
                 <TabsTrigger value="store">Store</TabsTrigger>
+                <TabsTrigger value="templates">Templates</TabsTrigger>
                 <TabsTrigger value="cashiers">Cashiers</TabsTrigger>
                 <TabsTrigger value="paymentMethods">Payment Methods</TabsTrigger>
                 <TabsTrigger value="users">Users</TabsTrigger>
@@ -136,6 +174,12 @@ export default function SettingsPage() {
             <TabsContent value="store" className="space-y-4">
               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
                 <Card className="lg:col-span-4">
+                  <CardHeader>
+                      <CardTitle>Store Settings</CardTitle>
+                      <CardDescription>
+                          You are editing the <Badge variant="outline">{settings.name}</Badge> template.
+                      </CardDescription>
+                  </CardHeader>
                   <CardContent className="p-6 space-y-8">
                     <FormField
                       control={form.control}
@@ -311,7 +355,7 @@ export default function SettingsPage() {
                             order={mockOrder}
                             total={mockTotal}
                             discount={mockDiscount}
-                            storeSettings={formValues}
+                            storeSettings={formValues as any}
                             orderId={mockOrderId}
                             cashierName={formValues.cashiers?.[0] || 'Admin'}
                             paymentMethod={formValues.paymentMethods?.[0] || 'Cash'}
@@ -320,6 +364,52 @@ export default function SettingsPage() {
                   </CardContent>
                 </Card>
               </div>
+            </TabsContent>
+
+            <TabsContent value="templates">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Manage Bill Templates</CardTitle>
+                        <CardDescription>Create and manage different settings profiles for your bills.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="mb-4 p-4 border rounded-lg">
+                            <Label htmlFor="new-profile-name" className="font-semibold">Create New Template</Label>
+                            <div className="flex gap-2 mt-2">
+                                <Input 
+                                    id="new-profile-name"
+                                    value={newProfileName}
+                                    onChange={(e) => setNewProfileName(e.target.value)}
+                                    placeholder="e.g., Sehat Card" 
+                                />
+                                <Button onClick={handleAddProfile}>Create</Button>
+                            </div>
+                        </div>
+
+                        <div className="space-y-2">
+                            {templates.map(template => (
+                                <div key={template.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50">
+                                    <div className="flex items-center gap-4">
+                                        <Badge variant={template.id === activeTemplateId ? 'default' : 'secondary'}>
+                                            {template.id === activeTemplateId ? 'Active' : 'Inactive'}
+                                        </Badge>
+                                        <span className="font-medium">{template.name}</span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        {template.id !== activeTemplateId && (
+                                            <Button variant="outline" size="sm" onClick={() => setActiveTemplateId(template.id)}>
+                                                Activate
+                                            </Button>
+                                        )}
+                                        <Button variant="ghost" size="icon" className="text-destructive" onClick={() => handleDeleteProfile(template.id)}>
+                                            <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </CardContent>
+                </Card>
             </TabsContent>
             
             <TabsContent value="cashiers">
@@ -423,5 +513,3 @@ export default function SettingsPage() {
     </div>
   );
 }
-
-    
