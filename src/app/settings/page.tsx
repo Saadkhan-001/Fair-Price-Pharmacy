@@ -32,7 +32,7 @@ const users = [
 export default function SettingsPage() {
     const { toast } = useToast();
     const [receiptSettings, setReceiptSettings] = useState({
-        storeName: 'Pharmacy POS',
+        storeName: 'Fair Price Pharmacy',
         footerMessage: 'Thank you for your visit!',
     });
 
@@ -128,7 +128,7 @@ export default function SettingsPage() {
                     <ReceiptPreview
                         order={mockOrder}
                         total={mockTotal}
-                        storeName={formValues.storeName || 'Pharmacy POS'}
+                        storeName={formValues.storeName || 'Fair Price Pharmacy'}
                         footerMessage={formValues.footerMessage || 'Thank you!'}
                     />
                 </div>

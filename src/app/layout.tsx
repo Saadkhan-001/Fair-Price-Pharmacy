@@ -5,7 +5,7 @@ import { AppSidebar } from '@/components/app-sidebar';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'Pharmacy POS',
+  title: 'Fair Price Pharmacy',
   description: 'A modern and intuitive POS for pharmacies.',
 };
 

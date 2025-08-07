@@ -39,7 +39,7 @@ export function AppSidebar() {
             </Link>
           </Button>
           <span className="font-bold text-lg group-data-[collapsible=icon]:hidden">
-            Pharmacy POS
+            Fair Price Pharmacy
           </span>
         </div>
         {isMobile && <SidebarTrigger asChild>
