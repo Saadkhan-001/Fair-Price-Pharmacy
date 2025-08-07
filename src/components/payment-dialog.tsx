@@ -22,7 +22,7 @@ interface PaymentDialogProps {
   onPaymentSuccess: () => void;
 }
 
-export type BillTemplateType = 'general' | 'sehatCard';
+export type BillTemplateType = 'general' | 'sehatCard' | 'wholesale';
 
 const initialSehatCardInfo: SehatCardPatientInfo = {
     name: '',
@@ -162,6 +162,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                             <SelectContent>
                                 <SelectItem value="general">General</SelectItem>
                                 <SelectItem value="sehatCard">Sehat Card</SelectItem>
+                                <SelectItem value="wholesale">Wholesale</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>

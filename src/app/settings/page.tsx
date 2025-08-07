@@ -40,6 +40,7 @@ const appSettingsFormSchema = z.object({
   orderNumberPrefix: z.string().optional(),
   general: billSettingsSchema,
   sehatCard: billSettingsSchema,
+  wholesale: billSettingsSchema,
 });
 
 
@@ -49,7 +50,7 @@ const users = [
   { id: 3, name: 'John Smith', email: 'john@pharmacy.com', role: 'Cashier', lastLogin: 'Yesterday' },
 ];
 
-const BillSettingsForm = ({ templateType }: { templateType: 'general' | 'sehatCard' }) => {
+const BillSettingsForm = ({ templateType }: { templateType: 'general' | 'sehatCard' | 'wholesale' }) => {
     const { control, setValue, watch } = useFormContext();
     const logoUrl = watch(`${templateType}.logoUrl`);
 
@@ -190,10 +191,11 @@ export default function SettingsPage() {
     const formValues = form.watch();
   
     function onSubmit(values: z.infer<typeof appSettingsFormSchema>) {
-        const { general, sehatCard, ...appWideSettings } = values;
+        const { general, sehatCard, wholesale, ...appWideSettings } = values;
         setSettings(appWideSettings);
         updateTemplateSettings('general', general);
         updateTemplateSettings('sehatCard', sehatCard);
+        updateTemplateSettings('wholesale', wholesale);
         toast({
             title: 'Settings Saved',
             description: 'Your store settings have been updated.',
@@ -247,6 +249,7 @@ export default function SettingsPage() {
                 <TabsTrigger value="app">App</TabsTrigger>
                 <TabsTrigger value="generalBill">General Bill</TabsTrigger>
                 <TabsTrigger value="sehatCardBill">Sehat Card Bill</TabsTrigger>
+                <TabsTrigger value="wholesaleBill">Wholesale Bill</TabsTrigger>
                 <TabsTrigger value="users">Users</TabsTrigger>
               </TabsList>
               <Button type="submit" disabled={!form.formState.isDirty}>Save Changes</Button>
@@ -322,7 +325,7 @@ export default function SettingsPage() {
                                     <Button onClick={handleAddCashier} type="button">Add</Button>
                                 </div>
                                 <ul className="space-y-2 max-h-40 overflow-y-auto">
-                                    {(formValues.cashiers || []).map((cashier, index) => (
+                                    {(form.watch('cashiers') || []).map((cashier, index) => (
                                     <li key={index} className="flex justify-between items-center p-2 border rounded-md">
                                         <span>{cashier}</span>
                                         <Button variant="ghost" size="icon" type="button" onClick={() => handleRemoveCashier(index)}>
@@ -341,7 +344,7 @@ export default function SettingsPage() {
                                     <Button onClick={handleAddPaymentMethod} type="button">Add</Button>
                                 </div>
                                 <ul className="space-y-2 max-h-40 overflow-y-auto">
-                                    {(formValues.paymentMethods || []).map((method, index) => (
+                                    {(form.watch('paymentMethods') || []).map((method, index) => (
                                     <li key={index} className="flex justify-between items-center p-2 border rounded-md">
                                         <span>{method}</span>
                                         <Button variant="ghost" size="icon" type="button" onClick={() => handleRemovePaymentMethod(index)}>
@@ -411,6 +414,36 @@ export default function SettingsPage() {
                             cashierName={formValues.cashiers?.[0] || 'Admin'}
                             paymentMethod="Sehat Card"
                             sehatCardInfo={{name: 'John Doe', phone: '123-456', cnic: '12345-6789012-3', block: 'A', visitNumber: 'V-123', sehatCardNumber: 'SC-987'}}
+                        />
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="wholesaleBill">
+               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+                <Card className="lg:col-span-4">
+                  <CardHeader>
+                      <CardTitle>Wholesale Bill Template</CardTitle>
+                      <CardDescription>
+                          Settings for bills issued to wholesale customers like shops and doctors.
+                      </CardDescription>
+                  </CardHeader>
+                  <BillSettingsForm templateType="wholesale" />
+                </Card>
+                <Card className="lg:col-span-3">
+                   <CardContent className="p-6 flex flex-col items-center justify-center gap-4">
+                    <h3 className="text-lg font-semibold text-center">Bill Preview</h3>
+                    <div className="w-full max-w-sm mx-auto bg-card-foreground/5 p-4 rounded-lg">
+                        <BillView
+                            order={mockOrder.map(item => ({ ...item, quantity: item.quantity * 10 }))}
+                            total={mockTotal * 10}
+                            discount={mockDiscount * 10}
+                            billSettings={formValues.wholesale as BillSettings}
+                            orderId={mockOrderId}
+                            cashierName={formValues.cashiers?.[0] || 'Admin'}
+                            paymentMethod="Wholesale Credit"
                         />
                     </div>
                   </CardContent>

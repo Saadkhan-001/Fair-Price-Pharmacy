@@ -25,6 +25,7 @@ export interface BillSettings {
 export interface AppSettings {
   general: BillSettings;
   sehatCard: BillSettings;
+  wholesale: BillSettings;
   defaultDiscountPercentage: number;
   cashiers: string[];
   paymentMethods: string[];
@@ -56,6 +57,17 @@ Patient verification is required.`,
     phone: '0346-5679009',
     showBarcode: false,
   },
+  wholesale: {
+    storeName: 'Fair Price Pharmacy - Wholesale',
+    footerMessage: 'Thank you for your business.',
+    logoUrl: '',
+    policies: `Payment due within 30 days.
+Goods sold are non-returnable.
+Contact us for any discrepancies within 24 hours.`,
+    address: 'Wholesale Division, Rajjar Charsadda.',
+    phone: '0346-5679009',
+    showBarcode: true,
+  },
   defaultDiscountPercentage: 10,
   cashiers: ['Admin', 'Saad'],
   paymentMethods: ['Cash', 'Credit Card', 'Easypaisa', 'Sehat Card'],
@@ -66,8 +78,8 @@ Patient verification is required.`,
 
 interface AppSettingsContextType {
     settings: AppSettings;
-    setSettings: (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard'>>) => void;
-    updateTemplateSettings: (template: 'general' | 'sehatCard', newTemplateSettings: Partial<BillSettings>) => void;
+    setSettings: (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard' | 'wholesale'>>) => void;
+    updateTemplateSettings: (template: 'general' | 'sehatCard' | 'wholesale', newTemplateSettings: Partial<BillSettings>) => void;
     isLoaded: boolean;
 }
 
@@ -87,6 +99,7 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
           ...parsedSettings,
           general: { ...defaultSettings.general, ...parsedSettings.general },
           sehatCard: { ...defaultSettings.sehatCard, ...parsedSettings.sehatCard },
+          wholesale: { ...defaultSettings.wholesale, ...parsedSettings.wholesale },
         };
         setSettingsState(mergedSettings);
       }
@@ -96,7 +109,7 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
     setIsLoaded(true);
   }, []);
 
-  const setSettings = (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard'>>) => {
+  const setSettings = (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard' | 'wholesale'>>) => {
     setSettingsState(prevSettings => {
         const updatedSettings = { ...prevSettings, ...newSettings };
         try {
@@ -108,7 +121,7 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
     });
   };
 
-  const updateTemplateSettings = (template: 'general' | 'sehatCard', newTemplateSettings: Partial<BillSettings>) => {
+  const updateTemplateSettings = (template: 'general' | 'sehatCard' | 'wholesale', newTemplateSettings: Partial<BillSettings>) => {
      setSettingsState(prevSettings => {
         const updatedSettings = {
             ...prevSettings,
