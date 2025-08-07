@@ -32,6 +32,7 @@ const storeSettingsFormSchema = z.object({
   showBarcode: z.boolean().optional(),
   cashiers: z.array(z.string()),
   paymentMethods: z.array(z.string()),
+  nextOrderNumber: z.coerce.number().min(1, { message: 'Order number must be at least 1.' }),
 });
 
 const users = [
@@ -112,7 +113,7 @@ export default function SettingsPage() {
   const mockDiscountPercentage = formValues.defaultDiscountPercentage || 0;
   const mockDiscount = (mockSubtotal * mockDiscountPercentage) / 100;
   const mockTotal = mockSubtotal - mockDiscount;
-  const mockOrderId = 'ORD-PREVIEW-123';
+  const mockOrderId = `ORD-${formValues.nextOrderNumber || 'PREVIEW'}`;
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -200,6 +201,22 @@ export default function SettingsPage() {
                         </FormItem>
                       )}
                     />
+                     <FormField
+                        control={form.control}
+                        name="nextOrderNumber"
+                        render={({ field }) => (
+                            <FormItem>
+                            <FormLabel>Next Order Number</FormLabel>
+                            <FormControl>
+                                <Input type="number" placeholder="1" {...field} />
+                            </FormControl>
+                            <FormDescription>
+                                The next order will use this number. It will increment automatically.
+                            </FormDescription>
+                            <FormMessage />
+                            </FormItem>
+                        )}
+                        />
                     <FormField
                       control={form.control}
                       name="defaultDiscountPercentage"

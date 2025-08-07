@@ -13,6 +13,7 @@ interface AppSettings {
   showBarcode: boolean;
   cashiers: string[];
   paymentMethods: string[];
+  nextOrderNumber: number;
 }
 
 const defaultSettings: AppSettings = {
@@ -29,6 +30,7 @@ Store below 25°C, dry & away from sunlight.`,
   showBarcode: true,
   cashiers: ['Admin', 'Saad'],
   paymentMethods: ['Cash', 'Credit Card', 'Easypaisa'],
+  nextOrderNumber: 1,
 };
 
 interface AppSettingsContextType {

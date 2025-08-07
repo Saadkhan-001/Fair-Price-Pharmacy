@@ -1,10 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { CheckCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { BillView } from './bill-view';
@@ -27,24 +26,25 @@ export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, on
   const [cashierName, setCashierName] = useState<string>('');
   const [cashReceived, setCashReceived] = useState<number | null>(null);
   const [orderId, setOrderId] = useState('');
-  const [customBarcode, setCustomBarcode] = useState('');
-  const { settings } = useAppSettings();
+  const { settings, setSettings } = useAppSettings();
 
-  useState(() => {
-    if (settings.paymentMethods.length > 0) {
-        setPaymentMethod(settings.paymentMethods[0]);
+  useEffect(() => {
+    if (isOpen) {
+        if (settings.paymentMethods.length > 0 && !paymentMethod) {
+            setPaymentMethod(settings.paymentMethods[0]);
+        }
+        if (settings.cashiers.length > 0 && !cashierName) {
+            setCashierName(settings.cashiers[0]);
+        }
     }
-    if (settings.cashiers.length > 0) {
-        setCashierName(settings.cashiers[0]);
-    }
-  });
+  }, [isOpen, settings, paymentMethod, cashierName]);
 
   const handlePayment = () => {
     // In a real app, this would involve API calls to a payment provider.
-    // Generate a unique order ID for the barcode
-    const newOrderId = `ORD-${Date.now()}`;
-    setOrderId(newOrderId); 
-    setCustomBarcode(newOrderId);
+    const newOrderId = `ORD-${settings.nextOrderNumber}`;
+    setOrderId(newOrderId);
+    setSettings({ nextOrderNumber: settings.nextOrderNumber + 1 });
+    
     setTimeout(() => {
       setPaymentStatus('success');
       onPaymentSuccess();
@@ -58,7 +58,6 @@ export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, on
       setPaymentStatus('pending');
       setCashReceived(null);
       setOrderId('');
-      setCustomBarcode('');
       if (settings.paymentMethods.length > 0) {
         setPaymentMethod(settings.paymentMethods[0]);
       }
@@ -76,7 +75,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, on
       document.body.innerHTML = printContent.innerHTML;
       window.print();
       document.body.innerHTML = originalContents;
-      // location.reload(); // To restore event listeners
+      window.location.reload(); // To restore event listeners
     } else {
         alert('Could not find receipt to print.');
     }
@@ -167,20 +166,13 @@ export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, on
             <CheckCircle className="h-16 w-16 text-green-500 mb-4" />
             <h2 className="text-2xl font-bold mb-2">Payment Successful!</h2>
             {isCashPayment && <p className="text-muted-foreground mb-6">Change due: PKR {change > 0 ? change.toFixed(2) : '0.00'}</p>}
-             <div className="w-full space-y-2 mb-4">
-                <Label htmlFor="custom-barcode">Custom Barcode Text</Label>
-                <div className="flex space-x-2">
-                    <Input id="custom-barcode" value={orderId} onChange={(e) => setOrderId(e.target.value)} placeholder="Enter text for barcode" />
-                    <Button onClick={() => setCustomBarcode(orderId)}>Set Barcode</Button>
-                </div>
-            </div>
             <div id="bill-to-print" className="w-full max-w-sm mx-auto bg-background/50 p-4 rounded-lg border-dashed border mb-6">
                 <BillView 
                   order={order} 
                   total={total}
                   discount={discount}
                   storeSettings={settings}
-                  orderId={customBarcode}
+                  orderId={orderId}
                   paymentMethod={paymentMethod}
                   cashierName={cashierName}
                 />
