@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { MoreHorizontal, PlusCircle, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { BillView } from '@/components/bill-view';
 import { products } from '@/lib/products';
 import { useToast } from '@/hooks/use-toast';
@@ -44,7 +44,7 @@ const appSettingsFormSchema = z.object({
 
 const BillSettingsForm = ({ templateType }: { templateType: 'general' | 'sehatCard' | 'wholesale' }) => {
     const { control, setValue, watch } = useFormContext();
-    const logoUrl = watch('general.logoUrl');
+    const logoUrl = watch(`${templateType}.logoUrl`);
 
     const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
@@ -170,7 +170,7 @@ const BillSettingsForm = ({ templateType }: { templateType: 'general' | 'sehatCa
 
 export default function SettingsPage() {
     const { toast } = useToast();
-    const { settings, setSettings, updateTemplateSettings } = useAppSettings();
+    const { settings, setSettings, updateTemplateSettings, loadAllSettings } = useAppSettings();
 
     const [newCashier, setNewCashier] = useState('');
     const [newPaymentMethod, setNewPaymentMethod] = useState('');
@@ -199,6 +199,68 @@ export default function SettingsPage() {
         });
         form.reset(values);
     }
+
+    const handleSaveToFile = () => {
+        try {
+            const settingsJson = JSON.stringify(settings, null, 2);
+            const blob = new Blob([settingsJson], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'aura-pos-settings.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            toast({
+                title: 'Settings Saved',
+                description: 'Your settings have been downloaded successfully.',
+            });
+        } catch (error) {
+            console.error('Failed to save settings:', error);
+            toast({
+                variant: 'destructive',
+                title: 'Error Saving Settings',
+                description: 'Could not save settings to a file.',
+            });
+        }
+    };
+
+    const handleLoadFromFile = () => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.json';
+        input.onchange = (e) => {
+            const file = (e.target as HTMLInputElement).files?.[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const newSettings = JSON.parse(event.target?.result as string);
+                        // Basic validation
+                        if (newSettings && newSettings.general && newSettings.cashiers) {
+                             loadAllSettings(newSettings);
+                             toast({
+                                title: 'Settings Loaded',
+                                description: 'Your settings have been loaded successfully.',
+                            });
+                        } else {
+                            throw new Error('Invalid settings file format.');
+                        }
+                    } catch (error) {
+                         console.error('Failed to load settings:', error);
+                         toast({
+                            variant: 'destructive',
+                            title: 'Error Loading Settings',
+                            description: 'The selected file is not a valid settings file.',
+                        });
+                    }
+                };
+                reader.readAsText(file);
+            }
+        };
+        input.click();
+    };
 
     const handleAddCashier = () => {
         if (newCashier.trim() !== '') {
@@ -311,6 +373,13 @@ export default function SettingsPage() {
                             </FormItem>
                         )}
                         />
+                         <Card>
+                            <CardHeader><CardTitle className="text-lg">Backup & Restore</CardTitle></CardHeader>
+                            <CardContent className="flex gap-4">
+                                <Button type="button" variant="outline" onClick={handleSaveToFile}>Save Settings</Button>
+                                <Button type="button" variant="outline" onClick={handleLoadFromFile}>Load Settings</Button>
+                            </CardContent>
+                        </Card>
                     </div>
                     <div className="space-y-4">
                         <Card>
@@ -377,8 +446,8 @@ export default function SettingsPage() {
                             discount={mockDiscount}
                             billSettings={formValues.general as BillSettings}
                             orderId={mockOrderId}
-                            cashierName={formValues.cashiers?.[0] || 'Admin'}
-                            paymentMethod={formValues.paymentMethods?.[0] || 'Cash'}
+                            cashierName={(formValues.cashiers || [])[0] || 'Admin'}
+                            paymentMethod={(formValues.paymentMethods || [])[0] || 'Cash'}
                         />
                     </div>
                   </CardContent>
@@ -407,7 +476,7 @@ export default function SettingsPage() {
                             discount={mockDiscount}
                             billSettings={formValues.sehatCard as BillSettings}
                             orderId={mockOrderId}
-                            cashierName={formValues.cashiers?.[0] || 'Admin'}
+                            cashierName={(formValues.cashiers || [])[0] || 'Admin'}
                             paymentMethod="Sehat Card"
                             sehatCardInfo={{name: 'John Doe', phone: '123-456', cnic: '12345-6789012-3', block: 'A', visitNumber: 'V-123', sehatCardNumber: 'SC-987'}}
                         />
@@ -438,7 +507,7 @@ export default function SettingsPage() {
                             discount={mockDiscount * 10}
                             billSettings={formValues.wholesale as BillSettings}
                             orderId={mockOrderId}
-                            cashierName={formValues.cashiers?.[0] || 'Admin'}
+                            cashierName={(formValues.cashiers || [])[0] || 'Admin'}
                             paymentMethod="Wholesale Credit"
                         />
                     </div>
@@ -453,4 +522,3 @@ export default function SettingsPage() {
     </div>
   );
 }
-

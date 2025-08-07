@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
@@ -81,6 +82,7 @@ interface AppSettingsContextType {
     setSettings: (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard' | 'wholesale'>>) => void;
     updateTemplateSettings: (template: 'general' | 'sehatCard' | 'wholesale', newTemplateSettings: Partial<BillSettings>) => void;
     isLoaded: boolean;
+    loadAllSettings: (newSettings: AppSettings) => void;
 }
 
 const AppSettingsContext = createContext<AppSettingsContextType | undefined>(undefined);
@@ -109,14 +111,30 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
     setIsLoaded(true);
   }, []);
 
+  const persistSettings = (newSettings: AppSettings) => {
+    try {
+        localStorage.setItem('appSettings', JSON.stringify(newSettings));
+    } catch (error) {
+        console.error('Failed to save settings to localStorage', error);
+    }
+    setSettingsState(newSettings);
+  };
+  
+  const loadAllSettings = (newSettings: AppSettings) => {
+    const mergedSettings = {
+        ...defaultSettings,
+        ...newSettings,
+        general: { ...defaultSettings.general, ...newSettings.general },
+        sehatCard: { ...defaultSettings.sehatCard, ...newSettings.sehatCard },
+        wholesale: { ...defaultSettings.wholesale, ...newSettings.wholesale },
+      };
+    persistSettings(mergedSettings);
+  }
+
   const setSettings = (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard' | 'wholesale'>>) => {
     setSettingsState(prevSettings => {
         const updatedSettings = { ...prevSettings, ...newSettings };
-        try {
-            localStorage.setItem('appSettings', JSON.stringify(updatedSettings));
-        } catch (error) {
-            console.error('Failed to save settings to localStorage', error);
-        }
+        persistSettings(updatedSettings);
         return updatedSettings;
     });
   };
@@ -130,11 +148,7 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
                 ...newTemplateSettings,
             }
         };
-        try {
-            localStorage.setItem('appSettings', JSON.stringify(updatedSettings));
-        } catch (error) {
-            console.error('Failed to save settings to localStorage', error);
-        }
+        persistSettings(updatedSettings);
         return updatedSettings;
     });
   }
@@ -144,6 +158,7 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
     setSettings,
     updateTemplateSettings,
     isLoaded,
+    loadAllSettings
   };
 
   return (
