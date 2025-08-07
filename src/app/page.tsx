@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { PlusCircle, Trash2, X } from 'lucide-react';
 import { products, type Product } from '@/lib/products';
@@ -12,6 +12,7 @@ import { PaymentDialog } from '@/components/payment-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useAppSettings } from '@/context/app-settings-context';
 
 export type OrderItem = Product & {
   quantity: number;
@@ -22,6 +23,13 @@ export default function POSPage() {
   const [discount, setDiscount] = useState(0);
   const [isPaymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const { toast } = useToast();
+  const { settings, isLoaded } = useAppSettings();
+
+  useEffect(() => {
+    if (isLoaded) {
+      setDiscount(settings.defaultDiscount || 0);
+    }
+  }, [isLoaded, settings.defaultDiscount]);
 
   const addToOrder = (product: Product) => {
     setOrder((prevOrder) => {
@@ -47,7 +55,7 @@ export default function POSPage() {
 
   const clearOrder = () => {
     setOrder([]);
-    setDiscount(0);
+    setDiscount(settings.defaultDiscount || 0);
   };
 
   const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);

@@ -26,6 +26,7 @@ const storeSettingsFormSchema = z.object({
   footerMessage: z.string().optional(),
   logoUrl: z.string().url({ message: 'Please enter a valid URL.' }).optional().or(z.literal('')),
   policies: z.string().optional(),
+  defaultDiscount: z.coerce.number().min(0, { message: 'Discount cannot be negative.' }).optional(),
 });
 
 const users = [
@@ -60,7 +61,7 @@ export default function SettingsPage() {
   
   const mockOrder = products.slice(0, 2).map((p, i) => ({ ...p, quantity: i + 1 }));
   const mockSubtotal = mockOrder.reduce((acc, item) => acc + item.price * item.quantity, 0);
-  const mockDiscount = 50;
+  const mockDiscount = formValues.defaultDiscount || 50;
   const mockTotal = mockSubtotal - mockDiscount;
 
   return (
@@ -127,6 +128,22 @@ export default function SettingsPage() {
                           <FormControl>
                             <Input placeholder="https://your-logo.com/image.png" {...field} />
                           </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="defaultDiscount"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Default Discount (PKR)</FormLabel>
+                          <FormControl>
+                            <Input type="number" placeholder="0.00" {...field} />
+                          </FormControl>
+                           <FormDescription>
+                            This will be the default discount applied to new orders.
+                          </FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}
