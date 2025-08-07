@@ -43,6 +43,7 @@ export function BillView({
   const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const billDate = new Date().toLocaleString('en-US', { timeZone: 'Asia/Karachi' });
   const finalOrderId = orderId || 'ORD-' + Date.now();
+  const policyItems = policies?.split('\n').filter(p => p.trim() !== '');
 
   return (
     <div className="bg-background p-4 rounded-lg font-mono text-sm text-foreground w-full">
@@ -89,12 +90,16 @@ export function BillView({
           <span>PKR {total.toFixed(2)}</span>
         </div>
       </div>
-      {policies && (
+      {policyItems && policyItems.length > 0 && (
         <>
             <Separator className="my-2" />
-            <div className="text-xs whitespace-pre-wrap text-center p-2 border-t border-b">
-                <p className="font-bold mb-1">Policies</p>
-                {policies}
+            <div className="text-center p-2 border-t border-b">
+                <p className="font-bold mb-1 text-xs">Policies</p>
+                <ul className="list-disc list-inside text-left text-muted-foreground text-[10px]">
+                    {policyItems.map((policy, index) => (
+                        <li key={index}>{policy}</li>
+                    ))}
+                </ul>
             </div>
         </>
       )}
