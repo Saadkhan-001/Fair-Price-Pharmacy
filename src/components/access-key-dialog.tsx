@@ -66,10 +66,14 @@ export function AccessKeyDialog({ isOpen, onOpenChange, onSuccess }: AccessKeyDi
               onChange={(e) => setKey(e.target.value)}
               className="col-span-3"
               type="password"
+              onKeyDown={(e) => e.key === 'Enter' && handleVerify()}
             />
           </div>
         </div>
         <DialogFooter>
+          <Button variant="outline" onClick={() => handleOpenChange(false)}>
+            Cancel
+          </Button>
           <Button type="submit" onClick={handleVerify}>
             Enter
           </Button>
