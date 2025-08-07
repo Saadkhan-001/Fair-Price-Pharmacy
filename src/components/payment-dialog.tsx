@@ -24,12 +24,14 @@ export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, on
   const [paymentStatus, setPaymentStatus] = useState<'pending' | 'success'>('pending');
   const [cashReceived, setCashReceived] = useState<number | null>(null);
   const [orderId, setOrderId] = useState('');
+  const [customBarcode, setCustomBarcode] = useState('');
   const { settings } = useAppSettings();
 
   const handlePayment = () => {
     // In a real app, this would involve API calls to a payment provider.
     // Generate a unique order ID for the barcode
     setOrderId(`ORD-${Date.now()}`); 
+    setCustomBarcode(`ORD-${Date.now()}`);
     setTimeout(() => {
       setPaymentStatus('success');
       onPaymentSuccess();
@@ -43,6 +45,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, on
       setPaymentStatus('pending');
       setCashReceived(null);
       setOrderId('');
+      setCustomBarcode('');
     }, 300);
   };
   
@@ -112,13 +115,20 @@ export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, on
             <CheckCircle className="h-16 w-16 text-green-500 mb-4" />
             <h2 className="text-2xl font-bold mb-2">Payment Successful!</h2>
             <p className="text-muted-foreground mb-6">Change due: PKR {change > 0 ? change.toFixed(2) : '0.00'}</p>
+             <div className="w-full space-y-2 mb-4">
+                <Label htmlFor="custom-barcode">Custom Barcode Text</Label>
+                <div className="flex space-x-2">
+                    <Input id="custom-barcode" value={orderId} onChange={(e) => setOrderId(e.target.value)} placeholder="Enter text for barcode" />
+                    <Button onClick={() => setCustomBarcode(orderId)}>Generate</Button>
+                </div>
+            </div>
             <div className="w-full max-w-sm mx-auto bg-background/50 p-4 rounded-lg border-dashed border mb-6">
                 <BillView 
                   order={order} 
                   total={total}
                   discount={discount}
                   storeSettings={settings}
-                  orderId={orderId}
+                  orderId={customBarcode}
                 />
             </div>
             <div className="flex w-full space-x-4">
