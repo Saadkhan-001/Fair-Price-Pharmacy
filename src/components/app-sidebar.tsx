@@ -84,8 +84,10 @@ export function AppSidebar() {
         <Separator className="my-1" />
         <SidebarMenu>
             <SidebarMenuItem>
+              <Link href="/settings" legacyBehavior passHref>
                  <SidebarMenuButton
                     asChild
+                    isActive={pathname === '/settings'}
                     tooltip={{ children: 'Developer Area' }}
                     className="justify-start"
                  >
@@ -94,6 +96,7 @@ export function AppSidebar() {
                         <span>Developer Area</span>
                     </a>
                 </SidebarMenuButton>
+              </Link>
             </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
