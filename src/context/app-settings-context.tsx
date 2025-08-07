@@ -9,7 +9,7 @@ interface AppSettings {
   policies: string;
   address: string;
   phone: string;
-  defaultDiscount: number;
+  defaultDiscountPercentage: number;
 }
 
 interface AppSettingsContextType {
@@ -25,7 +25,7 @@ const defaultSettings: AppSettings = {
   policies: 'No exchange or return on medicines. Please check your items before leaving.',
   address: '123 Pharmacy Lane, Medical City',
   phone: '+92 300 1234567',
-  defaultDiscount: 0,
+  defaultDiscountPercentage: 0,
 };
 
 const AppSettingsContext = createContext<AppSettingsContextType | undefined>(undefined);

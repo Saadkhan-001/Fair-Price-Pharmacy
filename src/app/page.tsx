@@ -20,16 +20,16 @@ export type OrderItem = Product & {
 
 export default function POSPage() {
   const [order, setOrder] = useState<OrderItem[]>([]);
-  const [discount, setDiscount] = useState(0);
+  const [discountPercentage, setDiscountPercentage] = useState(0);
   const [isPaymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const { toast } = useToast();
   const { settings, isLoaded } = useAppSettings();
 
   useEffect(() => {
     if (isLoaded) {
-      setDiscount(settings.defaultDiscount || 0);
+      setDiscountPercentage(settings.defaultDiscountPercentage || 0);
     }
-  }, [isLoaded, settings.defaultDiscount]);
+  }, [isLoaded, settings.defaultDiscountPercentage]);
 
   const addToOrder = (product: Product) => {
     setOrder((prevOrder) => {
@@ -55,11 +55,12 @@ export default function POSPage() {
 
   const clearOrder = () => {
     setOrder([]);
-    setDiscount(settings.defaultDiscount || 0);
+    setDiscountPercentage(settings.defaultDiscountPercentage || 0);
   };
 
   const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
-  const total = subtotal - discount;
+  const discountAmount = (subtotal * discountPercentage) / 100;
+  const total = subtotal - discountAmount;
 
   const handlePaymentSuccess = () => {
     toast({
@@ -159,15 +160,19 @@ export default function POSPage() {
                 <p>PKR {subtotal.toFixed(2)}</p>
               </div>
                <div className="flex justify-between items-center">
-                <Label htmlFor="discount">Discount</Label>
+                <Label htmlFor="discount">Discount (%)</Label>
                 <Input 
                   id="discount"
                   type="number"
-                  value={discount}
-                  onChange={(e) => setDiscount(parseFloat(e.target.value) || 0)}
+                  value={discountPercentage}
+                  onChange={(e) => setDiscountPercentage(parseFloat(e.target.value) || 0)}
                   className="w-24 h-8"
-                  placeholder="0.00"
+                  placeholder="0"
                 />
+              </div>
+              <div className="flex justify-between">
+                <p>Discount Amount</p>
+                <p>-PKR {discountAmount.toFixed(2)}</p>
               </div>
               <Separator />
               <div className="flex justify-between font-bold text-lg">
@@ -190,7 +195,7 @@ export default function POSPage() {
         isOpen={isPaymentDialogOpen}
         onOpenChange={setPaymentDialogOpen}
         total={total}
-        discount={discount}
+        discount={discountAmount}
         order={order}
         onPaymentSuccess={handlePaymentSuccess}
       />

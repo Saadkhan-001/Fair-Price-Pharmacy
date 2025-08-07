@@ -26,7 +26,7 @@ const storeSettingsFormSchema = z.object({
   footerMessage: z.string().optional(),
   logoUrl: z.string().url({ message: 'Please enter a valid URL.' }).optional().or(z.literal('')),
   policies: z.string().optional(),
-  defaultDiscount: z.coerce.number().min(0, { message: 'Discount cannot be negative.' }).optional(),
+  defaultDiscountPercentage: z.coerce.number().min(0, { message: 'Discount cannot be negative.' }).max(100, { message: 'Discount cannot be over 100.' }).optional(),
 });
 
 const users = [
@@ -61,7 +61,8 @@ export default function SettingsPage() {
   
   const mockOrder = products.slice(0, 2).map((p, i) => ({ ...p, quantity: i + 1 }));
   const mockSubtotal = mockOrder.reduce((acc, item) => acc + item.price * item.quantity, 0);
-  const mockDiscount = formValues.defaultDiscount || 50;
+  const mockDiscountPercentage = formValues.defaultDiscountPercentage || 0;
+  const mockDiscount = (mockSubtotal * mockDiscountPercentage) / 100;
   const mockTotal = mockSubtotal - mockDiscount;
 
   return (
@@ -134,15 +135,15 @@ export default function SettingsPage() {
                     />
                     <FormField
                       control={form.control}
-                      name="defaultDiscount"
+                      name="defaultDiscountPercentage"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Default Discount (PKR)</FormLabel>
+                          <FormLabel>Default Discount (%)</FormLabel>
                           <FormControl>
-                            <Input type="number" placeholder="0.00" {...field} />
+                            <Input type="number" placeholder="0" {...field} />
                           </FormControl>
                            <FormDescription>
-                            This will be the default discount applied to new orders.
+                            This will be the default discount percentage applied to new orders.
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
