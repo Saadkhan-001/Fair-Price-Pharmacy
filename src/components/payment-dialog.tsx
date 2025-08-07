@@ -33,7 +33,7 @@ const initialSehatCardInfo: SehatCardPatientInfo = {
     sehatCardNumber: '',
 };
 
-export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, onPaymentSuccess }: PaymentDialogProps) {
+export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, discount, order, onPaymentSuccess }: PaymentDialogProps) {
   const [paymentStatus, setPaymentStatus] = useState<'pending' | 'success'>('pending');
   const [paymentMethod, setPaymentMethod] = useState<string>('');
   const [cashierName, setCashierName] = useState<string>('');
@@ -42,6 +42,10 @@ export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, on
   const [orderId, setOrderId] = useState('');
   const [sehatCardInfo, setSehatCardInfo] = useState<SehatCardPatientInfo>(initialSehatCardInfo);
   const { settings, setSettings } = useAppSettings();
+  
+  const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  const isSehatCard = billTemplate === 'sehatCard';
+  const total = isSehatCard ? subtotal : initialTotal;
 
   useEffect(() => {
     if (isOpen) {
@@ -115,8 +119,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, on
   const change = cashReceived !== null ? cashReceived - total : 0;
   const isCashPayment = paymentMethod?.toLowerCase() === 'cash';
   const selectedBillSettings = settings[billTemplate];
-  const isSehatCard = billTemplate === 'sehatCard';
-
+  
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[480px]">
@@ -231,7 +234,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, on
                 <BillView 
                   order={order} 
                   total={total}
-                  discount={discount}
+                  discount={isSehatCard ? 0 : discount}
                   billSettings={selectedBillSettings}
                   orderId={orderId}
                   paymentMethod={paymentMethod}

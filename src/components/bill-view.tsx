@@ -54,6 +54,8 @@ export function BillView({
   const finalOrderId = orderId || `${orderNumberPrefix}-${Date.now()}`;
   const policyItems = policies?.split('\n').filter(p => p.trim() !== '');
 
+  const shouldShowDiscount = discount > 0 && !sehatCardInfo;
+
   return (
     <div className="bg-background p-4 rounded-lg font-mono text-sm text-foreground w-full relative">
       {logoUrl && (
@@ -116,7 +118,7 @@ export function BillView({
             <span>Subtotal</span>
             <span>PKR {subtotal.toFixed(2)}</span>
           </div>
-          {discount > 0 && (
+          {shouldShowDiscount && (
               <div className="flex justify-between">
                   <span>Discount ({discountPercentage.toFixed(1)}%)</span>
                   <span>-PKR {discount.toFixed(2)}</span>
