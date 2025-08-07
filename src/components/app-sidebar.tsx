@@ -1,7 +1,8 @@
 
 'use client';
 
-import { usePathname } from 'next/navigation';
+import { useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { BarChart3, Grid3x3, PanelLeft, Settings, Users, Pill, Truck, Boxes } from 'lucide-react';
@@ -19,11 +20,15 @@ import {
 import { Button } from '@/components/ui/button';
 import { useAppSettings } from '@/context/app-settings-context';
 import { Separator } from './ui/separator';
+import { AccessKeyDialog } from './access-key-dialog';
 
 export function AppSidebar() {
   const pathname = usePathname();
   const { isMobile } = useSidebar();
   const { settings } = useAppSettings();
+  const [isAccessDialogOpen, setAccessDialogOpen] = useState(false);
+  const router = useRouter();
+
 
   const menuItems = [
     { href: '/', label: 'POS', icon: Grid3x3 },
@@ -35,70 +40,83 @@ export function AppSidebar() {
     { href: '/suppliers', label: 'Suppliers', icon: Truck },
   ];
 
+  const handleSettingsClick = () => {
+    if (pathname === '/settings') return;
+    setAccessDialogOpen(true);
+  };
+  
+  const handleAccessSuccess = () => {
+    router.push('/settings');
+    setAccessDialogOpen(false);
+  }
+
   return (
-    <Sidebar collapsible="icon" className="border-r">
-      <SidebarHeader className="h-14 flex items-center justify-between p-2">
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" asChild>
-            <Link href="/">
-              {settings.logoUrl ? (
-                <Image src={settings.logoUrl} alt="Logo" width={24} height={24} className="rounded-sm" />
-              ) : (
-                <Pill />
-              )}
-            </Link>
-          </Button>
-          <span className="font-bold text-lg group-data-[collapsible=icon]:hidden">
-            {settings.storeName}
-          </span>
-        </div>
-        {isMobile && <SidebarTrigger asChild>
-          <Button variant="ghost" size="icon">
-            <PanelLeft />
-          </Button>
-        </SidebarTrigger>}
-      </SidebarHeader>
-      <SidebarContent>
-        <SidebarMenu>
-          {menuItems.map((item) => (
-            <SidebarMenuItem key={item.href}>
-              <Link href={item.href} legacyBehavior passHref>
-                <SidebarMenuButton
-                  asChild
-                  isActive={pathname === item.href}
-                  tooltip={{ children: item.label }}
-                  className="justify-start"
-                >
-                  <a>
-                    <item.icon className="size-5" />
-                    <span>{item.label}</span>
-                  </a>
-                </SidebarMenuButton>
+    <>
+      <Sidebar collapsible="icon" className="border-r">
+        <SidebarHeader className="h-14 flex items-center justify-between p-2">
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" asChild>
+              <Link href="/">
+                {settings.logoUrl ? (
+                  <Image src={settings.logoUrl} alt="Logo" width={24} height={24} className="rounded-sm" />
+                ) : (
+                  <Pill />
+                )}
               </Link>
-            </SidebarMenuItem>
-          ))}
-        </SidebarMenu>
-      </SidebarContent>
-       <SidebarFooter>
-        <Separator className="my-1" />
-        <SidebarMenu>
-             <SidebarMenuItem>
-              <Link href="/settings" legacyBehavior passHref>
+            </Button>
+            <span className="font-bold text-lg group-data-[collapsible=icon]:hidden">
+              {settings.storeName}
+            </span>
+          </div>
+          {isMobile && <SidebarTrigger asChild>
+            <Button variant="ghost" size="icon">
+              <PanelLeft />
+            </Button>
+          </SidebarTrigger>}
+        </SidebarHeader>
+        <SidebarContent>
+          <SidebarMenu>
+            {menuItems.map((item) => (
+              <SidebarMenuItem key={item.href}>
+                <Link href={item.href} legacyBehavior passHref>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={pathname === item.href}
+                    tooltip={{ children: item.label }}
+                    className="justify-start"
+                  >
+                    <a>
+                      <item.icon className="size-5" />
+                      <span>{item.label}</span>
+                    </a>
+                  </SidebarMenuButton>
+                </Link>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </SidebarContent>
+        <SidebarFooter>
+          <Separator className="my-1" />
+          <SidebarMenu>
+              <SidebarMenuItem>
                 <SidebarMenuButton
-                  asChild
+                  onClick={handleSettingsClick}
                   isActive={pathname.startsWith('/settings')}
                   tooltip={{ children: 'Settings' }}
                   className="justify-start"
                 >
-                  <a>
                     <Settings className="size-5" />
                     <span>Settings</span>
-                  </a>
                 </SidebarMenuButton>
-              </Link>
-            </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarFooter>
-    </Sidebar>
+              </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarFooter>
+      </Sidebar>
+      <AccessKeyDialog 
+        isOpen={isAccessDialogOpen}
+        onOpenChange={setAccessDialogOpen}
+        onSuccess={handleAccessSuccess}
+      />
+    </>
   );
 }
