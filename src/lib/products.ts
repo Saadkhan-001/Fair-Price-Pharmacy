@@ -1,8 +1,10 @@
+
 export type Product = {
   id: string;
   name: string;
   category: string;
   price: number;
+  costPrice: number;
   image: string;
   hint: string;
   stock: number;
@@ -23,6 +25,7 @@ export const products: Product[] = [
     name: 'Panadol',
     category: 'Pain Relief',
     price: 90.0,
+    costPrice: 70.0,
     image: 'https://placehold.co/300x300.png',
     hint: 'painkiller pills',
     stock: 120,
@@ -34,6 +37,7 @@ export const products: Product[] = [
     name: 'Disprin',
     category: 'Pain Relief',
     price: 60.0,
+    costPrice: 45.0,
     image: 'https://placehold.co/300x300.png',
     hint: 'aspirin tablets',
     stock: 45, // Low stock example
@@ -45,6 +49,7 @@ export const products: Product[] = [
     name: 'Cofcol',
     category: 'Cold & Flu',
     price: 120.0,
+    costPrice: 95.0,
     image: 'https://placehold.co/300x300.png',
     hint: 'cough syrup',
     stock: 80,
@@ -56,6 +61,7 @@ export const products: Product[] = [
     name: 'Arinac',
     category: 'Pain Relief',
     price: 150.0,
+    costPrice: 120.0,
     image: 'https://placehold.co/300x300.png',
     hint: 'pain relief',
     stock: 150,
@@ -67,6 +73,7 @@ export const products: Product[] = [
     name: 'Flagyl',
     category: 'Antibiotic',
     price: 250.0,
+    costPrice: 200.0,
     image: 'https://placehold.co/300x300.png',
     hint: 'antibiotic medicine',
     stock: 60,
@@ -78,6 +85,7 @@ export const products: Product[] = [
     name: 'Medicated Shampoo',
     category: 'Personal Care',
     price: 765.0,
+    costPrice: 650.0,
     image: 'https://placehold.co/300x300.png',
     hint: 'shampoo bottle',
     stock: 75,
@@ -89,6 +97,7 @@ export const products: Product[] = [
     name: 'Hand Sanitizer',
     category: 'Personal Care',
     price: 250.0,
+    costPrice: 180.0,
     image: 'https://placehold.co/300x300.png',
     hint: 'sanitizer bottle',
     stock: 200,
@@ -100,6 +109,7 @@ export const products: Product[] = [
     name: 'First Aid Box',
     category: 'First Aid',
     price: 1500.0,
+    costPrice: 1200.0,
     image: 'https://placehold.co/300x300.png',
     hint: 'first aid kit',
     stock: 30,
@@ -111,6 +121,7 @@ export const products: Product[] = [
     name: 'Vitamin C',
     category: 'Vitamins',
     price: 450.0,
+    costPrice: 380.0,
     image: 'https://placehold.co/300x300.png',
     hint: 'vitamin bottle',
     stock: 180,
@@ -122,6 +133,7 @@ export const products: Product[] = [
     name: 'Sunscreen',
     category: 'Personal Care',
     price: 1100.0,
+    costPrice: 950.0,
     image: 'https://placehold.co/300x300.png',
     hint: 'sunscreen lotion',
     stock: 90,
@@ -133,6 +145,7 @@ export const products: Product[] = [
     name: 'Band-Aids',
     category: 'First Aid',
     price: 150.0,
+    costPrice: 100.0,
     image: 'https://placehold.co/300x300.png',
     hint: 'adhesive bandage',
     stock: 300,
@@ -144,6 +157,7 @@ export const products: Product[] = [
     name: 'Glucometer',
     category: 'Medical Devices',
     price: 2500.0,
+    costPrice: 2100.0,
     image: 'https://placehold.co/300x300.png',
     hint: 'blood glucose meter',
     stock: 25,
@@ -155,6 +169,7 @@ export const products: Product[] = [
     name: 'Digital Thermometer',
     category: 'Medical Devices',
     price: 800.0,
+    costPrice: 650.0,
     image: 'https://placehold.co/300x300.png',
     hint: 'digital thermometer',
     stock: 65,
@@ -166,6 +181,7 @@ export const products: Product[] = [
     name: 'ORS',
     category: 'Health Drink',
     price: 50.0,
+    costPrice: 35.0,
     image: 'https://placehold.co/300x300.png',
     hint: 'rehydration salts',
     stock: 500,
@@ -177,6 +193,7 @@ export const products: Product[] = [
     name: 'Face Masks',
     category: 'Personal Care',
     price: 200.0,
+    costPrice: 150.0,
     image: 'https://placehold.co/300x300.png',
     hint: 'surgical mask',
     stock: 1000,
