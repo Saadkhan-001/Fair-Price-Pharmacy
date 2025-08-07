@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -202,7 +201,7 @@ export default function SettingsPage() {
 
     const handleSaveToFile = () => {
         try {
-            const settingsJson = JSON.stringify(settings, null, 2);
+            const settingsJson = JSON.stringify(form.getValues(), null, 2);
             const blob = new Blob([settingsJson], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -237,9 +236,10 @@ export default function SettingsPage() {
                 reader.onload = (event) => {
                     try {
                         const newSettings = JSON.parse(event.target?.result as string);
-                        // Basic validation
-                        if (newSettings && newSettings.general && newSettings.cashiers) {
-                             loadAllSettings(newSettings);
+                        const result = appSettingsFormSchema.safeParse(newSettings);
+                        if (result.success) {
+                             loadAllSettings(result.data);
+                             form.reset(result.data);
                              toast({
                                 title: 'Settings Loaded',
                                 description: 'Your settings have been loaded successfully.',
@@ -521,4 +521,5 @@ export default function SettingsPage() {
       </FormProvider>
     </div>
   );
-}
+
+    
