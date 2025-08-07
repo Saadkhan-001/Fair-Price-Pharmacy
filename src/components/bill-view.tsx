@@ -18,6 +18,8 @@ interface BillViewProps {
       showBarcode?: boolean;
   };
   orderId?: string;
+  paymentMethod?: string;
+  cashierName?: string;
 }
 
 export function BillView({
@@ -25,7 +27,9 @@ export function BillView({
   total,
   discount = 0,
   storeSettings,
-  orderId
+  orderId,
+  paymentMethod,
+  cashierName
 }: BillViewProps) {
   const { settings: contextSettings } = useAppSettings();
 
@@ -59,8 +63,12 @@ export function BillView({
         <p className="text-xs">{phone}</p>
         <Separator className="my-2 bg-foreground" />
         <h3 className="font-bold text-lg">BILL</h3>
-        <p className="text-xs">{billDate} (PKT)</p>
-        <p className="text-xs">Order #: {finalOrderId}</p>
+        <div className="text-xs grid grid-cols-2 text-left">
+            <span>Order #: {finalOrderId}</span>
+            <span className="text-right">Date: {billDate}</span>
+            <span>Cashier: {cashierName || 'Admin'}</span>
+            {paymentMethod && <span className="text-right">Paid Via: {paymentMethod}</span>}
+        </div>
       </div>
       <Separator className="my-2 bg-foreground" />
       <ul>
@@ -96,7 +104,7 @@ export function BillView({
             <Separator className="my-2" />
             <div className="text-center p-2 border-t border-b">
                 <p className="font-bold mb-1 text-xs">Policies</p>
-                 <div className="text-center text-muted-foreground text-[10px]">
+                 <div className="text-center text-muted-foreground text-[10px] space-y-0">
                     {policyItems.map((policy, index) => (
                         <div key={index}>
                             <span>{policy}</span>
@@ -112,7 +120,7 @@ export function BillView({
         </div>
       )}
       <p className="text-center text-xs mt-4">{footerMessage}</p>
-      <Separator className="my-2" />
+      <Separator className="my-2 bg-foreground" />
       <p className="text-center text-[10px] mt-2 text-muted-foreground">Developed by Saadkhan +923165794442</p>
     </div>
   );

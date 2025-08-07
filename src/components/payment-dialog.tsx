@@ -22,6 +22,7 @@ interface PaymentDialogProps {
 
 export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, onPaymentSuccess }: PaymentDialogProps) {
   const [paymentStatus, setPaymentStatus] = useState<'pending' | 'success'>('pending');
+  const [paymentMethod, setPaymentMethod] = useState<'Card' | 'Cash'>('Card');
   const [cashReceived, setCashReceived] = useState<number | null>(null);
   const [orderId, setOrderId] = useState('');
   const [customBarcode, setCustomBarcode] = useState('');
@@ -30,8 +31,9 @@ export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, on
   const handlePayment = () => {
     // In a real app, this would involve API calls to a payment provider.
     // Generate a unique order ID for the barcode
-    setOrderId(`ORD-${Date.now()}`); 
-    setCustomBarcode(`ORD-${Date.now()}`);
+    const newOrderId = `ORD-${Date.now()}`;
+    setOrderId(newOrderId); 
+    setCustomBarcode(newOrderId);
     setTimeout(() => {
       setPaymentStatus('success');
       onPaymentSuccess();
@@ -46,12 +48,22 @@ export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, on
       setCashReceived(null);
       setOrderId('');
       setCustomBarcode('');
+      setPaymentMethod('Card');
     }, 300);
   };
   
   const handlePrintReceipt = () => {
     // In a real app, this would trigger the browser's print dialog
-    alert('Printing bill...');
+    const printContent = document.getElementById('bill-to-print');
+    if (printContent) {
+      const originalContents = document.body.innerHTML;
+      document.body.innerHTML = printContent.innerHTML;
+      window.print();
+      document.body.innerHTML = originalContents;
+      // location.reload(); // To restore event listeners
+    } else {
+        alert('Could not find receipt to print.');
+    }
   };
 
   const change = cashReceived !== null ? cashReceived - total : 0;
@@ -68,7 +80,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, on
               <p className="text-muted-foreground">Total Amount Due</p>
               <p className="text-4xl font-bold">PKR {total.toFixed(2)}</p>
             </div>
-            <Tabs defaultValue="card" className="w-full">
+            <Tabs defaultValue="card" className="w-full" onValueChange={(value) => setPaymentMethod(value as 'Card' | 'Cash')}>
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="card"><CreditCard className="mr-2 h-4 w-4" />Card</TabsTrigger>
                 <TabsTrigger value="cash"><BadgeDollarSign className="mr-2 h-4 w-4" />Cash</TabsTrigger>
@@ -119,16 +131,18 @@ export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, on
                 <Label htmlFor="custom-barcode">Custom Barcode Text</Label>
                 <div className="flex space-x-2">
                     <Input id="custom-barcode" value={orderId} onChange={(e) => setOrderId(e.target.value)} placeholder="Enter text for barcode" />
-                    <Button onClick={() => setCustomBarcode(orderId)}>Generate</Button>
+                    <Button onClick={() => setCustomBarcode(orderId)}>Set Barcode</Button>
                 </div>
             </div>
-            <div className="w-full max-w-sm mx-auto bg-background/50 p-4 rounded-lg border-dashed border mb-6">
+            <div id="bill-to-print" className="w-full max-w-sm mx-auto bg-background/50 p-4 rounded-lg border-dashed border mb-6">
                 <BillView 
                   order={order} 
                   total={total}
                   discount={discount}
                   storeSettings={settings}
                   orderId={customBarcode}
+                  paymentMethod={paymentMethod}
+                  cashierName="Admin"
                 />
             </div>
             <div className="flex w-full space-x-4">
