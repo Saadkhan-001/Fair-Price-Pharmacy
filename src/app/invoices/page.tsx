@@ -25,21 +25,21 @@ export default function InvoicesPage() {
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
       <div className="flex items-center justify-between space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">Invoices</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Billing</h1>
         <Button>
-          <PlusCircle className="mr-2 h-4 w-4" /> Create Invoice
+          <PlusCircle className="mr-2 h-4 w-4" /> Create Bill
         </Button>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Invoice List</CardTitle>
+          <CardTitle>Recent Bills</CardTitle>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Invoice #</TableHead>
+                <TableHead>Bill #</TableHead>
                 <TableHead>Customer</TableHead>
                 <TableHead>Date</TableHead>
                 <TableHead>Due Date</TableHead>

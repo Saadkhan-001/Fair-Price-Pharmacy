@@ -6,12 +6,12 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/
 import type { ChartConfig } from '@/components/ui/chart';
 
 const salesData = [
-  { month: 'January', sales: 1200000 },
-  { month: 'February', sales: 900000 },
-  { month: 'March', sales: 1500000 },
-  { month: 'April', sales: 1350000 },
-  { month: 'May', sales: 1800000 },
-  { month: 'June', sales: 1650000 },
+  { month: 'January', sales: 2200000 },
+  { month: 'February', sales: 1900000 },
+  { month: 'March', sales: 2500000 },
+  { month: 'April', sales: 2350000 },
+  { month: 'May', sales: 2800000 },
+  { month: 'June', sales: 2650000 },
 ];
 
 const salesChartConfig = {
@@ -22,11 +22,11 @@ const salesChartConfig = {
 } satisfies ChartConfig;
 
 const topProductsData = [
-  { name: 'Latte', sales: 120, fill: 'hsl(var(--chart-1))' },
-  { name: 'Espresso', sales: 98, fill: 'hsl(var(--chart-2))' },
-  { name: 'Croissant', sales: 86, fill: 'hsl(var(--chart-3))' },
-  { name: 'Iced Coffee', sales: 75, fill: 'hsl(var(--chart-4))' },
-  { name: 'Caesar Salad', sales: 50, fill: 'hsl(var(--chart-5))' },
+  { name: 'Panadol', sales: 250, fill: 'hsl(var(--chart-1))' },
+  { name: 'Disprin', sales: 198, fill: 'hsl(var(--chart-2))' },
+  { name: 'Cofcol', sales: 150, fill: 'hsl(var(--chart-3))' },
+  { name: 'Sanitizer', sales: 125, fill: 'hsl(var(--chart-4))' },
+  { name: 'Band-Aids', sales: 110, fill: 'hsl(var(--chart-5))' },
 ];
 
 const topProductsChartConfig = {
@@ -38,10 +38,10 @@ const topProductsChartConfig = {
 
 
 const salesByCategoryData = [
-  { name: 'Coffee', value: 400, fill: 'hsl(var(--chart-1))' },
-  { name: 'Pastry', value: 300, fill: 'hsl(var(--chart-2))' },
-  { name: 'Beverage', value: 200, fill: 'hsl(var(--chart-3))' },
-  { name: 'Lunch', value: 278, fill: 'hsl(var(--chart-4))' },
+  { name: 'Prescription', value: 550, fill: 'hsl(var(--chart-1))' },
+  { name: 'OTC', value: 350, fill: 'hsl(var(--chart-2))' },
+  { name: 'Personal Care', value: 250, fill: 'hsl(var(--chart-3))' },
+  { name: 'First Aid', value: 150, fill: 'hsl(var(--chart-4))' },
 ];
 
 const salesByCategoryChartConfig = {
@@ -64,28 +64,28 @@ export default function DashboardPage() {
             <span className="text-sm text-muted-foreground">PKR</span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">12,587,965</div>
-            <p className="text-xs text-muted-foreground">+20.1% from last month</p>
+            <div className="text-2xl font-bold">15,432,190</div>
+            <p className="text-xs text-muted-foreground">+15.2% from last month</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Sales</CardTitle>
+            <CardTitle className="text-sm font-medium">Prescriptions Filled</CardTitle>
             <span className="text-sm text-muted-foreground">#</span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">+2350</div>
-            <p className="text-xs text-muted-foreground">+180.1% from last month</p>
+            <div className="text-2xl font-bold">+1890</div>
+            <p className="text-xs text-muted-foreground">+12.5% from last month</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Average Order Value</CardTitle>
+            <CardTitle className="text-sm font-medium">Average Sale Value</CardTitle>
             <span className="text-sm text-muted-foreground">PKR</span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">3,540</div>
-            <p className="text-xs text-muted-foreground">+5.2% from last month</p>
+            <div className="text-2xl font-bold">4,120</div>
+            <p className="text-xs text-muted-foreground">+3.1% from last month</p>
           </CardContent>
         </Card>
         <Card>
@@ -94,8 +94,8 @@ export default function DashboardPage() {
             <span className="text-sm text-muted-foreground">#</span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">+573</div>
-            <p className="text-xs text-muted-foreground">+22 since last hour</p>
+            <div className="text-2xl font-bold">+345</div>
+            <p className="text-xs text-muted-foreground">+15 since last hour</p>
           </CardContent>
         </Card>
       </div>
@@ -120,7 +120,7 @@ export default function DashboardPage() {
 
         <Card className="col-span-4 lg:col-span-3">
           <CardHeader>
-            <CardTitle>Top Selling Products</CardTitle>
+            <CardTitle>Top Selling Medicines</CardTitle>
           </CardHeader>
           <CardContent>
              <ChartContainer config={topProductsChartConfig} className="h-[350px] w-full">

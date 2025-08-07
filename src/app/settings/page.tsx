@@ -24,15 +24,15 @@ const receiptFormSchema = z.object({
 });
 
 const users = [
-  { id: 1, name: 'Admin User', email: 'admin@aurapos.com', role: 'Admin', lastLogin: '2 hours ago' },
-  { id: 2, name: 'Jane Doe', email: 'jane@aurapos.com', role: 'Cashier', lastLogin: '15 minutes ago' },
-  { id: 3, name: 'John Smith', email: 'john@aurapos.com', role: 'Cashier', lastLogin: 'Yesterday' },
+  { id: 1, name: 'Admin User', email: 'admin@pharmacy.com', role: 'Admin', lastLogin: '2 hours ago' },
+  { id: 2, name: 'Jane Doe', email: 'jane@pharmacy.com', role: 'Pharmacist', lastLogin: '15 minutes ago' },
+  { id: 3, name: 'John Smith', email: 'john@pharmacy.com', role: 'Cashier', lastLogin: 'Yesterday' },
 ];
 
 export default function SettingsPage() {
     const { toast } = useToast();
     const [receiptSettings, setReceiptSettings] = useState({
-        storeName: 'Aura Cafe',
+        storeName: 'Pharmacy POS',
         footerMessage: 'Thank you for your visit!',
     });
 
@@ -85,7 +85,7 @@ export default function SettingsPage() {
                         <FormItem>
                           <FormLabel>Store Name</FormLabel>
                           <FormControl>
-                            <Input placeholder="Your Cafe Name" {...field} />
+                            <Input placeholder="Your Pharmacy Name" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -128,7 +128,7 @@ export default function SettingsPage() {
                     <ReceiptPreview
                         order={mockOrder}
                         total={mockTotal}
-                        storeName={formValues.storeName || 'Aura Cafe'}
+                        storeName={formValues.storeName || 'Pharmacy POS'}
                         footerMessage={formValues.footerMessage || 'Thank you!'}
                     />
                 </div>

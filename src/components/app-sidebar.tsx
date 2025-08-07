@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { BarChart3, Grid3x3, PanelLeft, Settings, ShoppingBag, FileText, Users } from 'lucide-react';
+import { BarChart3, Grid3x3, PanelLeft, Settings, Users, Pill, Truck, Boxes, Stethoscope } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
@@ -22,8 +22,10 @@ export function AppSidebar() {
   const menuItems = [
     { href: '/', label: 'POS', icon: Grid3x3 },
     { href: '/dashboard', label: 'Dashboard', icon: BarChart3 },
-    { href: '/invoices', label: 'Invoices', icon: FileText },
+    { href: '/prescriptions', label: 'Prescriptions', icon: Pill },
+    { href: '/inventory', label: 'Inventory', icon: Boxes },
     { href: '/customers', label: 'Customers', icon: Users },
+    { href: '/suppliers', label: 'Suppliers', icon: Truck },
     { href: '/settings', label: 'Settings', icon: Settings },
   ];
 
@@ -33,11 +35,11 @@ export function AppSidebar() {
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="icon" asChild>
             <Link href="/">
-              <ShoppingBag />
+              <Pill />
             </Link>
           </Button>
           <span className="font-bold text-lg group-data-[collapsible=icon]:hidden">
-            Aura POS
+            Pharmacy POS
           </span>
         </div>
         {isMobile && <SidebarTrigger asChild>

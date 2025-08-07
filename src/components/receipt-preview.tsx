@@ -11,7 +11,7 @@ interface ReceiptPreviewProps {
 export function ReceiptPreview({
   order,
   total,
-  storeName = 'Aura Cafe',
+  storeName = 'Pharmacy POS',
   footerMessage = 'Thank you for your visit!',
 }: ReceiptPreviewProps) {
   const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);

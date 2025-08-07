@@ -5,8 +5,8 @@ import { AppSidebar } from '@/components/app-sidebar';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'Aura POS',
-  description: 'A beautiful and eye-catching POS software.',
+  title: 'Pharmacy POS',
+  description: 'A modern and intuitive POS for pharmacies.',
 };
 
 export default function RootLayout({
