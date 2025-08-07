@@ -1,12 +1,14 @@
+
 'use client';
 
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { BarChart3, Grid3x3, PanelLeft, Settings, Users, Pill, Truck, Boxes } from 'lucide-react';
+import { BarChart3, Grid3x3, PanelLeft, Settings, Users, Pill, Truck, Boxes, Code } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -16,6 +18,7 @@ import {
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import { useAppSettings } from '@/context/app-settings-context';
+import { Separator } from './ui/separator';
 
 export function AppSidebar() {
   const pathname = usePathname();
@@ -77,6 +80,23 @@ export function AppSidebar() {
           ))}
         </SidebarMenu>
       </SidebarContent>
+       <SidebarFooter>
+        <Separator className="my-1" />
+        <SidebarMenu>
+            <SidebarMenuItem>
+                 <SidebarMenuButton
+                    asChild
+                    tooltip={{ children: 'Developer Area' }}
+                    className="justify-start"
+                 >
+                    <a>
+                        <Code className="size-5" />
+                        <span>Developer Area</span>
+                    </a>
+                </SidebarMenuButton>
+            </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
     </Sidebar>
   );
 }
