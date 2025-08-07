@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect } from 'react';
@@ -11,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2 } from 'lucide-react';
 import { BillView } from '@/components/bill-view';
 import { products } from '@/lib/products';
 import { Badge } from '@/components/ui/badge';
@@ -25,7 +26,7 @@ const storeSettingsFormSchema = z.object({
   address: z.string().optional(),
   phone: z.string().optional(),
   footerMessage: z.string().optional(),
-  logoUrl: z.string().url({ message: 'Please enter a valid URL.' }).optional().or(z.literal('')),
+  logoUrl: z.string().optional(),
   policies: z.string().optional(),
   defaultDiscountPercentage: z.coerce.number().min(0, { message: 'Discount cannot be negative.' }).max(100, { message: 'Discount cannot be over 100.' }).optional(),
   showBarcode: z.boolean().optional(),
@@ -52,6 +53,21 @@ export default function SettingsPage() {
   }, [settings, form]);
 
   const formValues = form.watch();
+  
+  const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (file) {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+              form.setValue('logoUrl', reader.result as string);
+          };
+          reader.readAsDataURL(file);
+      }
+  };
+
+  const clearLogo = () => {
+    form.setValue('logoUrl', '');
+  }
 
   function onSubmit(values: z.infer<typeof storeSettingsFormSchema>) {
     setSettings(values as any);
@@ -128,10 +144,23 @@ export default function SettingsPage() {
                       name="logoUrl"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>App Logo URL (Optional)</FormLabel>
-                          <FormControl>
-                            <Input placeholder="https://your-logo.com/image.png" {...field} />
-                          </FormControl>
+                          <FormLabel>App Logo</FormLabel>
+                          <div className="flex items-center gap-4">
+                            <FormControl>
+                                <Input id="logo-upload" type="file" className="hidden" onChange={handleLogoChange} accept="image/*" />
+                            </FormControl>
+                            <Button asChild variant="outline">
+                                <label htmlFor="logo-upload">Choose File</label>
+                            </Button>
+                            {field.value && (
+                                <Button variant="ghost" size="icon" onClick={clearLogo} className="text-muted-foreground hover:text-destructive">
+                                    <Trash2 className="h-4 w-4" />
+                                </Button>
+                            )}
+                            </div>
+                           <FormDescription>
+                           {field.value ? 'Logo selected. Click trash to remove.' : 'No logo selected.'}
+                          </FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}
