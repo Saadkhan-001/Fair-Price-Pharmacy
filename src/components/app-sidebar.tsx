@@ -2,7 +2,8 @@
 
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { BarChart3, Grid3x3, PanelLeft, Settings, Users, Pill, Truck, Boxes, Stethoscope } from 'lucide-react';
+import Image from 'next/image';
+import { BarChart3, Grid3x3, PanelLeft, Settings, Users, Pill, Truck, Boxes } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
@@ -14,16 +15,19 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
+import { useAppSettings } from '@/context/app-settings-context';
 
 export function AppSidebar() {
   const pathname = usePathname();
   const { isMobile } = useSidebar();
+  const { settings } = useAppSettings();
 
   const menuItems = [
     { href: '/', label: 'POS', icon: Grid3x3 },
     { href: '/dashboard', label: 'Dashboard', icon: BarChart3 },
     { href: '/prescriptions', label: 'Prescriptions', icon: Pill },
     { href: '/inventory', label: 'Inventory', icon: Boxes },
+    { href: '/invoices', label: 'Billing', icon: Users },
     { href: '/customers', label: 'Customers', icon: Users },
     { href: '/suppliers', label: 'Suppliers', icon: Truck },
     { href: '/settings', label: 'Settings', icon: Settings },
@@ -35,11 +39,15 @@ export function AppSidebar() {
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="icon" asChild>
             <Link href="/">
-              <Pill />
+              {settings.logoUrl ? (
+                <Image src={settings.logoUrl} alt="Logo" width={24} height={24} className="rounded-sm" />
+              ) : (
+                <Pill />
+              )}
             </Link>
           </Button>
           <span className="font-bold text-lg group-data-[collapsible=icon]:hidden">
-            Fair Price Pharmacy
+            {settings.storeName}
           </span>
         </div>
         {isMobile && <SidebarTrigger asChild>

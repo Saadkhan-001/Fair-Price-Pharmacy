@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -16,6 +16,7 @@ import { ReceiptPreview } from '@/components/receipt-preview';
 import { products } from '@/lib/products';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
+import { useAppSettings } from '@/context/app-settings-context';
 
 const receiptFormSchema = z.object({
   storeName: z.string().min(2, { message: 'Store name must be at least 2 characters.' }),
@@ -31,28 +32,22 @@ const users = [
 
 export default function SettingsPage() {
     const { toast } = useToast();
-    const [receiptSettings, setReceiptSettings] = useState({
-        storeName: 'Fair Price Pharmacy',
-        footerMessage: 'Thank you for your visit!',
-    });
+    const { settings, setSettings } = useAppSettings();
 
   const form = useForm<z.infer<typeof receiptFormSchema>>({
     resolver: zodResolver(receiptFormSchema),
-    defaultValues: {
-      storeName: receiptSettings.storeName,
-      footerMessage: receiptSettings.footerMessage,
-      logoUrl: '',
-    },
+    defaultValues: settings,
     mode: 'onChange',
   });
+
+  useEffect(() => {
+    form.reset(settings);
+  }, [settings, form]);
 
   const formValues = form.watch();
 
   function onSubmit(values: z.infer<typeof receiptFormSchema>) {
-    setReceiptSettings({
-        storeName: values.storeName,
-        footerMessage: values.footerMessage || '',
-    });
+    setSettings(values);
     toast({
       title: 'Settings Saved',
       description: 'Your receipt settings have been updated.',

@@ -3,6 +3,7 @@ import './globals.css';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/app-sidebar';
 import { Toaster } from '@/components/ui/toaster';
+import { AppSettingsProvider } from '@/context/app-settings-context';
 
 export const metadata: Metadata = {
   title: 'Fair Price Pharmacy',
@@ -25,14 +26,16 @@ export default function RootLayout({
         />
       </head>
       <body className="font-body antialiased">
-        <SidebarProvider>
-          <div className="flex min-h-screen">
-            <AppSidebar />
-            <SidebarInset className="flex-1 flex flex-col">
-              {children}
-            </SidebarInset>
-          </div>
-        </SidebarProvider>
+        <AppSettingsProvider>
+          <SidebarProvider>
+            <div className="flex min-h-screen">
+              <AppSidebar />
+              <SidebarInset className="flex-1 flex flex-col">
+                {children}
+              </SidebarInset>
+            </div>
+          </SidebarProvider>
+        </AppSettingsProvider>
         <Toaster />
       </body>
     </html>

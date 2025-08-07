@@ -1,0 +1,65 @@
+'use client';
+
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+
+interface AppSettings {
+  storeName: string;
+  footerMessage: string;
+  logoUrl: string;
+}
+
+interface AppSettingsContextType {
+  settings: AppSettings;
+  setSettings: (settings: AppSettings) => void;
+  isLoaded: boolean;
+}
+
+const defaultSettings: AppSettings = {
+  storeName: 'Fair Price Pharmacy',
+  footerMessage: 'Thank you for your visit!',
+  logoUrl: '',
+};
+
+const AppSettingsContext = createContext<AppSettingsContextType | undefined>(undefined);
+
+export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
+  const [settings, setSettingsState] = useState<AppSettings>(defaultSettings);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  useEffect(() => {
+    try {
+      const storedSettings = localStorage.getItem('appSettings');
+      if (storedSettings) {
+        setSettingsState(JSON.parse(storedSettings));
+      }
+    } catch (error) {
+      console.error('Failed to parse settings from localStorage', error);
+    }
+    setIsLoaded(true);
+  }, []);
+
+  const setSettings = (newSettings: AppSettings) => {
+    try {
+      localStorage.setItem('appSettings', JSON.stringify(newSettings));
+      setSettingsState(newSettings);
+    } catch (error) {
+      console.error('Failed to save settings to localStorage', error);
+    }
+  };
+  
+  const value = { settings, setSettings, isLoaded };
+
+  return (
+    <AppSettingsContext.Provider value={value}>
+      {children}
+    </AppSettingsContext.Provider>
+  );
+};
+
+export const useAppSettings = (): AppSettingsContextType => {
+  const context = useContext(AppSettingsContext);
+  if (context === undefined) {
+    throw new Error('useAppSettings must be used within an AppSettingsProvider');
+  }
+  return context;
+};
