@@ -18,6 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { useAppSettings } from '@/context/app-settings-context';
 import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
 
 const storeSettingsFormSchema = z.object({
   storeName: z.string().min(2, { message: 'Store name must be at least 2 characters.' }),
@@ -27,6 +28,7 @@ const storeSettingsFormSchema = z.object({
   logoUrl: z.string().url({ message: 'Please enter a valid URL.' }).optional().or(z.literal('')),
   policies: z.string().optional(),
   defaultDiscountPercentage: z.coerce.number().min(0, { message: 'Discount cannot be negative.' }).max(100, { message: 'Discount cannot be over 100.' }).optional(),
+  showBarcode: z.boolean().optional(),
 });
 
 const users = [
@@ -176,6 +178,26 @@ export default function SettingsPage() {
                             <Input placeholder="Thank you for your visit!" {...field} />
                           </FormControl>
                           <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="showBarcode"
+                      render={({ field }) => (
+                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+                          <div className="space-y-0.5">
+                            <FormLabel className="text-base">Show Barcode on Bill</FormLabel>
+                            <FormDescription>
+                              Display a barcode with the order ID on the printed bill.
+                            </FormDescription>
+                          </div>
+                          <FormControl>
+                            <Switch
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
                         </FormItem>
                       )}
                     />

@@ -13,6 +13,7 @@ interface BillViewProps {
       phone: string;
       policies?: string;
       footerMessage?: string;
+      showBarcode?: boolean;
   };
   orderId?: string;
 }
@@ -32,7 +33,8 @@ export function BillView({
     address = '123 Pharmacy Lane, Medical City',
     phone = '+92 300 1234567',
     policies,
-    footerMessage = 'Thank you for your visit!'
+    footerMessage = 'Thank you for your visit!',
+    showBarcode = true,
   } = settings;
 
   const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
@@ -88,9 +90,11 @@ export function BillView({
             </div>
         </>
       )}
-      <div className='flex justify-center mt-4'>
-          <Barcode value={finalOrderId} height={50} displayValue={false} />
-      </div>
+      {showBarcode && (
+        <div className='flex justify-center mt-4'>
+            <Barcode value={finalOrderId} height={50} displayValue={false} />
+        </div>
+      )}
       <p className="text-center text-xs mt-4">{footerMessage}</p>
       <Separator className="my-2" />
       <p className="text-center text-[10px] mt-2 text-muted-foreground">Developed by Saadkhan +923165794442</p>

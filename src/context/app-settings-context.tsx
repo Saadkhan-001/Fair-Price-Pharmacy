@@ -10,6 +10,7 @@ interface AppSettings {
   address: string;
   phone: string;
   defaultDiscountPercentage: number;
+  showBarcode: boolean;
 }
 
 interface AppSettingsContextType {
@@ -26,6 +27,7 @@ const defaultSettings: AppSettings = {
   address: '123 Pharmacy Lane, Medical City',
   phone: '+92 300 1234567',
   defaultDiscountPercentage: 0,
+  showBarcode: true,
 };
 
 const AppSettingsContext = createContext<AppSettingsContextType | undefined>(undefined);
