@@ -1,3 +1,7 @@
+
+'use client';
+
+import { useState, useEffect } from 'react';
 import type { OrderItem } from '@/app/page';
 import { Separator } from './ui/separator';
 import { useAppSettings, type AppSettings } from '@/context/app-settings-context';
@@ -24,6 +28,12 @@ export function BillView({
   cashierName
 }: BillViewProps) {
   const { settings: contextSettings } = useAppSettings();
+  const [billDate, setBillDate] = useState('');
+
+  useEffect(() => {
+    setBillDate(new Date().toLocaleString('en-US', { timeZone: 'Asia/Karachi' }));
+  }, []);
+
 
   const settings = storeSettings || contextSettings;
   const { 
@@ -39,7 +49,6 @@ export function BillView({
 
   const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const discountPercentage = subtotal > 0 ? (discount / subtotal) * 100 : 0;
-  const billDate = new Date().toLocaleString('en-US', { timeZone: 'Asia/Karachi' });
   const finalOrderId = orderId || `${orderNumberPrefix}-${Date.now()}`;
   const policyItems = policies?.split('\n').filter(p => p.trim() !== '');
 
