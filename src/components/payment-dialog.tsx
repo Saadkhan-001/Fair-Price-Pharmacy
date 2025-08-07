@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -24,12 +25,11 @@ interface PaymentDialogProps {
 
 export type BillTemplateType = 'general' | 'sehatCard' | 'wholesale';
 
-const initialSehatCardInfo: SehatCardPatientInfo = {
+const initialSehatCardInfo: Omit<SehatCardPatientInfo, 'visitNumber'> = {
     name: '',
     phone: '',
     cnic: '',
     block: '',
-    visitNumber: '',
     sehatCardNumber: '',
 };
 
@@ -40,7 +40,8 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   const [billTemplate, setBillTemplate] = useState<BillTemplateType>('general');
   const [cashReceived, setCashReceived] = useState<number | null>(null);
   const [orderId, setOrderId] = useState('');
-  const [sehatCardInfo, setSehatCardInfo] = useState<SehatCardPatientInfo>(initialSehatCardInfo);
+  const [sehatCardInfo, setSehatCardInfo] = useState(initialSehatCardInfo);
+  const [finalSehatCardInfo, setFinalSehatCardInfo] = useState<SehatCardPatientInfo | undefined>();
   const [receivedBy, setReceivedBy] = useState('');
   const [billTo, setBillTo] = useState('');
   const { settings, setSettings } = useAppSettings();
@@ -65,7 +66,17 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   const handlePayment = () => {
     const newOrderId = `${settings.orderNumberPrefix || 'FPP'}-${settings.nextOrderNumber}`;
     setOrderId(newOrderId);
-    setSettings({ ...settings, nextOrderNumber: settings.nextOrderNumber + 1 });
+
+    const newSettings: any = { nextOrderNumber: settings.nextOrderNumber + 1 };
+    
+    if (isSehatCard) {
+        const newVisitId = `${settings.visitIdPrefix || 'V'}-${settings.nextVisitId}`;
+        const finalInfo = { ...sehatCardInfo, visitNumber: newVisitId };
+        setFinalSehatCardInfo(finalInfo);
+        newSettings.nextVisitId = settings.nextVisitId + 1;
+    }
+    
+    setSettings(newSettings);
     
     setTimeout(() => {
       setPaymentStatus('success');
@@ -81,6 +92,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
       setOrderId('');
       setBillTemplate('general');
       setSehatCardInfo(initialSehatCardInfo);
+      setFinalSehatCardInfo(undefined);
       setReceivedBy('');
       setBillTo('');
       if (settings.paymentMethods.length > 0) {
@@ -181,7 +193,6 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                                 <Input id="phone" placeholder="Phone Number" value={sehatCardInfo.phone} onChange={handleSehatCardInfoChange} />
                                 <Input id="cnic" placeholder="CNIC" value={sehatCardInfo.cnic} onChange={handleSehatCardInfoChange} />
                                 <Input id="block" placeholder="Block" value={sehatCardInfo.block} onChange={handleSehatCardInfoChange} />
-                                <Input id="visitNumber" placeholder="Visit Number" value={sehatCardInfo.visitNumber} onChange={handleSehatCardInfoChange} />
                                 <Input id="sehatCardNumber" placeholder="Sehat Card Number" value={sehatCardInfo.sehatCardNumber} onChange={handleSehatCardInfoChange} />
                             </div>
                         </div>
@@ -267,7 +278,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                   orderId={orderId}
                   paymentMethod={paymentMethod}
                   cashierName={cashierName}
-                  sehatCardInfo={isSehatCard ? sehatCardInfo : undefined}
+                  sehatCardInfo={isSehatCard ? finalSehatCardInfo : undefined}
                   receivedBy={isWholesale ? receivedBy : undefined}
                   billTo={isWholesale ? billTo : undefined}
                   receivedAmount={isWholesale ? cashReceived : undefined}

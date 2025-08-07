@@ -32,6 +32,8 @@ export interface AppSettings {
   paymentMethods: string[];
   nextOrderNumber: number;
   orderNumberPrefix: string;
+  nextVisitId: number;
+  visitIdPrefix: string;
 }
 
 const defaultSettings: AppSettings = {
@@ -74,6 +76,8 @@ Contact us for any discrepancies within 24 hours.`,
   paymentMethods: ['Cash', 'Credit Card', 'Easypaisa', 'Sehat Card'],
   nextOrderNumber: 1,
   orderNumberPrefix: 'FPP',
+  nextVisitId: 1,
+  visitIdPrefix: 'V',
 };
 
 

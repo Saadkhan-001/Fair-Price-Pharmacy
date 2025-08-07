@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -35,6 +36,8 @@ const appSettingsFormSchema = z.object({
   paymentMethods: z.array(z.string()).optional(),
   nextOrderNumber: z.coerce.number().min(1),
   orderNumberPrefix: z.string().optional(),
+  nextVisitId: z.coerce.number().min(1),
+  visitIdPrefix: z.string().optional(),
   general: billSettingsSchema,
   sehatCard: billSettingsSchema,
   wholesale: billSettingsSchema,
@@ -348,6 +351,40 @@ export default function SettingsPage() {
                             render={({ field }) => (
                                 <FormItem>
                                 <FormLabel>Next Order Number</FormLabel>
+                                <FormControl>
+                                    <Input type="number" placeholder="1" {...field} />
+                                </FormControl>
+                                <FormDescription>
+                                    It will increment automatically.
+                                </FormDescription>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                            />
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <FormField
+                                control={form.control}
+                                name="visitIdPrefix"
+                                render={({ field }) => (
+                                    <FormItem>
+                                    <FormLabel>Visit ID Prefix</FormLabel>
+                                    <FormControl>
+                                        <Input placeholder="V" {...field} />
+                                    </FormControl>
+                                    <FormDescription>
+                                        A prefix for Sehat Card visit IDs.
+                                    </FormDescription>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                            />
+                            <FormField
+                            control={form.control}
+                            name="nextVisitId"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Next Visit ID</FormLabel>
                                 <FormControl>
                                     <Input type="number" placeholder="1" {...field} />
                                 </FormControl>
