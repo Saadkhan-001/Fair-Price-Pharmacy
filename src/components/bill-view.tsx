@@ -2,6 +2,7 @@ import type { OrderItem } from '@/app/page';
 import { Separator } from './ui/separator';
 import { useAppSettings } from '@/context/app-settings-context';
 import Barcode from 'react-barcode';
+import Image from 'next/image';
 
 interface BillViewProps {
   order: OrderItem[];
@@ -11,6 +12,7 @@ interface BillViewProps {
       storeName: string;
       address: string;
       phone: string;
+      logoUrl?: string;
       policies?: string;
       footerMessage?: string;
       showBarcode?: boolean;
@@ -32,6 +34,7 @@ export function BillView({
     storeName = 'Fair Price Pharmacy',
     address = '123 Pharmacy Lane, Medical City',
     phone = '+92 300 1234567',
+    logoUrl,
     policies,
     footerMessage = 'Thank you for your visit!',
     showBarcode = true,
@@ -44,6 +47,11 @@ export function BillView({
   return (
     <div className="bg-background p-4 rounded-lg font-mono text-sm text-foreground w-full">
       <div className="text-center mb-4">
+        {logoUrl && (
+            <div className="flex justify-center mb-2">
+                <Image src={logoUrl} alt={`${storeName} Logo`} width={80} height={80} className="object-contain" />
+            </div>
+        )}
         <h2 className="font-bold text-xl uppercase">{storeName}</h2>
         <p className="text-xs">{address}</p>
         <p className="text-xs">{phone}</p>

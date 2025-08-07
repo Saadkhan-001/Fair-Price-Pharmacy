@@ -49,16 +49,17 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
     setIsLoaded(true);
   }, []);
 
-  const setSettings = (newSettings: AppSettings) => {
+  const setSettings = (newSettings: Partial<AppSettings>) => {
+    const updatedSettings = { ...settings, ...newSettings };
     try {
-      localStorage.setItem('appSettings', JSON.stringify(newSettings));
-      setSettingsState(newSettings);
+      localStorage.setItem('appSettings', JSON.stringify(updatedSettings));
+      setSettingsState(updatedSettings);
     } catch (error) {
       console.error('Failed to save settings to localStorage', error);
     }
   };
   
-  const value = { settings, setSettings, isLoaded };
+  const value = { settings, setSettings: setSettings as (settings: AppSettings) => void, isLoaded };
 
   return (
     <AppSettingsContext.Provider value={value}>
