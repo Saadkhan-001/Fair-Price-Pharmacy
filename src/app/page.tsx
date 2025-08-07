@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { PlusCircle, Trash2, X } from 'lucide-react';
-import { products, type Product } from '@/lib/products';
+import { Product } from '@/lib/products';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -29,21 +29,51 @@ export default function POSPage() {
     if (isLoaded) {
       setDiscountPercentage(settings.defaultDiscountPercentage || 0);
     }
-  }, [isLoaded, settings]);
+  }, [isLoaded, settings.defaultDiscountPercentage]);
 
   const addToOrder = (product: Product) => {
     setOrder((prevOrder) => {
       const existingItem = prevOrder.find((item) => item.id === product.id);
       if (existingItem) {
-        return prevOrder.map((item) =>
-          item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
-        );
+        if (existingItem.quantity < product.stock) {
+           return prevOrder.map((item) =>
+            item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
+          );
+        } else {
+          toast({
+            variant: 'destructive',
+            title: 'Out of Stock',
+            description: `No more units of ${product.name} available.`,
+          });
+          return prevOrder;
+        }
       }
-      return [...prevOrder, { ...product, quantity: 1 }];
+       if (product.stock > 0) {
+        return [...prevOrder, { ...product, quantity: 1 }];
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'Out of Stock',
+          description: `${product.name} is currently out of stock.`,
+        });
+        return prevOrder;
+      }
     });
   };
 
   const updateQuantity = (productId: string, quantity: number) => {
+    const productInOrder = order.find((item) => item.id === productId);
+    if (!productInOrder) return;
+
+    if (quantity > productInOrder.stock) {
+       toast({
+        variant: 'destructive',
+        title: 'Stock Limit Exceeded',
+        description: `Only ${productInOrder.stock} units of ${productInOrder.name} are available.`,
+      });
+      return;
+    }
+
     if (quantity <= 0) {
       setOrder((prevOrder) => prevOrder.filter((item) => item.id !== productId));
     } else {
@@ -70,6 +100,10 @@ export default function POSPage() {
     clearOrder();
   };
 
+  if (!isLoaded) {
+    return <div>Loading...</div>
+  }
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 h-screen max-h-screen overflow-hidden">
       <div className="lg:col-span-2 p-4 flex flex-col">
@@ -78,13 +112,13 @@ export default function POSPage() {
         </header>
         <ScrollArea className="flex-1">
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-            {products.map((product) => (
+            {settings.inventory.map((product) => (
               <Card
                 key={product.id}
                 className="overflow-hidden cursor-pointer transition-all hover:shadow-lg hover:-translate-y-1"
                 onClick={() => addToOrder(product)}
               >
-                <CardContent className="p-0">
+                <CardContent className="p-0 relative">
                   <Image
                     src={product.image}
                     alt={product.name}
@@ -93,6 +127,11 @@ export default function POSPage() {
                     className="aspect-square object-cover"
                     data-ai-hint={product.hint}
                   />
+                  {product.stock === 0 && (
+                     <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                        <p className="text-white font-bold">Out of Stock</p>
+                    </div>
+                  )}
                 </CardContent>
                 <CardFooter className="p-3 flex-col items-start">
                   <p className="font-semibold text-sm">{product.name}</p>

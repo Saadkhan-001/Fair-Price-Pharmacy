@@ -3,6 +3,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { products as initialProducts, type Product } from '@/lib/products';
 
 export interface SehatCardPatientInfo {
   name: string;
@@ -34,6 +35,7 @@ export interface AppSettings {
   orderNumberPrefix: string;
   nextVisitId: number;
   visitIdPrefix: string;
+  inventory: Product[];
 }
 
 const defaultSettings: AppSettings = {
@@ -78,6 +80,7 @@ Contact us for any discrepancies within 24 hours.`,
   orderNumberPrefix: 'FPP',
   nextVisitId: 1,
   visitIdPrefix: 'V',
+  inventory: initialProducts,
 };
 
 
@@ -85,6 +88,7 @@ interface AppSettingsContextType {
     settings: AppSettings;
     setSettings: (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard' | 'wholesale'>>) => void;
     updateTemplateSettings: (template: 'general' | 'sehatCard' | 'wholesale', newTemplateSettings: Partial<BillSettings>) => void;
+    updateInventory: (updatedProducts: Product[]) => void;
     isLoaded: boolean;
     loadAllSettings: (newSettings: AppSettings) => void;
 }
@@ -106,11 +110,15 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
           general: { ...defaultSettings.general, ...parsedSettings.general },
           sehatCard: { ...defaultSettings.sehatCard, ...parsedSettings.sehatCard },
           wholesale: { ...defaultSettings.wholesale, ...parsedSettings.wholesale },
+          inventory: parsedSettings.inventory || defaultSettings.inventory,
         };
         setSettingsState(mergedSettings);
+      } else {
+        setSettingsState(defaultSettings);
       }
     } catch (error) {
       console.error('Failed to parse settings from localStorage', error);
+      setSettingsState(defaultSettings);
     }
     setIsLoaded(true);
   }, []);
@@ -131,6 +139,7 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
         general: { ...defaultSettings.general, ...newSettings.general },
         sehatCard: { ...defaultSettings.sehatCard, ...newSettings.sehatCard },
         wholesale: { ...defaultSettings.wholesale, ...newSettings.wholesale },
+        inventory: newSettings.inventory || defaultSettings.inventory,
       };
     persistSettings(mergedSettings);
   }
@@ -157,10 +166,19 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
     });
   }
 
+  const updateInventory = (updatedProducts: Product[]) => {
+    setSettingsState(prevSettings => {
+      const updatedSettings = { ...prevSettings, inventory: updatedProducts };
+      persistSettings(updatedSettings);
+      return updatedSettings;
+    });
+  };
+
   const value = { 
     settings,
     setSettings,
     updateTemplateSettings,
+    updateInventory,
     isLoaded,
     loadAllSettings
   };

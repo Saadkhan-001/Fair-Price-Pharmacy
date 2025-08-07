@@ -6,9 +6,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 const suppliers = [
-  { id: 'SUP-001', name: 'PharmaDistribute Inc.', contact: 'Mr. Ahmed', phone: '+92 301 1112222', lastOrder: '2024-05-15' },
-  { id: 'SUP-002', name: 'MedSupply Co.', contact: 'Ms. Fatima', phone: '+92 333 3334444', lastOrder: '2024-05-20' },
-  { id: 'SUP-003', name: 'HealthLogistics', contact: 'Mr. Khan', phone: '+92 321 5556666', lastOrder: '2024-05-18' },
+  { id: 'SUP-001', name: 'PharmaDistribute Inc.', contact: 'Mr. Ahmed', phone: '+92 301 1112222', lastOrder: '2024-05-15', lastOrderAmount: 150000 },
+  { id: 'SUP-002', name: 'MedSupply Co.', contact: 'Ms. Fatima', phone: '+92 333 3334444', lastOrder: '2024-05-20', lastOrderAmount: 275000 },
+  { id: 'SUP-003', name: 'HealthLogistics', contact: 'Mr. Khan', phone: '+92 321 5556666', lastOrder: '2024-05-18', lastOrderAmount: 89000 },
 ];
 
 export default function SuppliersPage() {
@@ -34,6 +34,7 @@ export default function SuppliersPage() {
                 <TableHead>Contact Person</TableHead>
                 <TableHead>Phone</TableHead>
                 <TableHead>Last Order Date</TableHead>
+                <TableHead className="text-right">Last Order Amount (PKR)</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -44,6 +45,7 @@ export default function SuppliersPage() {
                   <TableCell>{supplier.contact}</TableCell>
                   <TableCell>{supplier.phone}</TableCell>
                   <TableCell>{supplier.lastOrder}</TableCell>
+                  <TableCell className="text-right">{supplier.lastOrderAmount.toLocaleString()}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

@@ -44,7 +44,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   const [finalSehatCardInfo, setFinalSehatCardInfo] = useState<SehatCardPatientInfo | undefined>();
   const [receivedBy, setReceivedBy] = useState('');
   const [billTo, setBillTo] = useState('');
-  const { settings, setSettings } = useAppSettings();
+  const { settings, setSettings, updateInventory } = useAppSettings();
   
   const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const isWholesale = billTemplate === 'wholesale';
@@ -61,9 +61,19 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
             setCashierName(settings.cashiers[0]);
         }
     }
-  }, [isOpen, settings, paymentMethod, cashierName]);
+  }, [isOpen, settings.paymentMethods, settings.cashiers, paymentMethod, cashierName]);
 
   const handlePayment = () => {
+    // Decrement stock
+    const newInventory = settings.inventory.map(p => {
+        const orderItem = order.find(item => item.id === p.id);
+        if (orderItem) {
+            return { ...p, stock: p.stock - orderItem.quantity };
+        }
+        return p;
+    });
+    updateInventory(newInventory);
+
     const newOrderId = `${settings.orderNumberPrefix || 'FPP'}-${settings.nextOrderNumber}`;
     setOrderId(newOrderId);
 
