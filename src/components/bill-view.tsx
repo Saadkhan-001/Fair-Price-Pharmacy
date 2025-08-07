@@ -102,8 +102,8 @@ export function BillView({
           <>
               <Separator className="my-2 bg-foreground h-px font-bold" />
               <div className="text-left p-2 border-t border-b border-foreground/50">
-                  <p className="font-bold mb-1 text-xs text-center">Policies</p>
-                   <div className="text-foreground text-[11px] space-y-0 text-left">
+                  <p className="font-bold mb-1 text-xs text-left">Policies</p>
+                   <div className="text-foreground/80 text-[11px] space-y-0 text-left">
                       {policyItems.map((policy, index) => (
                           <div key={index}>
                               <span>{policy}</span>
