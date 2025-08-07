@@ -5,6 +5,7 @@ interface BillViewProps {
   order: OrderItem[];
   total: number;
   storeName?: string;
+  policies?: string;
   footerMessage?: string;
 }
 
@@ -12,6 +13,7 @@ export function BillView({
   order,
   total,
   storeName = 'Fair Price Pharmacy',
+  policies,
   footerMessage = 'Thank you for your visit!',
 }: BillViewProps) {
   const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
@@ -51,6 +53,14 @@ export function BillView({
           <span>PKR {total.toFixed(2)}</span>
         </div>
       </div>
+      {policies && (
+        <>
+            <Separator className="my-2" />
+            <div className="text-xs whitespace-pre-wrap text-center">
+                {policies}
+            </div>
+        </>
+      )}
       <Separator className="my-2" />
       <p className="text-center text-xs mt-4">{footerMessage}</p>
     </div>

@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -17,11 +17,13 @@ import { products } from '@/lib/products';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { useAppSettings } from '@/context/app-settings-context';
+import { Textarea } from '@/components/ui/textarea';
 
 const storeSettingsFormSchema = z.object({
   storeName: z.string().min(2, { message: 'Store name must be at least 2 characters.' }),
   footerMessage: z.string().optional(),
   logoUrl: z.string().url({ message: 'Please enter a valid URL.' }).optional().or(z.literal('')),
+  policies: z.string().optional(),
 });
 
 const users = [
@@ -47,7 +49,7 @@ export default function SettingsPage() {
   const formValues = form.watch();
 
   function onSubmit(values: z.infer<typeof storeSettingsFormSchema>) {
-    setSettings(values);
+    setSettings(values as any);
     toast({
       title: 'Settings Saved',
       description: 'Your store settings have been updated.',
@@ -99,6 +101,22 @@ export default function SettingsPage() {
                         </FormItem>
                       )}
                     />
+                     <FormField
+                      control={form.control}
+                      name="policies"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Policies</FormLabel>
+                          <FormControl>
+                            <Textarea placeholder="e.g., No returns on refrigerated items..." {...field} />
+                          </FormControl>
+                          <FormDescription>
+                            This will be printed on the bill. Each new line will be a new policy.
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                     <FormField
                       control={form.control}
                       name="footerMessage"
@@ -125,6 +143,7 @@ export default function SettingsPage() {
                         order={mockOrder}
                         total={mockTotal}
                         storeName={formValues.storeName || 'Fair Price Pharmacy'}
+                        policies={formValues.policies}
                         footerMessage={formValues.footerMessage || 'Thank you!'}
                     />
                 </div>

@@ -9,6 +9,7 @@ import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { BillView } from './bill-view';
 import type { OrderItem } from '@/app/page';
+import { useAppSettings } from '@/context/app-settings-context';
 
 interface PaymentDialogProps {
   isOpen: boolean;
@@ -21,6 +22,7 @@ interface PaymentDialogProps {
 export function PaymentDialog({ isOpen, onOpenChange, total, order, onPaymentSuccess }: PaymentDialogProps) {
   const [paymentStatus, setPaymentStatus] = useState<'pending' | 'success'>('pending');
   const [cashReceived, setCashReceived] = useState<number | null>(null);
+  const { settings } = useAppSettings();
 
   const handlePayment = () => {
     // In a real app, this would involve API calls to a payment provider.
@@ -106,7 +108,13 @@ export function PaymentDialog({ isOpen, onOpenChange, total, order, onPaymentSuc
             <h2 className="text-2xl font-bold mb-2">Payment Successful!</h2>
             <p className="text-muted-foreground mb-6">Change due: PKR {change > 0 ? change.toFixed(2) : '0.00'}</p>
             <div className="w-full max-w-sm mx-auto bg-background/50 p-4 rounded-lg border-dashed border mb-6">
-                <BillView order={order} total={total} />
+                <BillView 
+                  order={order} 
+                  total={total}
+                  storeName={settings.storeName}
+                  policies={settings.policies}
+                  footerMessage={settings.footerMessage}
+                />
             </div>
             <div className="flex w-full space-x-4">
               <Button variant="outline" className="w-full" onClick={handlePrintReceipt}>Print Bill</Button>

@@ -6,6 +6,7 @@ interface AppSettings {
   storeName: string;
   footerMessage: string;
   logoUrl: string;
+  policies: string;
 }
 
 interface AppSettingsContextType {
@@ -18,6 +19,7 @@ const defaultSettings: AppSettings = {
   storeName: 'Fair Price Pharmacy',
   footerMessage: 'Thank you for your visit!',
   logoUrl: '',
+  policies: 'No exchange or return on medicines. Please check your items before leaving.',
 };
 
 const AppSettingsContext = createContext<AppSettingsContextType | undefined>(undefined);
@@ -30,7 +32,8 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
     try {
       const storedSettings = localStorage.getItem('appSettings');
       if (storedSettings) {
-        setSettingsState(JSON.parse(storedSettings));
+        // Make sure to merge with default settings to avoid missing fields on older configs
+        setSettingsState({...defaultSettings, ...JSON.parse(storedSettings)});
       }
     } catch (error) {
       console.error('Failed to parse settings from localStorage', error);
