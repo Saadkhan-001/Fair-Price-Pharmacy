@@ -55,7 +55,7 @@ Items are not for resale.
 Patient verification is required.`,
     address: 'Women & Childern Hospital Rajjar Charsadda.',
     phone: '0346-5679009',
-    showBarcode: false,
+    showBarcode: true,
   },
   wholesale: {
     storeName: 'Fair Price Pharmacy - Wholesale',
