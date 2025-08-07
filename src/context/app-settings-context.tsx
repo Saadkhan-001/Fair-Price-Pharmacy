@@ -13,20 +13,17 @@ interface AppSettings {
   showBarcode: boolean;
 }
 
-interface AppSettingsContextType {
-  settings: AppSettings;
-  setSettings: (settings: AppSettings) => void;
-  isLoaded: boolean;
-}
-
 const defaultSettings: AppSettings = {
   storeName: 'Fair Price Pharmacy',
-  footerMessage: 'Thank you for your visit!',
+  footerMessage: 'Thank you for your purchase! We appreciate your trust in us.',
   logoUrl: '',
-  policies: 'No exchange or return on medicines. Please check your items before leaving.',
-  address: '123 Pharmacy Lane, Medical City',
-  phone: '+92 300 1234567',
-  defaultDiscountPercentage: 0,
+  policies: `Returns in 7 days with receipt & sealed pack.
+Opened or cold-chain items not returnable
+Only if wrong/damaged/expired at sale.
+Store below 25°C, dry & away from sunlight.`,
+  address: 'Women & Childern Hospital Rajjar Charsadda.',
+  phone: '0346-5679009',
+  defaultDiscountPercentage: 10,
   showBarcode: true,
 };
 
