@@ -92,6 +92,7 @@ export function BillView({
           <Barcode value={finalOrderId} height={50} displayValue={false} />
       </div>
       <p className="text-center text-xs mt-4">{footerMessage}</p>
+      <Separator className="my-2" />
       <p className="text-center text-[10px] mt-2 text-muted-foreground">Developed by Saadkhan +923165794442</p>
     </div>
   );
