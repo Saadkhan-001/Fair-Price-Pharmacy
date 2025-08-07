@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -8,7 +9,7 @@ import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { BillView } from './bill-view';
 import type { OrderItem } from '@/app/page';
-import { useAppSettings } from '@/context/app-settings-context';
+import { useAppSettings, type BillSettings } from '@/context/app-settings-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
 interface PaymentDialogProps {
@@ -20,10 +21,13 @@ interface PaymentDialogProps {
   onPaymentSuccess: () => void;
 }
 
+export type BillTemplateType = 'general' | 'sehatCard';
+
 export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, onPaymentSuccess }: PaymentDialogProps) {
   const [paymentStatus, setPaymentStatus] = useState<'pending' | 'success'>('pending');
   const [paymentMethod, setPaymentMethod] = useState<string>('');
   const [cashierName, setCashierName] = useState<string>('');
+  const [billTemplate, setBillTemplate] = useState<BillTemplateType>('general');
   const [cashReceived, setCashReceived] = useState<number | null>(null);
   const [orderId, setOrderId] = useState('');
   const { settings, setSettings } = useAppSettings();
@@ -40,10 +44,9 @@ export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, on
   }, [isOpen, settings, paymentMethod, cashierName]);
 
   const handlePayment = () => {
-    // In a real app, this would involve API calls to a payment provider.
     const newOrderId = `${settings.orderNumberPrefix || 'FPP'}-${settings.nextOrderNumber}`;
     setOrderId(newOrderId);
-    setSettings({ nextOrderNumber: settings.nextOrderNumber + 1 });
+    setSettings({ ...settings, nextOrderNumber: settings.nextOrderNumber + 1 });
     
     setTimeout(() => {
       setPaymentStatus('success');
@@ -53,11 +56,11 @@ export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, on
 
   const handleNewSale = () => {
     onOpenChange(false);
-    // Use a timeout to allow the dialog to close before resetting state
     setTimeout(() => {
       setPaymentStatus('pending');
       setCashReceived(null);
       setOrderId('');
+      setBillTemplate('general');
       if (settings.paymentMethods.length > 0) {
         setPaymentMethod(settings.paymentMethods[0]);
       }
@@ -68,14 +71,25 @@ export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, on
   };
   
   const handlePrintReceipt = () => {
-    // In a real app, this would trigger the browser's print dialog
     const printContent = document.getElementById('bill-to-print');
     if (printContent) {
       const originalContents = document.body.innerHTML;
-      document.body.innerHTML = printContent.innerHTML;
-      window.print();
-      document.body.innerHTML = originalContents;
-      window.location.reload(); // To restore event listeners
+      const styles = Array.from(document.styleSheets)
+        .map(s => (s.href ? `@import url(${s.href});` : Array.from(s.cssRules).map(r => r.cssText).join('\n')))
+        .join('\n');
+
+      const printWindow = window.open('', '', 'height=600,width=800');
+      printWindow?.document.write('<html><head><title>Print Bill</title>');
+      printWindow?.document.write(`<style>${styles}</style>`);
+      printWindow?.document.write('</head><body>');
+      printWindow?.document.write(printContent.innerHTML);
+      printWindow?.document.write('</body></html>');
+      printWindow?.document.close();
+      printWindow?.focus();
+      setTimeout(() => {
+        printWindow?.print();
+        printWindow?.close();
+      }, 250);
     } else {
         alert('Could not find receipt to print.');
     }
@@ -83,6 +97,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, on
 
   const change = cashReceived !== null ? cashReceived - total : 0;
   const isCashPayment = paymentMethod?.toLowerCase() === 'cash';
+  const selectedBillSettings = settings[billTemplate];
 
 
   return (
@@ -98,26 +113,34 @@ export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, on
               <p className="text-4xl font-bold">PKR {total.toFixed(2)}</p>
             </div>
             
-            <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                    <Label htmlFor="cashier">Cashier</Label>
-                    <Select value={cashierName} onValueChange={setCashierName}>
-                        <SelectTrigger id="cashier">
-                            <SelectValue placeholder="Select cashier" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {settings.cashiers.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                        </SelectContent>
-                    </Select>
+            <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="cashier">Cashier</Label>
+                        <Select value={cashierName} onValueChange={setCashierName}>
+                            <SelectTrigger id="cashier"><SelectValue placeholder="Select cashier" /></SelectTrigger>
+                            <SelectContent>
+                                {(settings.cashiers || []).map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="payment-method">Payment Method</Label>
+                        <Select value={paymentMethod} onValueChange={setPaymentMethod}>
+                            <SelectTrigger id="payment-method"><SelectValue placeholder="Select method" /></SelectTrigger>
+                            <SelectContent>
+                            {(settings.paymentMethods || []).map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </div>
                 </div>
-                <div className="space-y-2">
-                    <Label htmlFor="payment-method">Payment Method</Label>
-                     <Select value={paymentMethod} onValueChange={setPaymentMethod}>
-                        <SelectTrigger id="payment-method">
-                            <SelectValue placeholder="Select method" />
-                        </SelectTrigger>
+                 <div className="space-y-2">
+                    <Label htmlFor="bill-template">Bill Template</Label>
+                    <Select value={billTemplate} onValueChange={(v) => setBillTemplate(v as BillTemplateType)}>
+                        <SelectTrigger id="bill-template"><SelectValue placeholder="Select template" /></SelectTrigger>
                         <SelectContent>
-                           {settings.paymentMethods.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                            <SelectItem value="general">General</SelectItem>
+                            <SelectItem value="sehatCard">Sehat Card</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
@@ -138,23 +161,25 @@ export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, on
             ) : (
                 <div className="mt-4 space-y-4">
                      <div className="space-y-2">
-                        <Label htmlFor="card-number">Card Number</Label>
-                        <Input id="card-number" placeholder="**** **** **** ****" />
+                        <Label htmlFor="card-number">Card/Reference Number</Label>
+                        <Input id="card-number" placeholder={paymentMethod?.toLowerCase().includes('card') ? "**** **** **** ****" : "Reference ID"} />
                     </div>
-                    <div className="grid grid-cols-3 gap-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="expiry">Expiry</Label>
-                            <Input id="expiry" placeholder="MM/YY" />
+                    {paymentMethod?.toLowerCase() === 'credit card' && (
+                        <div className="grid grid-cols-3 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="expiry">Expiry</Label>
+                                <Input id="expiry" placeholder="MM/YY" />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="cvc">CVC</Label>
+                                <Input id="cvc" placeholder="***" />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="zip">ZIP</Label>
+                                <Input id="zip" placeholder="12345" />
+                            </div>
                         </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="cvc">CVC</Label>
-                            <Input id="cvc" placeholder="***" />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="zip">ZIP</Label>
-                            <Input id="zip" placeholder="12345" />
-                        </div>
-                    </div>
+                    )}
                 </div>
             )}
             <Button className="w-full text-lg py-6 mt-4" onClick={handlePayment} disabled={isCashPayment && (cashReceived === null || cashReceived < total)}>
@@ -171,7 +196,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, on
                   order={order} 
                   total={total}
                   discount={discount}
-                  storeSettings={settings}
+                  billSettings={selectedBillSettings}
                   orderId={orderId}
                   paymentMethod={paymentMethod}
                   cashierName={cashierName}

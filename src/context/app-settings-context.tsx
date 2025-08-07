@@ -3,15 +3,20 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
-export interface AppSettings {
+export interface BillSettings {
   storeName: string;
   footerMessage: string;
   logoUrl: string;
   policies: string;
   address: string;
   phone: string;
-  defaultDiscountPercentage: number;
   showBarcode: boolean;
+}
+
+export interface AppSettings {
+  general: BillSettings;
+  sehatCard: BillSettings;
+  defaultDiscountPercentage: number;
   cashiers: string[];
   paymentMethods: string[];
   nextOrderNumber: number;
@@ -19,19 +24,33 @@ export interface AppSettings {
 }
 
 const defaultSettings: AppSettings = {
-  storeName: 'Fair Price Pharmacy',
-  footerMessage: 'Thank you for your purchase! We appreciate your trust in us.',
-  logoUrl: '',
-  policies: `Returns in 7 days with receipt & sealed pack.
+  general: {
+    storeName: 'Fair Price Pharmacy',
+    footerMessage: 'Thank you for your purchase! We appreciate your trust in us.',
+    logoUrl: '',
+    policies: `Returns in 7 days with receipt & sealed pack.
 Opened or cold-chain items not returnable.
 Only if wrong/damaged/expired at sale.
 Store below 25°C, dry & away from sunlight.`,
-  address: 'Women & Childern Hospital Rajjar Charsadda.',
-  phone: '0346-5679009',
+    address: 'Women & Childern Hospital Rajjar Charsadda.',
+    phone: '0346-5679009',
+    showBarcode: true,
+  },
+  sehatCard: {
+    storeName: 'Fair Price Pharmacy - Sehat Card',
+    footerMessage: 'Service provided under Sehat Sahulat Program.',
+    logoUrl: '',
+    policies: `This bill is issued under the Sehat Sahulat Program.
+Items are not for resale.
+Patient verification is required.`,
+    address: 'Women & Childern Hospital Rajjar Charsadda.',
+    phone: '0346-5679009',
+    showBarcode: false,
+  },
   defaultDiscountPercentage: 10,
   showBarcode: true,
   cashiers: ['Admin', 'Saad'],
-  paymentMethods: ['Cash', 'Credit Card', 'Easypaisa'],
+  paymentMethods: ['Cash', 'Credit Card', 'Easypaisa', 'Sehat Card'],
   nextOrderNumber: 1,
   orderNumberPrefix: 'FPP',
 };
@@ -40,6 +59,7 @@ Store below 25°C, dry & away from sunlight.`,
 interface AppSettingsContextType {
     settings: AppSettings;
     setSettings: (newSettings: Partial<AppSettings>) => void;
+    updateTemplateSettings: (template: 'general' | 'sehatCard', newTemplateSettings: Partial<BillSettings>) => void;
     isLoaded: boolean;
 }
 
@@ -54,7 +74,14 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
       const storedSettings = localStorage.getItem('appSettings');
       if (storedSettings) {
         const parsedSettings: AppSettings = JSON.parse(storedSettings);
-        setSettingsState(parsedSettings);
+        // Ensure backward compatibility and merge with defaults
+        const mergedSettings = {
+          ...defaultSettings,
+          ...parsedSettings,
+          general: { ...defaultSettings.general, ...parsedSettings.general },
+          sehatCard: { ...defaultSettings.sehatCard, ...parsedSettings.sehatCard },
+        };
+        setSettingsState(mergedSettings);
       }
     } catch (error) {
       console.error('Failed to parse settings from localStorage', error);
@@ -63,18 +90,39 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const setSettings = (newSettings: Partial<AppSettings>) => {
-    const updatedSettings = { ...settings, ...newSettings };
-    setSettingsState(updatedSettings);
-    try {
-        localStorage.setItem('appSettings', JSON.stringify(updatedSettings));
-    } catch (error) {
-        console.error('Failed to save settings to localStorage', error);
-    }
+    setSettingsState(prevSettings => {
+        const updatedSettings = { ...prevSettings, ...newSettings };
+        try {
+            localStorage.setItem('appSettings', JSON.stringify(updatedSettings));
+        } catch (error) {
+            console.error('Failed to save settings to localStorage', error);
+        }
+        return updatedSettings;
+    });
   };
+
+  const updateTemplateSettings = (template: 'general' | 'sehatCard', newTemplateSettings: Partial<BillSettings>) => {
+     setSettingsState(prevSettings => {
+        const updatedSettings = {
+            ...prevSettings,
+            [template]: {
+                ...prevSettings[template],
+                ...newTemplateSettings,
+            }
+        };
+        try {
+            localStorage.setItem('appSettings', JSON.stringify(updatedSettings));
+        } catch (error) {
+            console.error('Failed to save settings to localStorage', error);
+        }
+        return updatedSettings;
+    });
+  }
 
   const value = { 
     settings,
     setSettings,
+    updateTemplateSettings,
     isLoaded,
   };
 

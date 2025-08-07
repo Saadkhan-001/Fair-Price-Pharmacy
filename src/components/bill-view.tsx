@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import type { OrderItem } from '@/app/page';
 import { Separator } from './ui/separator';
-import { useAppSettings, type AppSettings } from '@/context/app-settings-context';
+import { useAppSettings, type BillSettings } from '@/context/app-settings-context';
 import Barcode from 'react-barcode';
 import Image from 'next/image';
 
@@ -12,7 +12,7 @@ interface BillViewProps {
   order: OrderItem[];
   total: number;
   discount?: number;
-  storeSettings?: AppSettings,
+  billSettings?: BillSettings,
   orderId?: string;
   paymentMethod?: string;
   cashierName?: string;
@@ -22,7 +22,7 @@ export function BillView({
   order,
   total,
   discount = 0,
-  storeSettings,
+  billSettings,
   orderId,
   paymentMethod,
   cashierName
@@ -31,21 +31,23 @@ export function BillView({
   const [billDate, setBillDate] = useState('');
 
   useEffect(() => {
+    // This now runs only on the client, preventing the hydration error.
     setBillDate(new Date().toLocaleString('en-US', { timeZone: 'Asia/Karachi' }));
   }, []);
 
 
-  const settings = storeSettings || contextSettings;
+  const settings = billSettings || contextSettings.general;
   const { 
-    storeName = 'Fair Price Pharmacy',
-    address = '123 Pharmacy Lane, Medical City',
-    phone = '+92 300 1234567',
+    storeName,
+    address,
+    phone,
     logoUrl,
     policies,
-    footerMessage = 'Thank you for your visit!',
-    showBarcode = true,
-    orderNumberPrefix = 'FPP',
+    footerMessage,
+    showBarcode,
   } = settings;
+  const orderNumberPrefix = contextSettings.orderNumberPrefix || 'FPP';
+
 
   const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const discountPercentage = subtotal > 0 ? (discount / subtotal) * 100 : 0;
@@ -55,7 +57,7 @@ export function BillView({
   return (
     <div className="bg-background p-4 rounded-lg font-mono text-sm text-foreground w-full relative">
       {logoUrl && (
-        <div className="absolute inset-0 flex items-center justify-center opacity-10 pointer-events-none">
+        <div className="absolute inset-0 flex items-center justify-center opacity-5 pointer-events-none">
           <Image src={logoUrl} alt="Watermark" layout="fill" objectFit="contain" />
         </div>
       )}
