@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { BarChart3, Grid3x3, PanelLeft, Settings, ShoppingBag } from 'lucide-react';
+import { BarChart3, Grid3x3, PanelLeft, Settings, ShoppingBag, FileText, Users } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
@@ -22,6 +22,8 @@ export function AppSidebar() {
   const menuItems = [
     { href: '/', label: 'POS', icon: Grid3x3 },
     { href: '/dashboard', label: 'Dashboard', icon: BarChart3 },
+    { href: '/invoices', label: 'Invoices', icon: FileText },
+    { href: '/customers', label: 'Customers', icon: Users },
     { href: '/settings', label: 'Settings', icon: Settings },
   ];
 
