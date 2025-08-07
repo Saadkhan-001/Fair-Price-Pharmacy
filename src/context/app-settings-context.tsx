@@ -11,6 +11,8 @@ interface AppSettings {
   phone: string;
   defaultDiscountPercentage: number;
   showBarcode: boolean;
+  cashiers: string[];
+  paymentMethods: string[];
 }
 
 const defaultSettings: AppSettings = {
@@ -18,14 +20,22 @@ const defaultSettings: AppSettings = {
   footerMessage: 'Thank you for your purchase! We appreciate your trust in us.',
   logoUrl: '',
   policies: `Returns in 7 days with receipt & sealed pack.
-Opened or cold-chain items not returnable
+Opened or cold-chain items not returnable.
 Only if wrong/damaged/expired at sale.
 Store below 25°C, dry & away from sunlight.`,
   address: 'Women & Childern Hospital Rajjar Charsadda.',
   phone: '0346-5679009',
   defaultDiscountPercentage: 10,
   showBarcode: true,
+  cashiers: ['Admin', 'Saad'],
+  paymentMethods: ['Cash', 'Credit Card', 'Easypaisa'],
 };
+
+interface AppSettingsContextType {
+    settings: AppSettings;
+    setSettings: (newSettings: Partial<AppSettings>) => void;
+    isLoaded: boolean;
+}
 
 const AppSettingsContext = createContext<AppSettingsContextType | undefined>(undefined);
 

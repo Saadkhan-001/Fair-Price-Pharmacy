@@ -1,12 +1,12 @@
 
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -30,6 +30,8 @@ const storeSettingsFormSchema = z.object({
   policies: z.string().optional(),
   defaultDiscountPercentage: z.coerce.number().min(0, { message: 'Discount cannot be negative.' }).max(100, { message: 'Discount cannot be over 100.' }).optional(),
   showBarcode: z.boolean().optional(),
+  cashiers: z.array(z.string()),
+  paymentMethods: z.array(z.string()),
 });
 
 const users = [
@@ -41,6 +43,8 @@ const users = [
 export default function SettingsPage() {
     const { toast } = useToast();
     const { settings, setSettings } = useAppSettings();
+    const [newCashier, setNewCashier] = useState('');
+    const [newPaymentMethod, setNewPaymentMethod] = useState('');
 
   const form = useForm<z.infer<typeof storeSettingsFormSchema>>({
     resolver: zodResolver(storeSettingsFormSchema),
@@ -76,6 +80,32 @@ export default function SettingsPage() {
       description: 'Your store settings have been updated.',
     });
   }
+
+  const handleAddCashier = () => {
+    if (newCashier.trim() !== '') {
+      const updatedCashiers = [...form.getValues('cashiers'), newCashier.trim()];
+      form.setValue('cashiers', updatedCashiers);
+      setNewCashier('');
+    }
+  };
+
+  const handleRemoveCashier = (index: number) => {
+    const updatedCashiers = form.getValues('cashiers').filter((_, i) => i !== index);
+    form.setValue('cashiers', updatedCashiers);
+  };
+  
+  const handleAddPaymentMethod = () => {
+    if (newPaymentMethod.trim() !== '') {
+      const updatedMethods = [...form.getValues('paymentMethods'), newPaymentMethod.trim()];
+      form.setValue('paymentMethods', updatedMethods);
+      setNewPaymentMethod('');
+    }
+  };
+
+  const handleRemovePaymentMethod = (index: number) => {
+    const updatedMethods = form.getValues('paymentMethods').filter((_, i) => i !== index);
+    form.setValue('paymentMethods', updatedMethods);
+  };
   
   const mockOrder = products.slice(0, 2).map((p, i) => ({ ...p, quantity: i + 1 }));
   const mockSubtotal = mockOrder.reduce((acc, item) => acc + item.price * item.quantity, 0);
@@ -89,17 +119,22 @@ export default function SettingsPage() {
       <div className="flex items-center justify-between space-y-2">
         <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
       </div>
-      <Tabs defaultValue="store" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="store">Store Settings</TabsTrigger>
-          <TabsTrigger value="users">User Management</TabsTrigger>
-        </TabsList>
-        <TabsContent value="store" className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-            <Card className="lg:col-span-4">
-              <CardContent className="p-6">
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+       <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)}>
+          <Tabs defaultValue="store" className="space-y-4">
+            <div className="flex justify-between items-center">
+              <TabsList>
+                <TabsTrigger value="store">Store</TabsTrigger>
+                <TabsTrigger value="cashiers">Cashiers</TabsTrigger>
+                <TabsTrigger value="paymentMethods">Payment Methods</TabsTrigger>
+                <TabsTrigger value="users">Users</TabsTrigger>
+              </TabsList>
+              <Button type="submit">Save Changes</Button>
+            </div>
+            <TabsContent value="store" className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+                <Card className="lg:col-span-4">
+                  <CardContent className="p-6 space-y-8">
                     <FormField
                       control={form.control}
                       name="storeName"
@@ -230,75 +265,125 @@ export default function SettingsPage() {
                         </FormItem>
                       )}
                     />
-                    <Button type="submit">Save Changes</Button>
-                  </form>
-                </Form>
-              </CardContent>
-            </Card>
-            <Card className="lg:col-span-3">
-               <CardContent className="p-6 flex flex-col items-center justify-center gap-4">
-                <h3 className="text-lg font-semibold text-center">Bill Preview</h3>
-                <div className="w-full max-w-sm mx-auto bg-card-foreground/5 p-4 rounded-lg">
-                    <BillView
-                        order={mockOrder}
-                        total={mockTotal}
-                        discount={mockDiscount}
-                        storeSettings={formValues as any}
-                        orderId={mockOrderId}
-                    />
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
-        <TabsContent value="users" className="space-y-4">
-          <Card>
-            <CardContent className="p-6">
-                <div className="flex justify-between items-center mb-4">
-                    <h2 className="text-xl font-semibold">Users</h2>
-                    <Button><PlusCircle className="mr-2 h-4 w-4" /> Add User</Button>
-                </div>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Role</TableHead>
-                    <TableHead>Last Login</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {users.map((user) => (
-                    <TableRow key={user.id}>
-                      <TableCell>{user.name}</TableCell>
-                      <TableCell>{user.email}</TableCell>
-                      <TableCell>
-                        <Badge variant={user.role === 'Admin' ? 'default' : 'secondary'}>{user.role}</Badge>
-                      </TableCell>
-                      <TableCell>{user.lastLogin}</TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" className="h-8 w-8 p-0">
-                              <span className="sr-only">Open menu</span>
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem>Edit</DropdownMenuItem>
-                            <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+                  </CardContent>
+                </Card>
+                <Card className="lg:col-span-3">
+                   <CardContent className="p-6 flex flex-col items-center justify-center gap-4">
+                    <h3 className="text-lg font-semibold text-center">Bill Preview</h3>
+                    <div className="w-full max-w-sm mx-auto bg-card-foreground/5 p-4 rounded-lg">
+                        <BillView
+                            order={mockOrder}
+                            total={mockTotal}
+                            discount={mockDiscount}
+                            storeSettings={formValues as any}
+                            orderId={mockOrderId}
+                            cashierName={formValues.cashiers?.[0] || 'Admin'}
+                            paymentMethod={formValues.paymentMethods?.[0] || 'Cash'}
+                        />
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </TabsContent>
+            
+            <TabsContent value="cashiers">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Manage Cashiers</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex gap-2 mb-4">
+                    <Input value={newCashier} onChange={(e) => setNewCashier(e.target.value)} placeholder="New cashier name" />
+                    <Button onClick={handleAddCashier}>Add</Button>
+                  </div>
+                  <ul className="space-y-2">
+                    {form.watch('cashiers').map((cashier, index) => (
+                      <li key={index} className="flex justify-between items-center p-2 border rounded-md">
+                        <span>{cashier}</span>
+                        <Button variant="ghost" size="icon" onClick={() => handleRemoveCashier(index)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="paymentMethods">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Manage Payment Methods</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex gap-2 mb-4">
+                    <Input value={newPaymentMethod} onChange={(e) => setNewPaymentMethod(e.target.value)} placeholder="New payment method" />
+                    <Button onClick={handleAddPaymentMethod}>Add</Button>
+                  </div>
+                  <ul className="space-y-2">
+                    {form.watch('paymentMethods').map((method, index) => (
+                      <li key={index} className="flex justify-between items-center p-2 border rounded-md">
+                        <span>{method}</span>
+                        <Button variant="ghost" size="icon" onClick={() => handleRemovePaymentMethod(index)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            </TabsContent>
+            
+            <TabsContent value="users" className="space-y-4">
+              <Card>
+                <CardContent className="p-6">
+                    <div className="flex justify-between items-center mb-4">
+                        <h2 className="text-xl font-semibold">Users</h2>
+                        <Button><PlusCircle className="mr-2 h-4 w-4" /> Add User</Button>
+                    </div>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Email</TableHead>
+                        <TableHead>Role</TableHead>
+                        <TableHead>Last Login</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {users.map((user) => (
+                        <TableRow key={user.id}>
+                          <TableCell>{user.name}</TableCell>
+                          <TableCell>{user.email}</TableCell>
+                          <TableCell>
+                            <Badge variant={user.role === 'Admin' ? 'default' : 'secondary'}>{user.role}</Badge>
+                          </TableCell>
+                          <TableCell>{user.lastLogin}</TableCell>
+                          <TableCell className="text-right">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" className="h-8 w-8 p-0">
+                                  <span className="sr-only">Open menu</span>
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem>Edit</DropdownMenuItem>
+                                <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        </form>
+      </Form>
     </div>
   );
 }
