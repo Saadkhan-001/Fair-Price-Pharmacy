@@ -29,7 +29,7 @@ export default function POSPage() {
     if (isLoaded) {
       setDiscountPercentage(settings.defaultDiscountPercentage || 0);
     }
-  }, [isLoaded, settings.defaultDiscountPercentage]);
+  }, [isLoaded, settings]);
 
   const addToOrder = (product: Product) => {
     setOrder((prevOrder) => {

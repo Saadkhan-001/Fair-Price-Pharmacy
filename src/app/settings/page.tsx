@@ -6,18 +6,18 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, PlusCircle, Trash2 } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, Trash2, CheckCircle, Copy } from 'lucide-react';
 import { BillView } from '@/components/bill-view';
 import { products } from '@/lib/products';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
-import { useAppSettings } from '@/context/app-settings-context';
+import { useAppSettings, type AppSettings } from '@/context/app-settings-context';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 
@@ -44,9 +44,10 @@ const users = [
 
 export default function SettingsPage() {
     const { toast } = useToast();
-    const { settings, setSettings } = useAppSettings();
+    const { settings, setSettings, profiles, activeProfileId, switchProfile, addProfile, deleteProfile } = useAppSettings();
     const [newCashier, setNewCashier] = useState('');
     const [newPaymentMethod, setNewPaymentMethod] = useState('');
+    const [newProfileName, setNewProfileName] = useState('');
 
   const form = useForm<z.infer<typeof storeSettingsFormSchema>>({
     resolver: zodResolver(storeSettingsFormSchema),
@@ -116,6 +117,22 @@ export default function SettingsPage() {
   const mockTotal = mockSubtotal - mockDiscount;
   const mockOrderId = `${formValues.orderNumberPrefix || 'FPP'}-${formValues.nextOrderNumber || 'PREVIEW'}`;
 
+  const handleAddProfile = (duplicate = false) => {
+    if (newProfileName.trim() === '') {
+      toast({ title: 'Profile name cannot be empty.', variant: 'destructive' });
+      return;
+    }
+    const newProfile: AppSettings = {
+      ...(duplicate ? settings : ({} as AppSettings)),
+      id: newProfileName.trim().toLowerCase().replace(/\s+/g, '-'),
+      name: newProfileName.trim(),
+      ...(duplicate ? {} : {storeName: newProfileName.trim(), cashiers: [], paymentMethods: []})
+    };
+    addProfile(newProfile);
+    setNewProfileName('');
+    toast({ title: `Profile "${newProfile.name}" created.`});
+  };
+
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
       <div className="flex items-center justify-between space-y-2">
@@ -127,6 +144,7 @@ export default function SettingsPage() {
             <div className="flex justify-between items-center">
               <TabsList>
                 <TabsTrigger value="store">Store</TabsTrigger>
+                <TabsTrigger value="profiles">Profiles</TabsTrigger>
                 <TabsTrigger value="cashiers">Cashiers</TabsTrigger>
                 <TabsTrigger value="paymentMethods">Payment Methods</TabsTrigger>
                 <TabsTrigger value="users">Users</TabsTrigger>
@@ -229,7 +247,7 @@ export default function SettingsPage() {
                                 <Input type="number" placeholder="1" {...field} />
                             </FormControl>
                             <FormDescription>
-                                The next order number.
+                                The next order will use this number. It will increment automatically.
                             </FormDescription>
                             <FormMessage />
                             </FormItem>
@@ -320,6 +338,70 @@ export default function SettingsPage() {
                   </CardContent>
                 </Card>
               </div>
+            </TabsContent>
+
+             <TabsContent value="profiles">
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Manage Settings Profiles</CardTitle>
+                        <CardDescription>
+                            Create and manage different settings profiles for various scenarios, like Sehat Card patients. The active profile's settings will be used across the app.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="mb-4 p-4 border rounded-lg">
+                            <Label htmlFor="new-profile-name" className="font-semibold">Create New Profile</Label>
+                            <div className="flex gap-2 mt-2">
+                                <Input 
+                                    id="new-profile-name"
+                                    value={newProfileName} 
+                                    onChange={(e) => setNewProfileName(e.target.value)} 
+                                    placeholder="Enter new profile name" 
+                                />
+                                <Button onClick={() => handleAddProfile(false)}><PlusCircle className="mr-2" /> Create</Button>
+                                <Button onClick={() => handleAddProfile(true)} variant="outline"><Copy className="mr-2" /> Duplicate Current</Button>
+                            </div>
+                        </div>
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Profile Name</TableHead>
+                                    <TableHead>Status</TableHead>
+                                    <TableHead className="text-right">Actions</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {profiles.map((profile) => (
+                                    <TableRow key={profile.id}>
+                                        <TableCell className="font-medium">{profile.name}</TableCell>
+                                        <TableCell>
+                                            {profile.id === activeProfileId ? (
+                                                <Badge>
+                                                    <CheckCircle className="mr-2 h-4 w-4" />
+                                                    Active
+                                                </Badge>
+                                            ) : (
+                                                <Badge variant="secondary">Inactive</Badge>
+                                            )}
+                                        </TableCell>
+                                        <TableCell className="text-right">
+                                            {profile.id !== activeProfileId && (
+                                                <>
+                                                    <Button variant="outline" size="sm" onClick={() => switchProfile(profile.id)} className="mr-2">
+                                                        Activate
+                                                    </Button>
+                                                     <Button variant="ghost" size="sm" className="text-destructive" onClick={() => deleteProfile(profile.id)}>
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </Button>
+                                                </>
+                                            )}
+                                        </TableCell>
+                                    </TableRow>
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </CardContent>
+                </Card>
             </TabsContent>
             
             <TabsContent value="cashiers">
