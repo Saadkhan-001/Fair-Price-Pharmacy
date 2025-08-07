@@ -18,6 +18,9 @@ interface BillViewProps {
   cashierName?: string;
   sehatCardInfo?: SehatCardPatientInfo;
   receivedBy?: string;
+  billTo?: string;
+  receivedAmount?: number;
+  remainingAmount?: number;
   templateType?: 'general' | 'sehatCard' | 'wholesale';
 }
 
@@ -31,6 +34,9 @@ export function BillView({
   cashierName,
   sehatCardInfo,
   receivedBy,
+  billTo,
+  receivedAmount,
+  remainingAmount,
   templateType,
 }: BillViewProps) {
   const { settings: contextSettings } = useAppSettings();
@@ -103,6 +109,15 @@ export function BillView({
                 </div>
             </>
         )}
+        
+        {templateType === 'wholesale' && billTo && (
+            <>
+                <Separator className="my-2 bg-foreground h-px font-bold" />
+                 <div className="text-xs text-left">
+                    <span className="font-bold">Bill To:</span> {billTo}
+                </div>
+            </>
+        )}
 
 
         <Separator className="my-2 bg-foreground h-px font-bold" />
@@ -133,6 +148,18 @@ export function BillView({
             <span>Total</span>
             <span>PKR {total.toFixed(2)}</span>
           </div>
+           {templateType === 'wholesale' && typeof receivedAmount === 'number' && (
+            <>
+                <div className="flex justify-between text-sm">
+                    <span>Amount Received</span>
+                    <span>PKR {receivedAmount.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between text-sm font-bold">
+                    <span>Remaining Amount</span>
+                    <span>PKR {(remainingAmount || 0).toFixed(2)}</span>
+                </div>
+            </>
+           )}
         </div>
         {policyItems && policyItems.length > 0 && (
           <>

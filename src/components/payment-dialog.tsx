@@ -42,12 +42,14 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   const [orderId, setOrderId] = useState('');
   const [sehatCardInfo, setSehatCardInfo] = useState<SehatCardPatientInfo>(initialSehatCardInfo);
   const [receivedBy, setReceivedBy] = useState('');
+  const [billTo, setBillTo] = useState('');
   const { settings, setSettings } = useAppSettings();
   
   const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const isWholesale = billTemplate === 'wholesale';
   const isSehatCard = billTemplate === 'sehatCard';
   const total = isSehatCard ? subtotal : initialTotal;
+  const remainingAmount = isWholesale ? total - (cashReceived || 0) : 0;
 
   useEffect(() => {
     if (isOpen) {
@@ -80,6 +82,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
       setBillTemplate('general');
       setSehatCardInfo(initialSehatCardInfo);
       setReceivedBy('');
+      setBillTo('');
       if (settings.paymentMethods.length > 0) {
         setPaymentMethod(settings.paymentMethods[0]);
       }
@@ -119,8 +122,8 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
       setSehatCardInfo(prev => ({...prev, [id]: value }));
   }
 
-  const change = cashReceived !== null ? cashReceived - total : 0;
-  const isCashPayment = paymentMethod?.toLowerCase() === 'cash';
+  const change = (paymentMethod?.toLowerCase() === 'cash' && !isWholesale && cashReceived !== null) ? cashReceived - total : 0;
+  const isCashPayment = paymentMethod?.toLowerCase() === 'cash' && !isWholesale;
   const selectedBillSettings = settings[billTemplate];
   
   return (
@@ -184,9 +187,24 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                         </div>
                     )}
                     {isWholesale && (
-                        <div className="border-t pt-4 mt-4 space-y-2">
-                            <Label htmlFor="received-by">Received By</Label>
-                            <Input id="received-by" placeholder="Receiver's Name" value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} />
+                        <div className="border-t pt-4 mt-4 space-y-4">
+                            <div>
+                                <Label htmlFor="bill-to">Bill To</Label>
+                                <Input id="bill-to" placeholder="Customer Name (Shop/Doctor)" value={billTo} onChange={(e) => setBillTo(e.target.value)} />
+                            </div>
+                            <div>
+                                <Label htmlFor="received-by">Received By</Label>
+                                <Input id="received-by" placeholder="Receiver's Name" value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} />
+                            </div>
+                             <div>
+                                <Label htmlFor="amount-received">Amount Received</Label>
+                                <Input id="amount-received" type="number" placeholder="e.g., 5000.00" value={cashReceived ?? ''} onChange={(e) => setCashReceived(parseFloat(e.target.value) || null)} />
+                            </div>
+                            {cashReceived !== null && (
+                                <div className="text-center text-lg">
+                                    <p>Remaining Amount: <span className="font-bold">PKR {remainingAmount > 0 ? remainingAmount.toFixed(2) : '0.00'}</span></p>
+                                </div>
+                            )}
                         </div>
                     )}
 
@@ -205,7 +223,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                         )}
                     </div>
                 ) : (
-                    !isSehatCard && (
+                    !isSehatCard && !isWholesale && (
                     <div className="mt-4 space-y-4">
                         <div className="space-y-2">
                             <Label htmlFor="card-number">Card/Reference Number</Label>
@@ -251,6 +269,9 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                   cashierName={cashierName}
                   sehatCardInfo={isSehatCard ? sehatCardInfo : undefined}
                   receivedBy={isWholesale ? receivedBy : undefined}
+                  billTo={isWholesale ? billTo : undefined}
+                  receivedAmount={isWholesale ? cashReceived : undefined}
+                  remainingAmount={isWholesale ? remainingAmount : undefined}
                   templateType={billTemplate}
                 />
             </div>
