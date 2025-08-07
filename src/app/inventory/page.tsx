@@ -1,13 +1,24 @@
+
 'use client';
 
+import { useState, useEffect } from 'react';
 import { PlusCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { products } from '@/lib/products';
+import { products, type Product } from '@/lib/products';
+
+type InventoryItem = Product & { stock: number };
 
 export default function InventoryPage() {
+  const [inventory, setInventory] = useState<InventoryItem[]>([]);
+
+  useEffect(() => {
+    // Mock stock levels for now, generated only on the client
+    const inventoryWithStock = products.map(p => ({ ...p, stock: Math.floor(Math.random() * 150) }));
+    setInventory(inventoryWithStock);
+  }, []);
     
   const getStockVariant = (stock: number) => {
     if (stock < 10) return 'destructive';
@@ -20,9 +31,6 @@ export default function InventoryPage() {
     if (stock < 50) return 'Restock Soon';
     return 'In Stock';
   }
-
-  // Mock stock levels for now
-  const inventory = products.map(p => ({...p, stock: Math.floor(Math.random() * 150)}));
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
