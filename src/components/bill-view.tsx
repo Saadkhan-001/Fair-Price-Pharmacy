@@ -57,12 +57,12 @@ export function BillView({
         <h2 className="font-bold text-xl uppercase">{storeName}</h2>
         <p className="text-xs">{address}</p>
         <p className="text-xs">{phone}</p>
-        <Separator className="my-2" />
+        <Separator className="my-2 bg-foreground" />
         <h3 className="font-bold text-lg">BILL</h3>
         <p className="text-xs">{billDate} (PKT)</p>
         <p className="text-xs">Order #: {finalOrderId}</p>
       </div>
-      <Separator className="my-2" />
+      <Separator className="my-2 bg-foreground" />
       <ul>
         {order.map((item) => (
           <li key={item.id} className="flex justify-between my-1">
@@ -73,7 +73,7 @@ export function BillView({
           </li>
         ))}
       </ul>
-      <Separator className="my-2" />
+      <Separator className="my-2 bg-foreground" />
       <div className="space-y-1">
         <div className="flex justify-between">
           <span>Subtotal</span>
@@ -85,7 +85,7 @@ export function BillView({
                 <span>-PKR {discount.toFixed(2)}</span>
             </div>
         )}
-        <Separator className="my-1" />
+        <Separator className="my-1 bg-foreground" />
         <div className="flex justify-between font-bold text-base">
           <span>Total</span>
           <span>PKR {total.toFixed(2)}</span>
@@ -96,7 +96,7 @@ export function BillView({
             <Separator className="my-2" />
             <div className="text-center p-2 border-t border-b">
                 <p className="font-bold mb-1 text-xs">Policies</p>
-                 <div className="text-center text-muted-foreground text-[10px] space-y-1">
+                 <div className="text-center text-muted-foreground text-[10px]">
                     {policyItems.map((policy, index) => (
                         <div key={index}>
                             <span>{policy}</span>
