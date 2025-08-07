@@ -1,31 +1,48 @@
 import type { OrderItem } from '@/app/page';
 import { Separator } from './ui/separator';
+import { useAppSettings } from '@/context/app-settings-context';
 
 interface BillViewProps {
   order: OrderItem[];
   total: number;
-  storeName?: string;
-  policies?: string;
-  footerMessage?: string;
+  discount?: number;
+  storeSettings?: {
+      storeName: string;
+      address: string;
+      phone: string;
+      policies?: string;
+      footerMessage?: string;
+  }
 }
 
 export function BillView({
   order,
   total,
-  storeName = 'Fair Price Pharmacy',
-  policies,
-  footerMessage = 'Thank you for your visit!',
+  discount = 0,
+  storeSettings,
 }: BillViewProps) {
-  const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
-  const tax = total - subtotal;
+  const { settings: contextSettings } = useAppSettings();
 
+  const settings = storeSettings || contextSettings;
+  const { 
+    storeName = 'Fair Price Pharmacy',
+    address = '123 Pharmacy Lane, Medical City',
+    phone = '+92 300 1234567',
+    policies,
+    footerMessage = 'Thank you for your visit!'
+  } = settings;
+
+  const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const billDate = new Date().toLocaleString('en-US', { timeZone: 'Asia/Karachi' });
 
   return (
     <div className="bg-background p-4 rounded-lg font-mono text-sm text-foreground w-full">
       <div className="text-center mb-4">
-        <h2 className="font-bold text-xl uppercase">Bill</h2>
-        <h3 className="font-bold text-lg">{storeName}</h3>
+        <h2 className="font-bold text-xl uppercase">{storeName}</h2>
+        <p className="text-xs">{address}</p>
+        <p className="text-xs">{phone}</p>
+        <Separator className="my-2" />
+        <h3 className="font-bold text-lg">BILL</h3>
         <p className="text-xs">{billDate} (PKT)</p>
       </div>
       <Separator className="my-2" />
@@ -45,10 +62,13 @@ export function BillView({
           <span>Subtotal</span>
           <span>PKR {subtotal.toFixed(2)}</span>
         </div>
-        <div className="flex justify-between">
-          <span>Tax</span>
-          <span>PKR {tax.toFixed(2)}</span>
-        </div>
+        {discount > 0 && (
+            <div className="flex justify-between">
+                <span>Discount</span>
+                <span>-PKR {discount.toFixed(2)}</span>
+            </div>
+        )}
+        <Separator className="my-1" />
         <div className="flex justify-between font-bold text-base">
           <span>Total</span>
           <span>PKR {total.toFixed(2)}</span>

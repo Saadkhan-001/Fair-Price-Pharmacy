@@ -10,6 +10,8 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { PaymentDialog } from '@/components/payment-dialog';
 import { useToast } from '@/hooks/use-toast';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 export type OrderItem = Product & {
   quantity: number;
@@ -17,6 +19,7 @@ export type OrderItem = Product & {
 
 export default function POSPage() {
   const [order, setOrder] = useState<OrderItem[]>([]);
+  const [discount, setDiscount] = useState(0);
   const [isPaymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const { toast } = useToast();
 
@@ -44,12 +47,11 @@ export default function POSPage() {
 
   const clearOrder = () => {
     setOrder([]);
+    setDiscount(0);
   };
 
   const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
-  const taxRate = 0.08;
-  const tax = subtotal * taxRate;
-  const total = subtotal + tax;
+  const total = subtotal - discount;
 
   const handlePaymentSuccess = () => {
     toast({
@@ -148,9 +150,16 @@ export default function POSPage() {
                 <p>Subtotal</p>
                 <p>PKR {subtotal.toFixed(2)}</p>
               </div>
-              <div className="flex justify-between">
-                <p>Tax ({(taxRate * 100).toFixed(0)}%)</p>
-                <p>PKR {tax.toFixed(2)}</p>
+               <div className="flex justify-between items-center">
+                <Label htmlFor="discount">Discount</Label>
+                <Input 
+                  id="discount"
+                  type="number"
+                  value={discount}
+                  onChange={(e) => setDiscount(parseFloat(e.target.value) || 0)}
+                  className="w-24 h-8"
+                  placeholder="0.00"
+                />
               </div>
               <Separator />
               <div className="flex justify-between font-bold text-lg">
@@ -161,7 +170,7 @@ export default function POSPage() {
             <Button
               className="w-full mt-4 text-lg py-6"
               onClick={() => setPaymentDialogOpen(true)}
-              disabled={order.length === 0}
+              disabled={order.length === 0 || total < 0}
             >
               Charge PKR {total.toFixed(2)}
             </Button>
@@ -173,6 +182,7 @@ export default function POSPage() {
         isOpen={isPaymentDialogOpen}
         onOpenChange={setPaymentDialogOpen}
         total={total}
+        discount={discount}
         order={order}
         onPaymentSuccess={handlePaymentSuccess}
       />

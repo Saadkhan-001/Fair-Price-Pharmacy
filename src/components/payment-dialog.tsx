@@ -15,11 +15,12 @@ interface PaymentDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   total: number;
+  discount: number;
   order: OrderItem[];
   onPaymentSuccess: () => void;
 }
 
-export function PaymentDialog({ isOpen, onOpenChange, total, order, onPaymentSuccess }: PaymentDialogProps) {
+export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, onPaymentSuccess }: PaymentDialogProps) {
   const [paymentStatus, setPaymentStatus] = useState<'pending' | 'success'>('pending');
   const [cashReceived, setCashReceived] = useState<number | null>(null);
   const { settings } = useAppSettings();
@@ -111,9 +112,8 @@ export function PaymentDialog({ isOpen, onOpenChange, total, order, onPaymentSuc
                 <BillView 
                   order={order} 
                   total={total}
-                  storeName={settings.storeName}
-                  policies={settings.policies}
-                  footerMessage={settings.footerMessage}
+                  discount={discount}
+                  storeSettings={settings}
                 />
             </div>
             <div className="flex w-full space-x-4">

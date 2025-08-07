@@ -7,6 +7,8 @@ interface AppSettings {
   footerMessage: string;
   logoUrl: string;
   policies: string;
+  address: string;
+  phone: string;
 }
 
 interface AppSettingsContextType {
@@ -20,6 +22,8 @@ const defaultSettings: AppSettings = {
   footerMessage: 'Thank you for your visit!',
   logoUrl: '',
   policies: 'No exchange or return on medicines. Please check your items before leaving.',
+  address: '123 Pharmacy Lane, Medical City',
+  phone: '+92 300 1234567',
 };
 
 const AppSettingsContext = createContext<AppSettingsContextType | undefined>(undefined);

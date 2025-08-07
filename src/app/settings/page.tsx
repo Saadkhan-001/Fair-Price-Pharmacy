@@ -21,6 +21,8 @@ import { Textarea } from '@/components/ui/textarea';
 
 const storeSettingsFormSchema = z.object({
   storeName: z.string().min(2, { message: 'Store name must be at least 2 characters.' }),
+  address: z.string().optional(),
+  phone: z.string().optional(),
   footerMessage: z.string().optional(),
   logoUrl: z.string().url({ message: 'Please enter a valid URL.' }).optional().or(z.literal('')),
   policies: z.string().optional(),
@@ -57,7 +59,9 @@ export default function SettingsPage() {
   }
   
   const mockOrder = products.slice(0, 2).map((p, i) => ({ ...p, quantity: i + 1 }));
-  const mockTotal = mockOrder.reduce((acc, item) => acc + item.price * item.quantity, 0) * 1.08;
+  const mockSubtotal = mockOrder.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  const mockDiscount = 50;
+  const mockTotal = mockSubtotal - mockDiscount;
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -83,6 +87,32 @@ export default function SettingsPage() {
                           <FormLabel>Store Name</FormLabel>
                           <FormControl>
                             <Input placeholder="Your Pharmacy Name" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="address"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Address</FormLabel>
+                          <FormControl>
+                            <Input placeholder="123 Main St, City" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="phone"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Phone Number</FormLabel>
+                          <FormControl>
+                            <Input placeholder="+1 (555) 123-4567" {...field} />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -142,9 +172,8 @@ export default function SettingsPage() {
                     <BillView
                         order={mockOrder}
                         total={mockTotal}
-                        storeName={formValues.storeName || 'Fair Price Pharmacy'}
-                        policies={formValues.policies}
-                        footerMessage={formValues.footerMessage || 'Thank you!'}
+                        discount={mockDiscount}
+                        storeSettings={formValues as any}
                     />
                 </div>
               </CardContent>
