@@ -41,9 +41,11 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   const [cashReceived, setCashReceived] = useState<number | null>(null);
   const [orderId, setOrderId] = useState('');
   const [sehatCardInfo, setSehatCardInfo] = useState<SehatCardPatientInfo>(initialSehatCardInfo);
+  const [receivedBy, setReceivedBy] = useState('');
   const { settings, setSettings } = useAppSettings();
   
   const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  const isWholesale = billTemplate === 'wholesale';
   const isSehatCard = billTemplate === 'sehatCard';
   const total = isSehatCard ? subtotal : initialTotal;
 
@@ -77,6 +79,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
       setOrderId('');
       setBillTemplate('general');
       setSehatCardInfo(initialSehatCardInfo);
+      setReceivedBy('');
       if (settings.paymentMethods.length > 0) {
         setPaymentMethod(settings.paymentMethods[0]);
       }
@@ -180,6 +183,12 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                             </div>
                         </div>
                     )}
+                    {isWholesale && (
+                        <div className="border-t pt-4 mt-4 space-y-2">
+                            <Label htmlFor="received-by">Received By</Label>
+                            <Input id="received-by" placeholder="Receiver's Name" value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} />
+                        </div>
+                    )}
 
                 </div>
 
@@ -235,12 +244,14 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                 <BillView 
                   order={order} 
                   total={total}
-                  discount={isSehatCard ? 0 : discount}
+                  discount={discount}
                   billSettings={selectedBillSettings}
                   orderId={orderId}
                   paymentMethod={paymentMethod}
                   cashierName={cashierName}
                   sehatCardInfo={isSehatCard ? sehatCardInfo : undefined}
+                  receivedBy={isWholesale ? receivedBy : undefined}
+                  templateType={billTemplate}
                 />
             </div>
             <div className="flex w-full space-x-4">

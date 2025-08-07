@@ -17,6 +17,8 @@ interface BillViewProps {
   paymentMethod?: string;
   cashierName?: string;
   sehatCardInfo?: SehatCardPatientInfo;
+  receivedBy?: string;
+  templateType?: 'general' | 'sehatCard' | 'wholesale';
 }
 
 export function BillView({
@@ -27,7 +29,9 @@ export function BillView({
   orderId,
   paymentMethod,
   cashierName,
-  sehatCardInfo
+  sehatCardInfo,
+  receivedBy,
+  templateType,
 }: BillViewProps) {
   const { settings: contextSettings } = useAppSettings();
   const [billDate, setBillDate] = useState('');
@@ -54,7 +58,7 @@ export function BillView({
   const finalOrderId = orderId || `${orderNumberPrefix}-${Date.now()}`;
   const policyItems = policies?.split('\n').filter(p => p.trim() !== '');
 
-  const shouldShowDiscount = discount > 0 && !sehatCardInfo;
+  const shouldShowDiscount = discount > 0 && templateType !== 'sehatCard';
 
   return (
     <div className="bg-background p-4 rounded-lg font-mono text-sm text-foreground w-full relative">
@@ -145,6 +149,22 @@ export function BillView({
               </div>
           </>
         )}
+        
+        {templateType === 'wholesale' && (
+          <div className="mt-8 text-xs">
+              <div className="flex justify-between">
+                  <div className="text-center">
+                      <p>____________________</p>
+                      <p>Given by: {cashierName}</p>
+                  </div>
+                  <div className="text-center">
+                      <p>____________________</p>
+                      <p>Received by: {receivedBy}</p>
+                  </div>
+              </div>
+          </div>
+        )}
+
         {showBarcode && (
           <div className='flex justify-center mt-4'>
               <Barcode value={finalOrderId} height={50} displayValue={false} />
