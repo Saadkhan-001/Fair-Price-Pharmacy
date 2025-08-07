@@ -46,8 +46,8 @@ export function AppSidebar() {
   };
   
   const handleAccessSuccess = () => {
-    router.push('/settings');
     setAccessDialogOpen(false);
+    router.push('/settings');
   }
 
   return (
