@@ -33,9 +33,9 @@ export function AppSidebar() {
   const menuItems = [
     { href: '/', label: 'POS', icon: Grid3x3 },
     { href: '/dashboard', label: 'Dashboard', icon: BarChart3 },
-    { href: '/prescriptions', label: 'Prescriptions', icon: Pill },
     { href: '/inventory', label: 'Inventory', icon: Boxes },
-    { href: '/invoices', label: 'Billing', icon: Users },
+    { href: '/prescriptions', label: 'Prescriptions', icon: Pill },
+    { href: '/invoices', label: 'Billing', icon: ClipboardList },
     { href: '/customers', label: 'Customers', icon: Users },
     { href: '/suppliers', label: 'Suppliers', icon: Truck },
     { href: '/records', label: 'Records', icon: ClipboardList },
