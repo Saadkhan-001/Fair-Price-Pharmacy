@@ -1,6 +1,7 @@
 import type { OrderItem } from '@/app/page';
 import { Separator } from './ui/separator';
 import { useAppSettings } from '@/context/app-settings-context';
+import Barcode from 'react-barcode';
 
 interface BillViewProps {
   order: OrderItem[];
@@ -12,7 +13,8 @@ interface BillViewProps {
       phone: string;
       policies?: string;
       footerMessage?: string;
-  }
+  };
+  orderId?: string;
 }
 
 export function BillView({
@@ -20,6 +22,7 @@ export function BillView({
   total,
   discount = 0,
   storeSettings,
+  orderId
 }: BillViewProps) {
   const { settings: contextSettings } = useAppSettings();
 
@@ -34,6 +37,7 @@ export function BillView({
 
   const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const billDate = new Date().toLocaleString('en-US', { timeZone: 'Asia/Karachi' });
+  const finalOrderId = orderId || 'ORD-' + Date.now();
 
   return (
     <div className="bg-background p-4 rounded-lg font-mono text-sm text-foreground w-full">
@@ -44,6 +48,7 @@ export function BillView({
         <Separator className="my-2" />
         <h3 className="font-bold text-lg">BILL</h3>
         <p className="text-xs">{billDate} (PKT)</p>
+        <p className="text-xs">Order #: {finalOrderId}</p>
       </div>
       <Separator className="my-2" />
       <ul>
@@ -83,6 +88,9 @@ export function BillView({
             </div>
         </>
       )}
+      <div className='flex justify-center mt-4'>
+          <Barcode value={finalOrderId} height={50} displayValue={false} />
+      </div>
       <p className="text-center text-xs mt-4">{footerMessage}</p>
     </div>
   );

@@ -23,10 +23,13 @@ interface PaymentDialogProps {
 export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, onPaymentSuccess }: PaymentDialogProps) {
   const [paymentStatus, setPaymentStatus] = useState<'pending' | 'success'>('pending');
   const [cashReceived, setCashReceived] = useState<number | null>(null);
+  const [orderId, setOrderId] = useState('');
   const { settings } = useAppSettings();
 
   const handlePayment = () => {
     // In a real app, this would involve API calls to a payment provider.
+    // Generate a unique order ID for the barcode
+    setOrderId(`ORD-${Date.now()}`); 
     setTimeout(() => {
       setPaymentStatus('success');
       onPaymentSuccess();
@@ -39,6 +42,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, on
     setTimeout(() => {
       setPaymentStatus('pending');
       setCashReceived(null);
+      setOrderId('');
     }, 300);
   };
   
@@ -114,6 +118,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total, discount, order, on
                   total={total}
                   discount={discount}
                   storeSettings={settings}
+                  orderId={orderId}
                 />
             </div>
             <div className="flex w-full space-x-4">

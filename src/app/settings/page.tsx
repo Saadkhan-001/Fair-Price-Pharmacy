@@ -64,6 +64,7 @@ export default function SettingsPage() {
   const mockDiscountPercentage = formValues.defaultDiscountPercentage || 0;
   const mockDiscount = (mockSubtotal * mockDiscountPercentage) / 100;
   const mockTotal = mockSubtotal - mockDiscount;
+  const mockOrderId = 'ORD-PREVIEW-123';
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -192,6 +193,7 @@ export default function SettingsPage() {
                         total={mockTotal}
                         discount={mockDiscount}
                         storeSettings={formValues as any}
+                        orderId={mockOrderId}
                     />
                 </div>
               </CardContent>
