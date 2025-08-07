@@ -88,27 +88,27 @@ export default function SettingsPage() {
 
   const handleAddCashier = () => {
     if (newCashier.trim() !== '') {
-      const updatedCashiers = [...form.getValues('cashiers'), newCashier.trim()];
+      const updatedCashiers = [...(form.getValues('cashiers') || []), newCashier.trim()];
       form.setValue('cashiers', updatedCashiers);
       setNewCashier('');
     }
   };
 
   const handleRemoveCashier = (index: number) => {
-    const updatedCashiers = form.getValues('cashiers').filter((_, i) => i !== index);
+    const updatedCashiers = (form.getValues('cashiers') || []).filter((_, i) => i !== index);
     form.setValue('cashiers', updatedCashiers);
   };
   
   const handleAddPaymentMethod = () => {
     if (newPaymentMethod.trim() !== '') {
-      const updatedMethods = [...form.getValues('paymentMethods'), newPaymentMethod.trim()];
+      const updatedMethods = [...(form.getValues('paymentMethods') || []), newPaymentMethod.trim()];
       form.setValue('paymentMethods', updatedMethods);
       setNewPaymentMethod('');
     }
   };
 
   const handleRemovePaymentMethod = (index: number) => {
-    const updatedMethods = form.getValues('paymentMethods').filter((_, i) => i !== index);
+    const updatedMethods = (form.getValues('paymentMethods') || []).filter((_, i) => i !== index);
     form.setValue('paymentMethods', updatedMethods);
   };
 
@@ -342,7 +342,7 @@ export default function SettingsPage() {
                     <Button onClick={handleAddCashier}>Add</Button>
                   </div>
                   <ul className="space-y-2">
-                    {form.watch('cashiers').map((cashier, index) => (
+                    {(form.watch('cashiers') || []).map((cashier, index) => (
                       <li key={index} className="flex justify-between items-center p-2 border rounded-md">
                         <span>{cashier}</span>
                         <Button variant="ghost" size="icon" onClick={() => handleRemoveCashier(index)}>
@@ -366,7 +366,7 @@ export default function SettingsPage() {
                     <Button onClick={handleAddPaymentMethod}>Add</Button>
                   </div>
                   <ul className="space-y-2">
-                    {form.watch('paymentMethods').map((method, index) => (
+                    {(form.watch('paymentMethods') || []).map((method, index) => (
                       <li key={index} className="flex justify-between items-center p-2 border rounded-md">
                         <span>{method}</span>
                         <Button variant="ghost" size="icon" onClick={() => handleRemovePaymentMethod(index)}>
