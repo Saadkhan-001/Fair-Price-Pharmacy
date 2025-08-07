@@ -4,7 +4,7 @@
 import { useState, useEffect } from 'react';
 import type { OrderItem } from '@/app/page';
 import { Separator } from './ui/separator';
-import { useAppSettings, type BillSettings } from '@/context/app-settings-context';
+import { useAppSettings, type BillSettings, type SehatCardPatientInfo } from '@/context/app-settings-context';
 import Barcode from 'react-barcode';
 import Image from 'next/image';
 
@@ -16,6 +16,7 @@ interface BillViewProps {
   orderId?: string;
   paymentMethod?: string;
   cashierName?: string;
+  sehatCardInfo?: SehatCardPatientInfo;
 }
 
 export function BillView({
@@ -25,16 +26,15 @@ export function BillView({
   billSettings,
   orderId,
   paymentMethod,
-  cashierName
+  cashierName,
+  sehatCardInfo
 }: BillViewProps) {
   const { settings: contextSettings } = useAppSettings();
   const [billDate, setBillDate] = useState('');
 
   useEffect(() => {
-    // This now runs only on the client, preventing the hydration error.
     setBillDate(new Date().toLocaleString('en-US', { timeZone: 'Asia/Karachi' }));
   }, []);
-
 
   const settings = billSettings || contextSettings.general;
   const { 
@@ -80,6 +80,25 @@ export function BillView({
               {paymentMethod && <span className="text-right">Paid Via: {paymentMethod}</span>}
           </div>
         </div>
+
+        {sehatCardInfo && (
+            <>
+                <Separator className="my-2 bg-foreground h-px font-bold" />
+                <div className="text-xs text-left space-y-0.5">
+                    <h4 className="font-bold mb-1">Patient Information</h4>
+                    <div className="grid grid-cols-2">
+                        <span>Name: {sehatCardInfo.name}</span>
+                        <span className="text-right">Phone: {sehatCardInfo.phone}</span>
+                        <span>CNIC: {sehatCardInfo.cnic}</span>
+                        <span className="text-right">Block: {sehatCardInfo.block}</span>
+                        <span>Visit #: {sehatCardInfo.visitNumber}</span>
+                        <span className="text-right">Card #: {sehatCardInfo.sehatCardNumber}</span>
+                    </div>
+                </div>
+            </>
+        )}
+
+
         <Separator className="my-2 bg-foreground h-px font-bold" />
         <ul>
           {order.map((item) => (

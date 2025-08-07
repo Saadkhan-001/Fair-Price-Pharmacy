@@ -3,6 +3,15 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
+export interface SehatCardPatientInfo {
+  name: string;
+  phone: string;
+  cnic: string;
+  block: string;
+  visitNumber: string;
+  sehatCardNumber: string;
+}
+
 export interface BillSettings {
   storeName: string;
   footerMessage: string;
@@ -48,7 +57,6 @@ Patient verification is required.`,
     showBarcode: false,
   },
   defaultDiscountPercentage: 10,
-  showBarcode: true,
   cashiers: ['Admin', 'Saad'],
   paymentMethods: ['Cash', 'Credit Card', 'Easypaisa', 'Sehat Card'],
   nextOrderNumber: 1,
@@ -58,7 +66,7 @@ Patient verification is required.`,
 
 interface AppSettingsContextType {
     settings: AppSettings;
-    setSettings: (newSettings: Partial<AppSettings>) => void;
+    setSettings: (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard'>>) => void;
     updateTemplateSettings: (template: 'general' | 'sehatCard', newTemplateSettings: Partial<BillSettings>) => void;
     isLoaded: boolean;
 }
@@ -74,7 +82,6 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
       const storedSettings = localStorage.getItem('appSettings');
       if (storedSettings) {
         const parsedSettings: AppSettings = JSON.parse(storedSettings);
-        // Ensure backward compatibility and merge with defaults
         const mergedSettings = {
           ...defaultSettings,
           ...parsedSettings,
@@ -89,7 +96,7 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
     setIsLoaded(true);
   }, []);
 
-  const setSettings = (newSettings: Partial<AppSettings>) => {
+  const setSettings = (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard'>>) => {
     setSettingsState(prevSettings => {
         const updatedSettings = { ...prevSettings, ...newSettings };
         try {

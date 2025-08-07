@@ -50,7 +50,8 @@ const users = [
 ];
 
 const BillSettingsForm = ({ templateType }: { templateType: 'general' | 'sehatCard' }) => {
-    const { control, setValue } = useFormContext();
+    const { control, setValue, watch } = useFormContext();
+    const logoUrl = watch(`${templateType}.logoUrl`);
 
     const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
@@ -115,14 +116,14 @@ const BillSettingsForm = ({ templateType }: { templateType: 'general' | 'sehatCa
                     <Button asChild variant="outline">
                         <label htmlFor={`logo-upload-${templateType}`}>Choose File</label>
                     </Button>
-                    {field.value && (
+                    {logoUrl && (
                         <Button variant="ghost" size="icon" onClick={clearLogo} className="text-muted-foreground hover:text-destructive">
                             <Trash2 className="h-4 w-4" />
                         </Button>
                     )}
                     </div>
                     <FormDescription>
-                    {field.value ? 'Logo selected. Click trash to remove.' : 'No logo selected.'}
+                    {logoUrl ? 'Logo selected. Click trash to remove.' : 'No logo selected.'}
                     </FormDescription>
                     <FormMessage />
                 </FormItem>
@@ -175,7 +176,6 @@ export default function SettingsPage() {
 
     const [newCashier, setNewCashier] = useState('');
     const [newPaymentMethod, setNewPaymentMethod] = useState('');
-    const [activeTab, setActiveTab] = useState('generalBill');
 
     const form = useForm<z.infer<typeof appSettingsFormSchema>>({
         resolver: zodResolver(appSettingsFormSchema),
@@ -198,6 +198,7 @@ export default function SettingsPage() {
             title: 'Settings Saved',
             description: 'Your store settings have been updated.',
         });
+        form.reset(values);
     }
 
     const handleAddCashier = () => {
@@ -232,7 +233,6 @@ export default function SettingsPage() {
     const mockDiscount = (mockSubtotal * mockDiscountPercentage) / 100;
     const mockTotal = mockSubtotal - mockDiscount;
     const mockOrderId = `${formValues.orderNumberPrefix || 'FPP'}-${formValues.nextOrderNumber || 'PREVIEW'}`;
-    const activeBillSettings = activeTab === 'generalBill' ? formValues.general : formValues.sehatCard;
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -410,6 +410,7 @@ export default function SettingsPage() {
                             orderId={mockOrderId}
                             cashierName={formValues.cashiers?.[0] || 'Admin'}
                             paymentMethod="Sehat Card"
+                            sehatCardInfo={{name: 'John Doe', phone: '123-456', cnic: '12345-6789012-3', block: 'A', visitNumber: 'V-123', sehatCardNumber: 'SC-987'}}
                         />
                     </div>
                   </CardContent>
