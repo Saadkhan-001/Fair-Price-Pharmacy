@@ -33,7 +33,6 @@ export function AppSidebar() {
     { href: '/invoices', label: 'Billing', icon: Users },
     { href: '/customers', label: 'Customers', icon: Users },
     { href: '/suppliers', label: 'Suppliers', icon: Truck },
-    { href: '/settings', label: 'Settings', icon: Settings },
   ];
 
   return (
@@ -83,11 +82,26 @@ export function AppSidebar() {
        <SidebarFooter>
         <Separator className="my-1" />
         <SidebarMenu>
+             <SidebarMenuItem>
+              <Link href="/settings" legacyBehavior passHref>
+                <SidebarMenuButton
+                  asChild
+                  isActive={pathname.startsWith('/settings')}
+                  tooltip={{ children: 'Settings' }}
+                  className="justify-start"
+                >
+                  <a>
+                    <Settings className="size-5" />
+                    <span>Settings</span>
+                  </a>
+                </SidebarMenuButton>
+              </Link>
+            </SidebarMenuItem>
             <SidebarMenuItem>
               <Link href="/settings" legacyBehavior passHref>
                  <SidebarMenuButton
                     asChild
-                    isActive={pathname === '/settings'}
+                    isActive={false} 
                     tooltip={{ children: 'Developer Area' }}
                     className="justify-start"
                  >

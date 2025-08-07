@@ -18,7 +18,7 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { useAppSettings } from '@/context/app-settings-context';
 
-const receiptFormSchema = z.object({
+const storeSettingsFormSchema = z.object({
   storeName: z.string().min(2, { message: 'Store name must be at least 2 characters.' }),
   footerMessage: z.string().optional(),
   logoUrl: z.string().url({ message: 'Please enter a valid URL.' }).optional().or(z.literal('')),
@@ -34,8 +34,8 @@ export default function SettingsPage() {
     const { toast } = useToast();
     const { settings, setSettings } = useAppSettings();
 
-  const form = useForm<z.infer<typeof receiptFormSchema>>({
-    resolver: zodResolver(receiptFormSchema),
+  const form = useForm<z.infer<typeof storeSettingsFormSchema>>({
+    resolver: zodResolver(storeSettingsFormSchema),
     defaultValues: settings,
     mode: 'onChange',
   });
@@ -46,11 +46,11 @@ export default function SettingsPage() {
 
   const formValues = form.watch();
 
-  function onSubmit(values: z.infer<typeof receiptFormSchema>) {
+  function onSubmit(values: z.infer<typeof storeSettingsFormSchema>) {
     setSettings(values);
     toast({
       title: 'Settings Saved',
-      description: 'Your receipt settings have been updated.',
+      description: 'Your store settings have been updated.',
     });
   }
   
@@ -62,12 +62,12 @@ export default function SettingsPage() {
       <div className="flex items-center justify-between space-y-2">
         <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
       </div>
-      <Tabs defaultValue="receipt" className="space-y-4">
+      <Tabs defaultValue="store" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="receipt">Receipt Customization</TabsTrigger>
+          <TabsTrigger value="store">Store Settings</TabsTrigger>
           <TabsTrigger value="users">User Management</TabsTrigger>
         </TabsList>
-        <TabsContent value="receipt" className="space-y-4">
+        <TabsContent value="store" className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
             <Card className="lg:col-span-4">
               <CardContent className="p-6">
@@ -91,7 +91,7 @@ export default function SettingsPage() {
                       name="logoUrl"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Logo URL (Optional)</FormLabel>
+                          <FormLabel>App Logo URL (Optional)</FormLabel>
                           <FormControl>
                             <Input placeholder="https://your-logo.com/image.png" {...field} />
                           </FormControl>
@@ -118,7 +118,8 @@ export default function SettingsPage() {
               </CardContent>
             </Card>
             <Card className="lg:col-span-3">
-              <CardContent className="p-6 flex items-center justify-center">
+               <CardContent className="p-6 flex flex-col items-center justify-center gap-4">
+                <h3 className="text-lg font-semibold text-center">Receipt Preview</h3>
                 <div className="w-full max-w-sm mx-auto bg-card-foreground/5 p-4 rounded-lg">
                     <ReceiptPreview
                         order={mockOrder}
