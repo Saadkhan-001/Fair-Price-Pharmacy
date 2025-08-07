@@ -24,6 +24,7 @@ export function BillView({
   return (
     <div className="bg-background p-4 rounded-lg font-mono text-sm text-foreground w-full">
       <div className="text-center mb-4">
+        <h2 className="font-bold text-xl uppercase">Bill</h2>
         <h3 className="font-bold text-lg">{storeName}</h3>
         <p className="text-xs">{billDate} (PKT)</p>
       </div>
@@ -56,12 +57,12 @@ export function BillView({
       {policies && (
         <>
             <Separator className="my-2" />
-            <div className="text-xs whitespace-pre-wrap text-center">
+            <div className="text-xs whitespace-pre-wrap text-center p-2 border-t border-b">
+                <p className="font-bold mb-1">Policies</p>
                 {policies}
             </div>
         </>
       )}
-      <Separator className="my-2" />
       <p className="text-center text-xs mt-4">{footerMessage}</p>
     </div>
   );
