@@ -31,8 +31,6 @@ import {
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
-import { MoreHorizontal } from 'lucide-react';
-
 
 export default function SehatCardPage() {
   const { settings, setSettings } = useAppSettings();
@@ -170,7 +168,7 @@ export default function SehatCardPage() {
                                     <TableCell>{record.cnicNumber}</TableCell>
                                     <TableCell><Badge variant="secondary">{record.billNumber}</Badge></TableCell>
                                     <TableCell>PKR {record.billAmount.toFixed(2)}</TableCell>
-                                    <TableCell>{format(new Date(record.billDate), 'yyyy-MM-dd')}</TableCell>
+                                    <TableCell>{format(new Date(record.billDate), 'dd/MM/yyyy')}</TableCell>
                                     <TableCell className="text-right">
                                       <Button variant="ghost" size="icon" onClick={() => handleView(record.billNumber)}>
                                           <Eye className="h-4 w-4" />
