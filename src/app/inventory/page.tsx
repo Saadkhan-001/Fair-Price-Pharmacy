@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { PlusCircle, Printer, Download, Upload, Search } from 'lucide-react';
+import { PlusCircle, Printer, Download, Upload, Search, Trash2, Pencil, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -16,6 +16,10 @@ import type { Product } from '@/lib/products';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { EditProductDialog } from '@/components/edit-product-dialog';
+
 
 type FilterType = 'all' | 'lowStock' | 'shortExpiry';
 
@@ -23,15 +27,25 @@ export default function InventoryPage() {
   const { settings, isLoaded, updateInventory } = useAppSettings();
   const [clientLoaded, setClientLoaded] = useState(false);
   const [isPrintDialogOpen, setPrintDialogOpen] = useState(false);
+  const [isEditDialogOpen, setEditDialogOpen] = useState(false);
+  const [productToEdit, setProductToEdit] = useState<Product | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeFilter, setActiveFilter] = useState<FilterType>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedManufacturer, setSelectedManufacturer] = useState<string>('all');
+  const [selectedProducts, setSelectedProducts] = useState<Record<string, boolean>>({});
   const { toast } = useToast();
 
   useEffect(() => {
     setClientLoaded(true);
   }, []);
+  
+  const numSelected = useMemo(() => Object.values(selectedProducts).filter(Boolean).length, [selectedProducts]);
+
+  useEffect(() => {
+    setSelectedProducts({});
+  }, [activeFilter, selectedCategory, selectedManufacturer, searchTerm]);
+
 
   const { categories, manufacturers } = useMemo(() => {
     const categories = ['all', ...new Set(settings.inventory.map(p => p.category))];
@@ -69,6 +83,33 @@ export default function InventoryPage() {
     return inventory;
   }, [searchTerm, settings.inventory, activeFilter, selectedCategory, selectedManufacturer]);
 
+  const handleSelectAll = (checked: boolean) => {
+    const newSelected: Record<string, boolean> = {};
+    if (checked) {
+      filteredInventory.forEach(p => newSelected[p.id] = true);
+    }
+    setSelectedProducts(newSelected);
+  }
+
+  const handleRowSelect = (productId: string, checked: boolean) => {
+    setSelectedProducts(prev => ({...prev, [productId]: checked}));
+  }
+
+  const handleEditProduct = (product: Product) => {
+    setProductToEdit(product);
+    setEditDialogOpen(true);
+  };
+
+  const handleDeleteSelected = () => {
+    const productsToDelete = Object.keys(selectedProducts).filter(key => selectedProducts[key]);
+    const newInventory = settings.inventory.filter(p => !productsToDelete.includes(p.id));
+    updateInventory(newInventory);
+    setSelectedProducts({});
+    toast({
+      title: 'Products Deleted',
+      description: `${productsToDelete.length} products have been removed from the inventory.`,
+    });
+  }
 
   const getStockStatus = (stock: number) => {
     if (stock <= 5) return { variant: 'destructive', text: 'Critically Low' };
@@ -108,7 +149,6 @@ export default function InventoryPage() {
           const worksheet = workbook.Sheets[sheetName];
           const json = XLSX.utils.sheet_to_json<Product>(worksheet);
           
-          // Basic validation
           if(json.length > 0 && 'name' in json[0] && 'price' in json[0] && 'stock' in json[0]) {
             updateInventory(json);
             toast({
@@ -201,12 +241,47 @@ export default function InventoryPage() {
                   />
                 </div>
               </div>
+              {numSelected > 0 && (
+                <div className="mt-4 flex items-center gap-4 p-2 rounded-md bg-muted/50">
+                   <p className="text-sm font-medium">{numSelected} product(s) selected.</p>
+                   <Button variant="outline" size="sm" onClick={() => handleEditProduct(filteredInventory.find(p => p.id === Object.keys(selectedProducts).find(k => selectedProducts[k]))!)} disabled={numSelected !== 1}>
+                        <Pencil className="mr-2 h-4 w-4" /> Edit
+                   </Button>
+                   <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button variant="destructive" size="sm">
+                            <Trash2 className="mr-2 h-4 w-4" /> Delete Selected
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                          <AlertDialogHeader>
+                              <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                This action cannot be undone. This will permanently delete the selected {numSelected} product(s) from your inventory.
+                              </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction onClick={handleDeleteSelected}>Delete</AlertDialogAction>
+                          </AlertDialogFooter>
+                      </AlertDialogContent>
+                  </AlertDialog>
+                </div>
+              )}
             </CardHeader>
             <CardContent>
               <TabsContent value={activeFilter}>
                   <Table>
                     <TableHeader>
                       <TableRow>
+                        <TableHead className="w-[50px]">
+                           <Checkbox
+                                onCheckedChange={(checked) => handleSelectAll(Boolean(checked))}
+                                checked={numSelected > 0 && numSelected === filteredInventory.length}
+                                indeterminate={numSelected > 0 && numSelected < filteredInventory.length}
+                                aria-label="Select all"
+                            />
+                        </TableHead>
                         <TableHead>Product</TableHead>
                         <TableHead>Category</TableHead>
                         <TableHead>Manufacturer</TableHead>
@@ -215,6 +290,7 @@ export default function InventoryPage() {
                         <TableHead className="text-center">Stock</TableHead>
                         <TableHead>Stock Status</TableHead>
                         <TableHead>Expiry</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -239,7 +315,14 @@ export default function InventoryPage() {
                         }
 
                         return (
-                          <TableRow key={product.id} className={rowClass}>
+                          <TableRow key={product.id} className={rowClass} data-state={selectedProducts[product.id] && 'selected'}>
+                            <TableCell>
+                                <Checkbox
+                                    checked={selectedProducts[product.id] || false}
+                                    onCheckedChange={(checked) => handleRowSelect(product.id, Boolean(checked))}
+                                    aria-label={`Select ${product.name}`}
+                                />
+                            </TableCell>
                             <TableCell className="font-medium">{product.name}</TableCell>
                             <TableCell>{product.category}</TableCell>
                             <TableCell>{product.manufacturer}</TableCell>
@@ -256,6 +339,12 @@ export default function InventoryPage() {
                                 {expiryStatus.text}
                               </Badge>
                             </TableCell>
+                            <TableCell className="text-right">
+                                <Button variant="ghost" size="icon" onClick={() => handleEditProduct(product)}>
+                                    <Pencil className="h-4 w-4" />
+                                    <span className="sr-only">Edit</span>
+                                </Button>
+                            </TableCell>
                           </TableRow>
                         );
                       })}
@@ -269,8 +358,15 @@ export default function InventoryPage() {
       <PrintLabelsDialog 
         isOpen={isPrintDialogOpen}
         onOpenChange={setPrintDialogOpen}
-        products={filteredInventory}
+        products={filteredInventory.filter(p => selectedProducts[p.id])}
       />
+      {productToEdit && (
+        <EditProductDialog
+            isOpen={isEditDialogOpen}
+            onOpenChange={setEditDialogOpen}
+            product={productToEdit}
+        />
+      )}
     </>
   );
 }

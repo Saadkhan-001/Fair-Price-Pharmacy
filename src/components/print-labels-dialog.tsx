@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -30,6 +30,16 @@ const ProductLabel = ({ product }: { product: Product }) => (
 export function PrintLabelsDialog({ isOpen, onOpenChange, products }: PrintLabelsDialogProps) {
   const [selectedProducts, setSelectedProducts] = useState<Record<string, boolean>>({});
   const printRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (products.length > 0) {
+        const initialSelected: Record<string, boolean> = {};
+        products.forEach(p => initialSelected[p.id] = true);
+        setSelectedProducts(initialSelected);
+    } else {
+        setSelectedProducts({});
+    }
+  }, [products]);
 
   const handlePrint = useReactToPrint({
     content: () => printRef.current,
@@ -60,13 +70,13 @@ export function PrintLabelsDialog({ isOpen, onOpenChange, products }: PrintLabel
             <div className="flex flex-col gap-4">
                 <div className="flex items-center space-x-2 border-b pb-2">
                     <Checkbox
-                        id="select-all"
+                        id="select-all-print"
                         onCheckedChange={(checked) => handleSelectAll(Boolean(checked))}
-                        checked={Object.values(selectedProducts).length > 0 && Object.values(selectedProducts).every(Boolean)}
-                        indeterminate={Object.values(selectedProducts).length > 0 && !Object.values(selectedProducts).every(Boolean)}
+                        checked={products.length > 0 && productsToPrint.length === products.length}
+                        indeterminate={productsToPrint.length > 0 && productsToPrint.length < products.length}
                     />
-                    <Label htmlFor="select-all" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                        Select All
+                    <Label htmlFor="select-all-print" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                        Select All ({productsToPrint.length}/{products.length})
                     </Label>
                 </div>
                 <ScrollArea className="h-96">
@@ -74,11 +84,11 @@ export function PrintLabelsDialog({ isOpen, onOpenChange, products }: PrintLabel
                     {products.map(product => (
                         <div key={product.id} className="flex items-center space-x-2">
                         <Checkbox
-                            id={product.id}
+                            id={`print-${product.id}`}
                             checked={selectedProducts[product.id] || false}
                             onCheckedChange={(checked) => setSelectedProducts(prev => ({...prev, [product.id]: !!checked}))}
                         />
-                        <Label htmlFor={product.id} className="flex-1">
+                        <Label htmlFor={`print-${product.id}`} className="flex-1">
                             {product.name}
                         </Label>
                         </div>
@@ -103,7 +113,7 @@ export function PrintLabelsDialog({ isOpen, onOpenChange, products }: PrintLabel
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handlePrint} disabled={productsToPrint.length === 0}>Print Labels</Button>
+          <Button onClick={handlePrint} disabled={productsToPrint.length === 0}>Print {productsToPrint.length} Label(s)</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
