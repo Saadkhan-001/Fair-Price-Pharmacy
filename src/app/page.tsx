@@ -117,7 +117,7 @@ export default function POSPage() {
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 h-screen max-h-screen overflow-hidden">
+    <div className="grid grid-cols-1 lg:grid-cols-3 h-screen">
       <div className="lg:col-span-2 p-4 flex flex-col bg-transparent">
         <header className="mb-4 bg-transparent flex justify-between items-center">
           <h1 className="text-3xl font-bold tracking-tight">Products</h1>
@@ -175,7 +175,7 @@ export default function POSPage() {
             )}
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex-1 flex flex-col p-0">
+        <CardContent className="flex-1 flex flex-col p-0 overflow-y-auto">
           <ScrollArea className="flex-1 px-6">
             {order.length === 0 ? (
               <div className="h-full flex items-center justify-center">
