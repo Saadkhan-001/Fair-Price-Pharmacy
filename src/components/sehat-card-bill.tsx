@@ -59,7 +59,7 @@ export function SehatCardBill({ record }: SehatCardBillProps) {
                 <span>Medicine Name</span>
                 <span>Price</span>
            </div>
-            {record.medicines.map((med, index) => (
+            {record.medicines && record.medicines.map((med, index) => (
                 <div key={index} className="flex justify-between">
                     <span>{med.name}</span>
                     <span>PKR {med.price.toFixed(2)}</span>
