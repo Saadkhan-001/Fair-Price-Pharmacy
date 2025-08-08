@@ -107,8 +107,8 @@ export default function POSPage() {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 h-screen max-h-screen overflow-hidden">
-      <div className="lg:col-span-2 p-4 flex flex-col">
-        <header className="mb-4">
+      <div className="lg:col-span-2 p-4 flex flex-col bg-transparent">
+        <header className="mb-4 bg-transparent">
           <h1 className="text-3xl font-bold tracking-tight">Products</h1>
         </header>
         <ScrollArea className="flex-1">
@@ -134,7 +134,7 @@ export default function POSPage() {
                     </div>
                   )}
                 </CardContent>
-                <CardFooter className="p-3 flex-col items-start">
+                <CardFooter className="p-3 flex-col items-start bg-transparent">
                   <p className="font-semibold text-sm">{product.name}</p>
                   <p className="text-xs text-muted-foreground">PKR {product.price.toFixed(2)}</p>
                 </CardFooter>
@@ -145,7 +145,7 @@ export default function POSPage() {
       </div>
 
       <Card className="lg:col-span-1 m-4 rounded-xl shadow-lg flex flex-col bg-transparent">
-        <CardHeader>
+        <CardHeader className="bg-transparent">
           <CardTitle className="flex justify-between items-center">
             <span>Current Order</span>
             {order.length > 0 && (
@@ -193,7 +193,7 @@ export default function POSPage() {
           </ScrollArea>
         </CardContent>
         {order.length > 0 && (
-          <CardFooter className="flex-col !p-6 mt-auto">
+          <CardFooter className="flex-col !p-6 mt-auto bg-transparent">
             <div className="w-full space-y-2 text-sm">
               <div className="flex justify-between">
                 <p>Subtotal</p>
