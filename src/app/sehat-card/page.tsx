@@ -2,25 +2,20 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import { useForm, useFieldArray, FormProvider } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
-import { PlusCircle, Printer, Search, Trash2, Eye, MoreHorizontal } from 'lucide-react';
+import { Printer, Search, Eye, Trash2, MoreHorizontal, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
 import { useAppSettings } from '@/context/app-settings-context';
-import type { SehatCardRecord, MedicineItem } from '@/context/app-settings-context';
+import type { SehatCardRecord } from '@/context/app-settings-context';
 import { SehatCardBill } from '@/components/sehat-card-bill';
 import {
   AlertDialog,
@@ -35,38 +30,9 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { format } from 'date-fns';
-
-const medicineSchema = z.object({
-    name: z.string().min(1, 'Medicine name is required'),
-    price: z.coerce.number().min(0, 'Price must be a positive number'),
-});
-
-const sehatCardSchema = z.object({
-  name: z.string().min(3, 'Name is required'),
-  phoneNumber: z.string().min(11, 'A valid phone number is required'),
-  cnicNumber: z.string().min(13, 'A valid CNIC number is required'),
-  block: z.string().min(1, 'Block is required'),
-  sehatCardNumber: z.string().min(5, 'Sehat Card number is required'),
-  billNumber: z.string().min(1, 'Bill number is required'),
-  billDate: z.string().refine((val) => !isNaN(Date.parse(val)), {
-    message: "A valid bill date is required",
-  }),
-  medicines: z.array(medicineSchema).min(1, 'At least one medicine is required'),
-});
-
-
-interface GroupedRecord {
-  patientInfo: Omit<SehatCardRecord, 'billNumber' | 'billAmount' | 'billDate' | 'medicines'>;
-  bills: {
-    billNumber: string;
-    billAmount: number;
-    billDate: string;
-    medicines: MedicineItem[];
-  }[];
-  totalBilled: number;
-}
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Separator } from '@/components/ui/separator';
 
 export default function SehatCardPage() {
   const { settings, setSettings } = useAppSettings();
@@ -74,6 +40,7 @@ export default function SehatCardPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [recordToPrint, setRecordToPrint] = useState<SehatCardRecord | null>(null);
   const [recordToView, setRecordToView] = useState<SehatCardRecord | null>(null);
+  const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
 
   const filteredRecords = useMemo(() => {
     let records = settings.sehatCardRecords;
@@ -120,6 +87,10 @@ export default function SehatCardPage() {
         setRecordToView(record);
     }
   }
+
+  const toggleRow = (billNumber: string) => {
+    setExpandedRows(prev => ({ ...prev, [billNumber]: !prev[billNumber] }));
+  };
   
   return (
     <>
@@ -168,6 +139,7 @@ export default function SehatCardPage() {
              <Table>
                 <TableHeader>
                     <TableRow>
+                        <TableHead className="w-[40px]"></TableHead>
                         <TableHead>Patient Name</TableHead>
                         <TableHead>Phone Number</TableHead>
                         <TableHead>CNIC</TableHead>
@@ -178,48 +150,81 @@ export default function SehatCardPage() {
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {filteredRecords.map(record => (
-                        <TableRow key={record.billNumber}>
-                            <TableCell className="font-medium">{record.name}</TableCell>
-                            <TableCell>{record.phoneNumber}</TableCell>
-                            <TableCell>{record.cnicNumber}</TableCell>
-                            <TableCell><Badge variant="secondary">{record.billNumber}</Badge></TableCell>
-                            <TableCell>PKR {record.billAmount.toFixed(2)}</TableCell>
-                            <TableCell>{format(new Date(record.billDate), 'dd/MM/yyyy')}</TableCell>
-                            <TableCell className="text-right space-x-2">
-                                <Button variant="ghost" size="icon" onClick={() => handleView(record.billNumber)}>
-                                    <Eye className="h-4 w-4" />
-                                </Button>
-                                <Button variant="ghost" size="icon" onClick={() => handlePrint(record.billNumber)}>
-                                    <Printer className="h-4 w-4" />
-                                </Button>
-                                <AlertDialog>
-                                    <AlertDialogTrigger asChild>
-                                        <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
-                                            <Trash2 className="h-4 w-4" />
+                    {filteredRecords.length > 0 ? (
+                        filteredRecords.map(record => (
+                            <React.Fragment key={record.billNumber}>
+                                <TableRow data-state={expandedRows[record.billNumber] ? 'open' : 'closed'}>
+                                    <TableCell>
+                                        <Button variant="ghost" size="icon" onClick={() => toggleRow(record.billNumber)}>
+                                            <ChevronDown className={`h-4 w-4 transition-transform ${expandedRows[record.billNumber] ? 'rotate-180' : ''}`} />
                                         </Button>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
-                                    <AlertDialogHeader>
-                                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                        <AlertDialogDescription>This will permanently delete the bill {record.billNumber}.</AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    <AlertDialogFooter>
-                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                        <AlertDialogAction onClick={() => handleDeleteRecord(record.billNumber)}>Delete</AlertDialogAction>
-                                    </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                </AlertDialog>
+                                    </TableCell>
+                                    <TableCell className="font-medium">{record.name}</TableCell>
+                                    <TableCell>{record.phoneNumber}</TableCell>
+                                    <TableCell>{record.cnicNumber}</TableCell>
+                                    <TableCell><Badge variant="secondary">{record.billNumber}</Badge></TableCell>
+                                    <TableCell>PKR {record.billAmount.toFixed(2)}</TableCell>
+                                    <TableCell>{format(new Date(record.billDate), 'yyyy-MM-dd')}</TableCell>
+                                    <TableCell className="text-right space-x-2">
+                                        <Button variant="ghost" size="icon" onClick={() => handleView(record.billNumber)}>
+                                            <Eye className="h-4 w-4" />
+                                        </Button>
+                                        <Button variant="ghost" size="icon" onClick={() => handlePrint(record.billNumber)}>
+                                            <Printer className="h-4 w-4" />
+                                        </Button>
+                                        <AlertDialog>
+                                            <AlertDialogTrigger asChild>
+                                                <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
+                                                    <Trash2 className="h-4 w-4" />
+                                                </Button>
+                                            </AlertDialogTrigger>
+                                            <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                <AlertDialogDescription>This will permanently delete the bill {record.billNumber}.</AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                <AlertDialogAction onClick={() => handleDeleteRecord(record.billNumber)}>Delete</AlertDialogAction>
+                                            </AlertDialogFooter>
+                                            </AlertDialogContent>
+                                        </AlertDialog>
+                                    </TableCell>
+                                </TableRow>
+                                {expandedRows[record.billNumber] && (
+                                    <TableRow className="bg-muted/50 hover:bg-muted/50">
+                                        <TableCell colSpan={8} className="p-0">
+                                            <div className="p-4">
+                                                <h4 className="font-semibold mb-2">Medicines for Bill #{record.billNumber}</h4>
+                                                <div className="flex justify-between font-medium border-b pb-1 mb-1 text-sm">
+                                                    <span>Medicine Name</span>
+                                                    <span>Price</span>
+                                                </div>
+                                                {record.medicines && record.medicines.length > 0 ? (
+                                                    record.medicines.map((med, index) => (
+                                                        <div key={index} className="flex justify-between py-1 text-sm">
+                                                            <span>{med.name}</span>
+                                                            <span>PKR {med.price.toFixed(2)}</span>
+                                                        </div>
+                                                    ))
+                                                ) : (
+                                                    <div className="text-center text-sm text-muted-foreground py-2">No medicines recorded for this bill.</div>
+                                                )}
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                           </React.Fragment>
+                        ))
+                    ) : (
+                        <TableRow>
+                            <TableCell colSpan={8} className="text-center p-8 text-muted-foreground">
+                                No records found.
                             </TableCell>
                         </TableRow>
-                    ))}
+                    )}
                 </TableBody>
             </Table>
-             {filteredRecords.length === 0 && (
-                <div className="text-center p-8 text-muted-foreground">
-                    No records found for the current search term.
-                </div>
-             )}
           </CardContent>
         </Card>
       </div>
@@ -245,3 +250,4 @@ export default function SehatCardPage() {
     </>
   );
 }
+
