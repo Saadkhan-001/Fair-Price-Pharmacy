@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { PlusCircle, Printer, Download, Upload, Search, Trash2, Pencil, MoreHorizontal } from 'lucide-react';
+import { PlusCircle, Printer, Download, Upload, Search, Trash2, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -15,7 +15,6 @@ import { PrintLabelsDialog } from '@/components/print-labels-dialog';
 import type { Product } from '@/lib/products';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { EditProductDialog } from '@/components/edit-product-dialog';
@@ -31,8 +30,6 @@ export default function InventoryPage() {
   const [productToEdit, setProductToEdit] = useState<Product | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeFilter, setActiveFilter] = useState<FilterType>('all');
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [selectedManufacturer, setSelectedManufacturer] = useState<string>('all');
   const [selectedProducts, setSelectedProducts] = useState<Record<string, boolean>>({});
   const { toast } = useToast();
 
@@ -44,14 +41,8 @@ export default function InventoryPage() {
 
   useEffect(() => {
     setSelectedProducts({});
-  }, [activeFilter, selectedCategory, selectedManufacturer, searchTerm]);
+  }, [activeFilter, searchTerm]);
 
-
-  const { categories, manufacturers } = useMemo(() => {
-    const categories = ['all', ...new Set(settings.inventory.map(p => p.category))];
-    const manufacturers = ['all', ...new Set(settings.inventory.map(p => p.manufacturer))];
-    return { categories, manufacturers };
-  }, [settings.inventory]);
 
   const filteredInventory = useMemo(() => {
     let inventory = settings.inventory;
@@ -66,14 +57,6 @@ export default function InventoryPage() {
       });
     }
 
-    if (selectedCategory !== 'all') {
-        inventory = inventory.filter(product => product.category === selectedCategory);
-    }
-
-    if (selectedManufacturer !== 'all') {
-        inventory = inventory.filter(product => product.manufacturer === selectedManufacturer);
-    }
-
     if (searchTerm) {
        inventory = inventory.filter(product =>
         product.name.toLowerCase().includes(searchTerm.toLowerCase())
@@ -81,7 +64,7 @@ export default function InventoryPage() {
     }
 
     return inventory;
-  }, [searchTerm, settings.inventory, activeFilter, selectedCategory, selectedManufacturer]);
+  }, [searchTerm, settings.inventory, activeFilter]);
 
   const handleSelectAll = (checked: boolean) => {
     const newSelected: Record<string, boolean> = {};
@@ -216,20 +199,6 @@ export default function InventoryPage() {
                         <TabsTrigger value="lowStock" className="flex-1">Low Stock</TabsTrigger>
                         <TabsTrigger value="shortExpiry" className="flex-1">Short Expiry</TabsTrigger>
                     </TabsList>
-                    <div className="grid grid-cols-2 gap-4 w-full md:w-auto">
-                       <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                            <SelectTrigger><SelectValue placeholder="Filter by category..." /></SelectTrigger>
-                            <SelectContent>
-                                {categories.map(c => <SelectItem key={c} value={c}>{c === 'all' ? 'All Categories' : c}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                        <Select value={selectedManufacturer} onValueChange={setSelectedManufacturer}>
-                            <SelectTrigger><SelectValue placeholder="Filter by manufacturer..." /></SelectTrigger>
-                            <SelectContent>
-                                {manufacturers.map(m => <SelectItem key={m} value={m}>{m === 'all' ? 'All Manufacturers' : m}</SelectItem>)}
-                            </SelectContent>
-                        </Select>
-                    </div>
                  </div>
                 <div className="relative w-full md:w-auto">
                   <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
