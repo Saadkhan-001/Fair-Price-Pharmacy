@@ -1,9 +1,9 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Image from 'next/image';
-import { PlusCircle, Trash2, X } from 'lucide-react';
+import { PlusCircle, Trash2, X, Search } from 'lucide-react';
 import { Product } from '@/lib/products';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,6 +23,7 @@ export default function POSPage() {
   const [order, setOrder] = useState<OrderItem[]>([]);
   const [discountPercentage, setDiscountPercentage] = useState(0);
   const [isPaymentDialogOpen, setPaymentDialogOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
   const { toast } = useToast();
   const { settings, isLoaded } = useAppSettings();
 
@@ -31,6 +32,16 @@ export default function POSPage() {
       setDiscountPercentage(settings.defaultDiscountPercentage || 0);
     }
   }, [isLoaded, settings.defaultDiscountPercentage]);
+
+  const filteredProducts = useMemo(() => {
+    if (!searchTerm) {
+      return settings.inventory;
+    }
+    return settings.inventory.filter(product =>
+      product.name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [searchTerm, settings.inventory]);
+
 
   const addToOrder = (product: Product) => {
     setOrder((prevOrder) => {
@@ -108,12 +119,21 @@ export default function POSPage() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 h-screen max-h-screen overflow-hidden">
       <div className="lg:col-span-2 p-4 flex flex-col bg-transparent">
-        <header className="mb-4 bg-transparent">
+        <header className="mb-4 bg-transparent flex justify-between items-center">
           <h1 className="text-3xl font-bold tracking-tight">Products</h1>
+          <div className="relative w-full max-w-sm">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+                placeholder="Search products..."
+                className="pl-8"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
         </header>
         <ScrollArea className="flex-1">
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-            {settings.inventory.map((product) => (
+            {filteredProducts.map((product) => (
               <Card
                 key={product.id}
                 className="overflow-hidden cursor-pointer transition-all hover:shadow-lg hover:-translate-y-1"
