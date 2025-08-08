@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import Image from 'next/image';
-import { PlusCircle, Trash2, X, Search } from 'lucide-react';
+import { PlusCircle, Trash2, X, Search, FileText } from 'lucide-react';
 import { Product } from '@/lib/products';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAppSettings } from '@/context/app-settings-context';
+import { LoadsheetDialog } from '@/components/loadsheet-dialog';
 
 export type OrderItem = Product & {
   quantity: number;
@@ -23,6 +24,7 @@ export default function POSPage() {
   const [order, setOrder] = useState<OrderItem[]>([]);
   const [discountPercentage, setDiscountPercentage] = useState(0);
   const [isPaymentDialogOpen, setPaymentDialogOpen] = useState(false);
+  const [isLoadsheetDialogOpen, setLoadsheetDialogOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const { toast } = useToast();
   const { settings, isLoaded } = useAppSettings();
@@ -44,6 +46,15 @@ export default function POSPage() {
 
 
   const addToOrder = (product: Product) => {
+    if (product.stock === 0) {
+      toast({
+        variant: 'destructive',
+        title: 'Out of Stock',
+        description: `${product.name} is currently out of stock.`,
+      });
+      return;
+    }
+
     setOrder((prevOrder) => {
       const existingItem = prevOrder.find((item) => item.id === product.id);
       if (existingItem) {
@@ -117,139 +128,148 @@ export default function POSPage() {
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 h-[calc(100vh-3.5rem)]">
-      <div className="lg:col-span-2 p-4 flex flex-col bg-transparent">
-        <header className="mb-4 bg-transparent flex justify-between items-center">
-          <h1 className="text-3xl font-bold tracking-tight">Products</h1>
-           <div className="relative w-full max-w-sm">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-                placeholder="Search products..."
-                className="pl-8"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-        </header>
-        <ScrollArea className="flex-1">
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-            {filteredProducts.map((product) => (
-              <Card
-                key={product.id}
-                className="overflow-hidden cursor-pointer transition-all hover:shadow-lg hover:-translate-y-1"
-                onClick={() => addToOrder(product)}
-              >
-                <CardContent className="p-0 relative">
-                  <Image
-                    src={product.image}
-                    alt={product.name}
-                    width={300}
-                    height={300}
-                    className="aspect-square object-cover"
-                    data-ai-hint={product.hint}
-                  />
-                  {product.stock === 0 && (
-                     <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                        <p className="text-white font-bold">Out of Stock</p>
-                    </div>
-                  )}
-                </CardContent>
-                <CardFooter className="p-3 flex-col items-start bg-transparent">
-                  <p className="font-semibold text-sm">{product.name}</p>
-                  <p className="text-xs text-muted-foreground">PKR {product.price.toFixed(2)}</p>
-                </CardFooter>
-              </Card>
-            ))}
-          </div>
-        </ScrollArea>
-      </div>
+    <>
+      <div className="grid grid-cols-1 lg:grid-cols-3 h-[calc(100vh-3.5rem)]">
+        <div className="lg:col-span-2 p-4 flex flex-col bg-transparent">
+          <header className="mb-4 bg-transparent flex justify-between items-center gap-4">
+            <h1 className="text-3xl font-bold tracking-tight">Products</h1>
+            <div className="flex-1 flex justify-end items-center gap-2">
+                <div className="relative w-full max-w-sm">
+                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                        placeholder="Search products..."
+                        className="pl-8"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                </div>
+                <Button variant="outline" onClick={() => setLoadsheetDialogOpen(true)}>
+                    <FileText className="mr-2" /> Daily Loadsheet
+                </Button>
+            </div>
+          </header>
+          <ScrollArea className="flex-1">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+              {filteredProducts.map((product) => (
+                <Card
+                  key={product.id}
+                  className={`overflow-hidden transition-all ${product.stock > 0 ? 'cursor-pointer hover:shadow-lg hover:-translate-y-1' : 'opacity-50'}`}
+                  onClick={() => addToOrder(product)}
+                >
+                  <CardContent className="p-0 relative">
+                    <Image
+                      src={product.image}
+                      alt={product.name}
+                      width={300}
+                      height={300}
+                      className="aspect-square object-cover"
+                      data-ai-hint={product.hint}
+                    />
+                    {product.stock === 0 && (
+                       <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                          <p className="text-white font-bold bg-destructive px-2 py-1 rounded">Out of Stock</p>
+                      </div>
+                    )}
+                  </CardContent>
+                  <CardFooter className="p-3 flex-col items-start bg-transparent">
+                    <p className="font-semibold text-sm">{product.name}</p>
+                    <p className="text-xs text-muted-foreground">PKR {product.price.toFixed(2)}</p>
+                  </CardFooter>
+                </Card>
+              ))}
+            </div>
+          </ScrollArea>
+        </div>
 
-      <Card className="lg:col-span-1 m-4 rounded-xl shadow-lg flex flex-col bg-transparent">
-        <CardHeader className="bg-transparent">
-          <CardTitle className="flex justify-between items-center">
-            <span>Current Order</span>
-            {order.length > 0 && (
-              <Button variant="ghost" size="icon" onClick={clearOrder} className="text-muted-foreground hover:text-destructive">
-                <Trash2 className="h-5 w-5" />
-              </Button>
-            )}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex-1 flex flex-col p-0 overflow-hidden">
-          <ScrollArea className="flex-1 px-6">
-            {order.length === 0 ? (
-              <div className="h-full flex items-center justify-center">
-                <div className="text-center text-muted-foreground">
-                  <PlusCircle className="mx-auto h-12 w-12" />
-                  <p className="mt-2">Click on a product to start an order.</p>
+        <Card className="lg:col-span-1 m-4 rounded-xl shadow-lg flex flex-col bg-transparent">
+          <CardHeader className="bg-transparent">
+            <CardTitle className="flex justify-between items-center">
+              <span>Current Order</span>
+              {order.length > 0 && (
+                <Button variant="ghost" size="icon" onClick={clearOrder} className="text-muted-foreground hover:text-destructive">
+                  <Trash2 className="h-5 w-5" />
+                </Button>
+              )}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex-1 flex flex-col p-0 overflow-hidden">
+            <ScrollArea className="flex-1 px-6">
+              {order.length === 0 ? (
+                <div className="h-full flex items-center justify-center">
+                  <div className="text-center text-muted-foreground">
+                    <PlusCircle className="mx-auto h-12 w-12" />
+                    <p className="mt-2">Click on a product to start an order.</p>
+                  </div>
+                </div>
+              ) : (
+                <ul className="space-y-4">
+                  {order.map((item) => (
+                    <li key={item.id} className="flex items-center space-x-4">
+                      <Image
+                        src={item.image}
+                        alt={item.name}
+                        width={48}
+                        height={48}
+                        className="rounded-md"
+                         data-ai-hint={item.hint}
+                      />
+                      <div className="flex-1">
+                        <p className="font-medium">{item.name}</p>
+                        <p className="text-sm text-muted-foreground">PKR {item.price.toFixed(2)}</p>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <Button variant="outline" size="icon" className="h-6 w-6" onClick={() => updateQuantity(item.id, item.quantity - 1)}> - </Button>
+                        <span>{item.quantity}</span>
+                        <Button variant="outline" size="icon" className="h-6 w-6" onClick={() => updateQuantity(item.id, item.quantity + 1)}> + </Button>
+                      </div>
+                      <p className="font-medium w-16 text-right">PKR {(item.price * item.quantity).toFixed(2)}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </ScrollArea>
+          </CardContent>
+          {order.length > 0 && (
+            <CardFooter className="flex-col !p-6 mt-auto bg-transparent">
+              <div className="w-full space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <p>Subtotal</p>
+                  <p>PKR {subtotal.toFixed(2)}</p>
+                </div>
+                 <div className="flex justify-between items-center">
+                  <Label htmlFor="discount">Discount (%)</Label>
+                  <Input 
+                    id="discount"
+                    type="number"
+                    value={discountPercentage}
+                    onChange={(e) => setDiscountPercentage(parseFloat(e.target.value) || 0)}
+                    className="w-24 h-8"
+                    placeholder="0"
+                  />
+                </div>
+                <div className="flex justify-between">
+                  <p>Discount Amount</p>
+                  <p>-PKR {discountAmount.toFixed(2)}</p>
+                </div>
+                <Separator />
+                <div className="flex justify-between font-bold text-lg">
+                  <p>Total</p>
+                  <p>PKR {total.toFixed(2)}</p>
                 </div>
               </div>
-            ) : (
-              <ul className="space-y-4">
-                {order.map((item) => (
-                  <li key={item.id} className="flex items-center space-x-4">
-                    <Image
-                      src={item.image}
-                      alt={item.name}
-                      width={48}
-                      height={48}
-                      className="rounded-md"
-                       data-ai-hint={item.hint}
-                    />
-                    <div className="flex-1">
-                      <p className="font-medium">{item.name}</p>
-                      <p className="text-sm text-muted-foreground">PKR {item.price.toFixed(2)}</p>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Button variant="outline" size="icon" className="h-6 w-6" onClick={() => updateQuantity(item.id, item.quantity - 1)}> - </Button>
-                      <span>{item.quantity}</span>
-                      <Button variant="outline" size="icon" className="h-6 w-6" onClick={() => updateQuantity(item.id, item.quantity + 1)}> + </Button>
-                    </div>
-                    <p className="font-medium w-16 text-right">PKR {(item.price * item.quantity).toFixed(2)}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </ScrollArea>
-        </CardContent>
-        {order.length > 0 && (
-          <CardFooter className="flex-col !p-6 mt-auto bg-transparent">
-            <div className="w-full space-y-2 text-sm">
-              <div className="flex justify-between">
-                <p>Subtotal</p>
-                <p>PKR {subtotal.toFixed(2)}</p>
-              </div>
-               <div className="flex justify-between items-center">
-                <Label htmlFor="discount">Discount (%)</Label>
-                <Input 
-                  id="discount"
-                  type="number"
-                  value={discountPercentage}
-                  onChange={(e) => setDiscountPercentage(parseFloat(e.target.value) || 0)}
-                  className="w-24 h-8"
-                  placeholder="0"
-                />
-              </div>
-              <div className="flex justify-between">
-                <p>Discount Amount</p>
-                <p>-PKR {discountAmount.toFixed(2)}</p>
-              </div>
-              <Separator />
-              <div className="flex justify-between font-bold text-lg">
-                <p>Total</p>
-                <p>PKR {total.toFixed(2)}</p>
-              </div>
-            </div>
-            <Button
-              className="w-full mt-4 text-lg py-6"
-              onClick={() => setPaymentDialogOpen(true)}
-              disabled={order.length === 0 || total < 0}
-            >
-              Charge PKR {total.toFixed(2)}
-            </Button>
-          </CardFooter>
-        )}
-      </Card>
+              <Button
+                className="w-full mt-4 text-lg py-6"
+                onClick={() => setPaymentDialogOpen(true)}
+                disabled={order.length === 0 || total < 0}
+              >
+                Charge PKR {total.toFixed(2)}
+              </Button>
+            </CardFooter>
+          )}
+        </Card>
+      </div>
+      
+      <LoadsheetDialog isOpen={isLoadsheetDialogOpen} onOpenChange={setLoadsheetDialogOpen} />
 
       <PaymentDialog
         isOpen={isPaymentDialogOpen}
@@ -259,6 +279,6 @@ export default function POSPage() {
         order={order}
         onPaymentSuccess={handlePaymentSuccess}
       />
-    </div>
+    </>
   );
 }
