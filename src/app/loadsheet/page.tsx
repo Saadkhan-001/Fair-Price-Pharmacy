@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
-import { Download, Sparkles, Search, Printer, Calendar as CalendarIcon } from 'lucide-react';
+import { Download, Sparkles, Search, Printer, Calendar as CalendarIcon, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -87,6 +87,17 @@ export default function LoadsheetPage() {
         if (aDays !== bDays) return aDays - bDays;
         return a.stock - b.stock;
     });
+  }, [settings.inventory, isLoaded]);
+
+  const expiryReportItems = useMemo(() => {
+    if (!isLoaded) return [];
+    return settings.inventory
+        .filter(product => product.expiryDate)
+        .sort((a, b) => {
+            const aDate = parseISO(a.expiryDate!);
+            const bDate = parseISO(b.expiryDate!);
+            return aDate.getTime() - bDate.getTime();
+        });
   }, [settings.inventory, isLoaded]);
 
   const filteredSales = useMemo(() => {
@@ -198,6 +209,33 @@ export default function LoadsheetPage() {
       description: 'Stock report has been exported.',
     });
   }, [settings.inventory, filteredStock, stockSearchTerm, toast]);
+
+  const handleExportExpiry = useCallback(() => {
+    if (expiryReportItems.length === 0) {
+      toast({
+        variant: 'destructive',
+        title: 'No Data to Export',
+        description: 'There are no products with expiry dates to export.',
+      });
+      return;
+    }
+    const worksheet = XLSX.utils.json_to_sheet(
+      expiryReportItems.map((item, index) => ({
+        'S.NO': index + 1,
+        'Product': item.name,
+        'Stock': item.stock,
+        'Expiry Date': format(parseISO(item.expiryDate!), 'yyyy-MM-dd'),
+        'Days Left': differenceInDays(parseISO(item.expiryDate!), new Date()),
+      }))
+    );
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Expiry Report');
+    XLSX.writeFile(workbook, `expiry-report-${new Date().toISOString().split('T')[0]}.xlsx`);
+    toast({
+      title: 'Success',
+      description: 'Expiry report has been exported.',
+    });
+  }, [expiryReportItems, toast]);
 
   const handleGenerateLoadsheet = async () => {
     setIsGenerating(true);
@@ -588,6 +626,68 @@ export default function LoadsheetPage() {
                 ))}
                 </TableBody>
             </Table>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div>
+            <CardTitle>Expiry Reports</CardTitle>
+            <CardDescription>
+              Products sorted by their expiry date. Manage your stock proactively.
+            </CardDescription>
+          </div>
+          <Button onClick={handleExportExpiry} variant="outline" className="w-full md:w-auto">
+            <Download className="mr-2 h-4 w-4" /> Export Report
+          </Button>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>S.NO</TableHead>
+                <TableHead>Product</TableHead>
+                <TableHead className="text-center">Stock</TableHead>
+                <TableHead>Expiry Date</TableHead>
+                <TableHead className="text-center">Days Left</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {expiryReportItems.length > 0 ? (
+                expiryReportItems.map((product, index) => {
+                  const daysLeft = differenceInDays(parseISO(product.expiryDate!), new Date());
+                  let rowClass = '';
+                  if (daysLeft < 0) {
+                      rowClass = 'bg-red-200/50 dark:bg-red-900/50';
+                  } else if (daysLeft <= 30) {
+                      rowClass = 'bg-yellow-100/50 dark:bg-yellow-900/50';
+                  } else if (daysLeft <= 90) {
+                      rowClass = 'bg-blue-100/50 dark:bg-blue-900/50';
+                  }
+
+                  return (
+                    <TableRow key={product.id} className={rowClass}>
+                      <TableCell>{index + 1}</TableCell>
+                      <TableCell className="font-medium">{product.name}</TableCell>
+                      <TableCell className="text-center">{product.stock}</TableCell>
+                      <TableCell>{format(parseISO(product.expiryDate!), 'dd MMM, yyyy')}</TableCell>
+                      <TableCell className="text-center">
+                        <Badge variant={daysLeft < 30 ? 'destructive' : 'secondary'}>
+                            {daysLeft < 0 ? `Expired` : `${daysLeft} days`}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={5} className="h-24 text-center">
+                    No products with expiry dates found.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
     </div>
