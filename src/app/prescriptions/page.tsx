@@ -45,8 +45,11 @@ export default function PrescriptionsPage() {
             </CardHeader>
             <CardContent>
                 <div className="flex items-center gap-4 mb-4">
-                    <Input placeholder="Search by patient, doctor or Rx number..." className="max-w-sm" />
-                    <Button variant="outline"><Search className="mr-2 h-4 w-4" /> Search</Button>
+                    <div className="relative flex-1">
+                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input placeholder="Search by patient, doctor or Rx number..." className="pl-8" />
+                    </div>
+                    <Button><Search className="mr-2 h-4 w-4" /> Search</Button>
                 </div>
                 <Table>
                     <TableHeader>
