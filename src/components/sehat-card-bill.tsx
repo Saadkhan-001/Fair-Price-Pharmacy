@@ -101,15 +101,18 @@ export function SehatCardBill({ record }: SehatCardBillProps) {
         </footer>
 
         <div className="text-center text-xs my-6 space-y-4">
-            <p>{footerMessage}</p>
             {showBarcode && record.billNumber && (
-            <div className='flex justify-center'>
-                <Barcode value={record.billNumber} height={50} displayValue={false} />
-            </div>
+                <div className='flex flex-col items-center justify-center gap-2'>
+                    <Barcode value={record.billNumber} height={50} displayValue={false} />
+                    <p>{footerMessage}</p>
+                </div>
             )}
+            {!showBarcode && <p>{footerMessage}</p>}
         </div>
 
-        <p className="text-center text-gray-500 mt-8 text-[10px]">
+        <Separator className="bg-black/20" />
+        
+        <p className="text-center text-gray-500 mt-4 text-[10px]">
             Developed by Saadkhan +923165794442
         </p>
       </div>
