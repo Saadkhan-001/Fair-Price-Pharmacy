@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { BarChart3, Grid3x3, PanelLeft, Settings, Users, Pill, Truck, Boxes, ClipboardList, Undo2, FileSpreadsheet, CreditCard } from 'lucide-react';
+import { BarChart3, Grid3x3, PanelLeft, Settings, Users, Pill, Truck, Boxes, ClipboardList, Undo2, FileSpreadsheet } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
@@ -38,7 +38,6 @@ export function AppSidebar() {
     { href: '/invoices', label: 'Billing', icon: ClipboardList },
     { href: '/returns', label: 'Returns', icon: Undo2 },
     { href: '/loadsheet', label: 'Loadsheet', icon: FileSpreadsheet },
-    { href: '/sehat-card', label: 'Sehat Card', icon: CreditCard },
     { href: '/customers', label: 'Customers', icon: Users },
     { href: '/suppliers', label: 'Suppliers', icon: Truck },
   ];

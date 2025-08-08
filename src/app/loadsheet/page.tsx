@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
-import { Download, Sparkles } from 'lucide-react';
+import { Download, Sparkles, Search, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -13,6 +13,50 @@ import * as XLSX from 'xlsx';
 import { useToast } from '@/hooks/use-toast';
 import type { Product } from '@/lib/products';
 import { generateLoadsheet, type GenerateLoadsheetOutput } from '@/ai/flows/generate-loadsheet-flow';
+import { Input } from '@/components/ui/input';
+
+const sehatCardRecords = [
+    {
+        name: 'Ahmad Wali',
+        phoneNumber: '0300-1112233',
+        cnicNumber: '17301-1234567-1',
+        block: 'A',
+        sehatCardNumber: 'SC-1001',
+        billNumber: 'FPP-101',
+        billAmount: 4500.00,
+        billDate: '2024-05-28',
+    },
+    {
+        name: 'Fatima Bibi',
+        phoneNumber: '0333-9876543',
+        cnicNumber: '17301-7654321-2',
+        block: 'B',
+        sehatCardNumber: 'SC-1002',
+        billNumber: 'FPP-105',
+        billAmount: 8250.50,
+        billDate: '2024-05-29',
+    },
+    {
+        name: 'Zarak Khan',
+        phoneNumber: '0321-5554433',
+        cnicNumber: '17301-1122334-5',
+        block: 'C',
+        sehatCardNumber: 'SC-1003',
+        billNumber: 'FPP-112',
+        billAmount: 12300.00,
+        billDate: '2024-05-30',
+    },
+     {
+        name: 'Aisha Noor',
+        phoneNumber: '0345-6677889',
+        cnicNumber: '17301-9988776-6',
+        block: 'A',
+        sehatCardNumber: 'SC-1004',
+        billNumber: 'FPP-115',
+        billAmount: 2100.75,
+        billDate: '2024-06-01',
+    },
+];
 
 export default function LoadsheetPage() {
   const { settings, isLoaded } = useAppSettings();
@@ -102,7 +146,7 @@ export default function LoadsheetPage() {
   if (!isLoaded) {
     return (
       <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
-        <h1 className="text-3xl font-bold tracking-tight">Loadsheet</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Loadsheet & Reports</h1>
         <p>Loading data...</p>
       </div>
     );
@@ -197,6 +241,63 @@ export default function LoadsheetPage() {
               )}
             </TableBody>
           </Table>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+                <CardTitle>Sehat Card Records</CardTitle>
+                <CardDescription>A log of all transactions processed via Sehat Card.</CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+                <Button variant="outline">
+                    <Download className="mr-2 h-4 w-4" /> Export
+                </Button>
+                <Button>
+                    <Printer className="mr-2 h-4 w-4" /> Print Report
+                </Button>
+            </div>
+        </CardHeader>
+        <CardContent>
+            <div className="flex items-center gap-4 mb-4">
+                <div className="relative w-full max-w-sm">
+                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input placeholder="Search by name, CNIC, or bill number..." className="pl-8" />
+                </div>
+            </div>
+            <Table>
+                <TableHeader>
+                <TableRow>
+                    <TableHead className="w-[50px]">S.No</TableHead>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Phone Number</TableHead>
+                    <TableHead>CNIC Number</TableHead>
+                    <TableHead>Block</TableHead>
+                    <TableHead>Sehat Card #</TableHead>
+                    <TableHead>Bill #</TableHead>
+                    <TableHead className="text-right">Bill Amount</TableHead>
+                    <TableHead>Bill Date</TableHead>
+                    <TableHead>Manager Sign</TableHead>
+                </TableRow>
+                </TableHeader>
+                <TableBody>
+                {sehatCardRecords.map((record, index) => (
+                    <TableRow key={record.billNumber}>
+                        <TableCell>{index + 1}</TableCell>
+                        <TableCell className="font-medium">{record.name}</TableCell>
+                        <TableCell>{record.phoneNumber}</TableCell>
+                        <TableCell>{record.cnicNumber}</TableCell>
+                        <TableCell>{record.block}</TableCell>
+                        <TableCell>{record.sehatCardNumber}</TableCell>
+                        <TableCell><Badge variant="secondary">{record.billNumber}</Badge></TableCell>
+                        <TableCell className="text-right">PKR {record.billAmount.toFixed(2)}</TableCell>
+                        <TableCell>{new Date(record.billDate).toLocaleDateString()}</TableCell>
+                        <TableCell></TableCell>
+                    </TableRow>
+                ))}
+                </TableBody>
+            </Table>
         </CardContent>
       </Card>
     </div>
