@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { BarChart3, Grid3x3, PanelLeft, Settings, Users, Pill, Truck, Boxes, ClipboardList, Undo2, FileSpreadsheet, CreditCard } from 'lucide-react';
+import { BarChart3, Grid3x3, PanelLeft, Settings, Users, Pill, Truck, Boxes, ClipboardList, Undo2, FileSpreadsheet, CreditCard, Upload, Download } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
@@ -21,13 +21,18 @@ import { Button } from '@/components/ui/button';
 import { useAppSettings } from '@/context/app-settings-context';
 import { Separator } from './ui/separator';
 import { AccessKeyDialog } from './access-key-dialog';
+import { ExportDataDialog } from './export-data-dialog';
+import { useToast } from '@/hooks/use-toast';
+
 
 export function AppSidebar() {
   const pathname = usePathname();
   const { isMobile } = useSidebar();
-  const { settings } = useAppSettings();
+  const { settings, loadAllSettings } = useAppSettings();
   const [isAccessDialogOpen, setAccessDialogOpen] = useState(false);
+  const [isExportDialogOpen, setExportDialogOpen] = useState(false);
   const router = useRouter();
+  const { toast } = useToast();
 
 
   const menuItems = [
@@ -51,6 +56,37 @@ export function AppSidebar() {
     setAccessDialogOpen(false);
     router.push('/settings');
   }
+
+  const handleImportData = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = (e) => {
+        const file = (e.target as HTMLInputElement).files?.[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                try {
+                    const newSettings = JSON.parse(event.target?.result as string);
+                    loadAllSettings(newSettings);
+                    toast({
+                        title: 'Import Successful',
+                        description: 'All application data has been restored from the backup file.',
+                    });
+                } catch (error) {
+                     console.error('Failed to load settings:', error);
+                     toast({
+                        variant: 'destructive',
+                        title: 'Import Failed',
+                        description: 'The selected file was not a valid backup file.',
+                    });
+                }
+            };
+            reader.readAsText(file);
+        }
+    };
+    input.click();
+  };
 
   return (
     <>
@@ -82,7 +118,27 @@ export function AppSidebar() {
         </SidebarContent>
         <SidebarFooter>
           <Separator className="my-1" />
-          <SidebarMenu>
+           <SidebarMenu>
+               <SidebarMenuItem>
+                <SidebarMenuButton
+                  onClick={handleImportData}
+                  tooltip={{ children: 'Import Data' }}
+                  className="justify-start"
+                >
+                    <Upload className="size-5" />
+                    <span>Import Data</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  onClick={() => setExportDialogOpen(true)}
+                  tooltip={{ children: 'Export Data' }}
+                  className="justify-start"
+                >
+                    <Download className="size-5" />
+                    <span>Export Data</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton
                   onClick={handleSettingsClick}
@@ -101,6 +157,10 @@ export function AppSidebar() {
         isOpen={isAccessDialogOpen}
         onOpenChange={setAccessDialogOpen}
         onSuccess={handleAccessSuccess}
+      />
+      <ExportDataDialog
+        isOpen={isExportDialogOpen}
+        onOpenChange={setExportDialogOpen}
       />
     </>
   );
