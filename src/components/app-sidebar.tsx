@@ -60,7 +60,7 @@ export function AppSidebar() {
             <Button variant="ghost" size="icon" asChild>
               <Link href="/">
                 {settings.general.logoUrl ? (
-                  <Image src={settings.general.logoUrl} alt="Logo" width={24} height={24} className="rounded-sm" />
+                  <Image src={settings.general.logoUrl} alt="Logo" width={24} height={24} className="rounded-sm dark:invert" />
                 ) : (
                   <Pill />
                 )}
