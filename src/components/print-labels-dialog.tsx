@@ -1,0 +1,111 @@
+
+'use client';
+
+import { useState, useRef } from 'react';
+import dynamic from 'next/dynamic';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { useReactToPrint } from 'react-to-print';
+import type { Product } from '@/lib/products';
+
+const Barcode = dynamic(() => import('react-barcode'), { ssr: false });
+
+interface PrintLabelsDialogProps {
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  products: Product[];
+}
+
+const ProductLabel = ({ product }: { product: Product }) => (
+  <div className="p-2 border border-dashed border-black text-black break-inside-avoid text-center">
+    <p className="font-bold text-sm truncate">{product.name}</p>
+    <p className="text-xs font-semibold">PKR {product.price.toFixed(2)}</p>
+    {product.id && <Barcode value={product.id} height={40} width={1.5} fontSize={12} />}
+  </div>
+);
+
+export function PrintLabelsDialog({ isOpen, onOpenChange, products }: PrintLabelsDialogProps) {
+  const [selectedProducts, setSelectedProducts] = useState<Record<string, boolean>>({});
+  const printRef = useRef<HTMLDivElement>(null);
+
+  const handlePrint = useReactToPrint({
+    content: () => printRef.current,
+    documentTitle: 'Product-Labels',
+  });
+  
+  const handleSelectAll = (checked: boolean) => {
+    const newSelected: Record<string, boolean> = {};
+    if (checked) {
+      products.forEach(p => newSelected[p.id] = true);
+    }
+    setSelectedProducts(newSelected);
+  }
+
+  const productsToPrint = products.filter(p => selectedProducts[p.id]);
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-4xl">
+        <DialogHeader>
+          <DialogTitle>Print Product Labels</DialogTitle>
+          <DialogDescription>
+            Select the products you want to print labels for. The labels will be formatted for printing.
+          </DialogDescription>
+        </DialogHeader>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-h-[60vh]">
+            <div className="flex flex-col gap-4">
+                <div className="flex items-center space-x-2 border-b pb-2">
+                    <Checkbox
+                        id="select-all"
+                        onCheckedChange={(checked) => handleSelectAll(Boolean(checked))}
+                        checked={Object.values(selectedProducts).length > 0 && Object.values(selectedProducts).every(Boolean)}
+                        indeterminate={Object.values(selectedProducts).length > 0 && !Object.values(selectedProducts).every(Boolean)}
+                    />
+                    <Label htmlFor="select-all" className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                        Select All
+                    </Label>
+                </div>
+                <ScrollArea className="h-96">
+                    <div className="space-y-2">
+                    {products.map(product => (
+                        <div key={product.id} className="flex items-center space-x-2">
+                        <Checkbox
+                            id={product.id}
+                            checked={selectedProducts[product.id] || false}
+                            onCheckedChange={(checked) => setSelectedProducts(prev => ({...prev, [product.id]: !!checked}))}
+                        />
+                        <Label htmlFor={product.id} className="flex-1">
+                            {product.name}
+                        </Label>
+                        </div>
+                    ))}
+                    </div>
+                </ScrollArea>
+            </div>
+          
+            <div className="flex flex-col gap-4">
+                 <h3 className="font-semibold text-center">Print Preview</h3>
+                <div ref={printRef} className="p-4 bg-white rounded-md border max-h-full overflow-auto">
+                    <div className="grid grid-cols-3 gap-2">
+                        {productsToPrint.length > 0 ? (
+                             productsToPrint.map(product => <ProductLabel key={product.id} product={product} />)
+                        ) : (
+                            <p className="col-span-3 text-center text-muted-foreground">Select products to see a preview.</p>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button onClick={handlePrint} disabled={productsToPrint.length === 0}>Print Labels</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
