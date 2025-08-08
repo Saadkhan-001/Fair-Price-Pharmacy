@@ -143,7 +143,7 @@ export default function POSPage() {
         </ScrollArea>
       </div>
 
-      <Card className="lg:col-span-1 m-4 rounded-xl shadow-lg flex flex-col">
+      <Card className="lg:col-span-1 m-4 rounded-xl shadow-lg flex flex-col bg-transparent">
         <CardHeader>
           <CardTitle className="flex justify-between items-center">
             <span>Current Order</span>
@@ -192,7 +192,7 @@ export default function POSPage() {
           </ScrollArea>
         </CardContent>
         {order.length > 0 && (
-          <CardFooter className="flex-col !p-6 bg-muted/50 mt-auto">
+          <CardFooter className="flex-col !p-6 mt-auto">
             <div className="w-full space-y-2 text-sm">
               <div className="flex justify-between">
                 <p>Subtotal</p>
