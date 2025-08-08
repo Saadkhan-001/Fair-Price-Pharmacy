@@ -148,17 +148,19 @@ export default function SehatCardPage() {
         </div>
 
         <Card>
-          <CardHeader>
-            <CardTitle>Patient Bills</CardTitle>
-            <CardDescription>A complete log of all bills processed under the Sehat Card program.</CardDescription>
-             <div className="relative w-full max-w-sm mt-4">
-                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                    placeholder="Search by name, CNIC, or bill number..."
-                    className="pl-8"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                />
+           <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle>Patient Bills</CardTitle>
+              <CardDescription>A complete log of all bills processed under the Sehat Card program.</CardDescription>
+            </div>
+            <div className="relative w-full max-w-sm">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search by name, CNIC, or bill number..."
+                className="pl-8"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
             </div>
           </CardHeader>
           <CardContent>
@@ -183,7 +185,7 @@ export default function SehatCardPage() {
                             <TableCell><Badge variant="secondary">{record.billNumber}</Badge></TableCell>
                             <TableCell>PKR {record.billAmount.toFixed(2)}</TableCell>
                             <TableCell>{new Date(record.billDate).toLocaleDateString()}</TableCell>
-                            <TableCell className="text-right space-x-2">
+                            <TableCell className="text-right">
                                 <Button variant="ghost" size="icon" onClick={() => handleView(record.billNumber)}>
                                     <Eye className="h-4 w-4" />
                                 </Button>
