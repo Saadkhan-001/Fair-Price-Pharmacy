@@ -5,7 +5,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { useForm, useFieldArray, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { PlusCircle, Printer, Search, Trash2, Eye } from 'lucide-react';
+import { PlusCircle, Printer, Search, Trash2, Eye, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -22,6 +22,12 @@ import { useToast } from '@/hooks/use-toast';
 import { useAppSettings } from '@/context/app-settings-context';
 import type { SehatCardRecord, MedicineItem } from '@/context/app-settings-context';
 import { SehatCardBill } from '@/components/sehat-card-bill';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -181,18 +187,28 @@ export default function SehatCardPage() {
                             <TableCell><Badge variant="secondary">{record.billNumber}</Badge></TableCell>
                             <TableCell>PKR {record.billAmount.toFixed(2)}</TableCell>
                             <TableCell>{new Date(record.billDate).toLocaleDateString()}</TableCell>
-                            <TableCell className="text-right space-x-2">
-                                    <Button variant="ghost" size="sm" onClick={() => handleView(record.billNumber)}>
-                                    <Eye className="mr-2 h-4 w-4" /> View
+                            <TableCell className="text-right">
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" className="h-8 w-8 p-0">
+                                        <span className="sr-only">Open menu</span>
+                                        <MoreHorizontal className="h-4 w-4" />
                                     </Button>
-                                    <Button variant="outline" size="sm" onClick={() => handlePrint(record.billNumber)}>
-                                    <Printer className="mr-2 h-4 w-4" /> Print
-                                    </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                    <DropdownMenuItem onClick={() => handleView(record.billNumber)}>
+                                        <Eye className="mr-2 h-4 w-4" /> View
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handlePrint(record.billNumber)}>
+                                        <Printer className="mr-2 h-4 w-4" /> Print
+                                    </DropdownMenuItem>
                                     <AlertDialog>
-                                    <AlertDialogTrigger asChild>
-                                        <Button variant="destructive" size="sm"><Trash2 className="mr-2 h-4 w-4"/>Delete</Button>
-                                    </AlertDialogTrigger>
-                                    <AlertDialogContent>
+                                        <AlertDialogTrigger asChild>
+                                        <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">
+                                            <Trash2 className="mr-2 h-4 w-4" /> Delete
+                                        </DropdownMenuItem>
+                                        </AlertDialogTrigger>
+                                        <AlertDialogContent>
                                         <AlertDialogHeader>
                                             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                                             <AlertDialogDescription>This will permanently delete the bill {record.billNumber}.</AlertDialogDescription>
@@ -201,8 +217,10 @@ export default function SehatCardPage() {
                                             <AlertDialogCancel>Cancel</AlertDialogCancel>
                                             <AlertDialogAction onClick={() => handleDeleteRecord(record.billNumber)}>Delete</AlertDialogAction>
                                         </AlertDialogFooter>
-                                    </AlertDialogContent>
-                                </AlertDialog>
+                                        </AlertDialogContent>
+                                    </AlertDialog>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
                             </TableCell>
                         </TableRow>
                     ))}
@@ -238,5 +256,3 @@ export default function SehatCardPage() {
     </>
   );
 }
-
-    
