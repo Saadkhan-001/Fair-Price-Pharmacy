@@ -73,20 +73,43 @@ export default function SehatCardPage() {
       const printWindow = window.open('', '', 'height=800,width=800');
       if (printWindow) {
         printWindow.document.write('<html><head><title>Print Bill</title>');
-        // You might need to link stylesheets for proper styling
-        document.querySelectorAll('style, link[rel="stylesheet"]').forEach(style => {
-            printWindow.document.head.appendChild(style.cloneNode(true));
+        
+        // Copy all stylesheets from the main document to the print window
+        Array.from(document.styleSheets).forEach(styleSheet => {
+          if (styleSheet.href) {
+            const link = printWindow.document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = styleSheet.href;
+            printWindow.document.head.appendChild(link);
+          } else if (styleSheet.cssRules) {
+            const style = printWindow.document.createElement('style');
+            style.textContent = Array.from(styleSheet.cssRules).map(rule => rule.cssText).join('');
+            printWindow.document.head.appendChild(style);
+          }
         });
+
         printWindow.document.write('<style>body { -webkit-print-color-adjust: exact; print-color-adjust: exact; margin: 20px; }</style>');
         printWindow.document.write('</head><body>');
         printWindow.document.write(printContent);
         printWindow.document.write('</body></html>');
         printWindow.document.close();
-        printWindow.focus();
-        setTimeout(() => {
+        
+        // Wait for styles to load before printing
+        printWindow.onload = () => {
+            printWindow.focus();
             printWindow.print();
             printWindow.close();
-        }, 250);
+        };
+
+        // Fallback for browsers that might not trigger onload correctly
+        setTimeout(() => {
+            if (!printWindow.closed) {
+                 printWindow.focus();
+                 printWindow.print();
+                 printWindow.close();
+            }
+        }, 500);
+
       }
     } else {
         toast({ variant: 'destructive', title: 'Error', description: 'Could not find bill content to print.' });
