@@ -36,6 +36,7 @@ import {
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { format } from 'date-fns';
 
 const medicineSchema = z.object({
     name: z.string().min(1, 'Medicine name is required'),
@@ -128,7 +129,7 @@ export default function SehatCardPage() {
                 display: none;
             }
             .printable-bill-container {
-                display: block;
+                display: block !important;
                 position: absolute;
                 top: 0;
                 left: 0;
@@ -184,8 +185,8 @@ export default function SehatCardPage() {
                             <TableCell>{record.cnicNumber}</TableCell>
                             <TableCell><Badge variant="secondary">{record.billNumber}</Badge></TableCell>
                             <TableCell>PKR {record.billAmount.toFixed(2)}</TableCell>
-                            <TableCell>{new Date(record.billDate).toLocaleDateString()}</TableCell>
-                            <TableCell className="text-right">
+                            <TableCell>{format(new Date(record.billDate), 'dd/MM/yyyy')}</TableCell>
+                            <TableCell className="text-right space-x-2">
                                 <Button variant="ghost" size="icon" onClick={() => handleView(record.billNumber)}>
                                     <Eye className="h-4 w-4" />
                                 </Button>
