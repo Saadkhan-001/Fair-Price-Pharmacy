@@ -381,5 +381,5 @@ export default function SehatCardPage() {
         </div>
       )}
     </>
-
-    
+  );
+}
