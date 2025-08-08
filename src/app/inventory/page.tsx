@@ -1,20 +1,21 @@
 
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { PlusCircle, Printer, Download, Upload, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { useAppSettings } from '@/context/app-settings-context';
-import { add, differenceInDays, format, parseISO } from 'date-fns';
+import { differenceInDays, format, parseISO } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import * as XLSX from 'xlsx';
 import { PrintLabelsDialog } from '@/components/print-labels-dialog';
 import type { Product } from '@/lib/products';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 type FilterType = 'all' | 'lowStock' | 'shortExpiry';
 
@@ -24,11 +25,19 @@ export default function InventoryPage() {
   const [isPrintDialogOpen, setPrintDialogOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeFilter, setActiveFilter] = useState<FilterType>('all');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedManufacturer, setSelectedManufacturer] = useState<string>('all');
   const { toast } = useToast();
 
   useEffect(() => {
     setClientLoaded(true);
   }, []);
+
+  const { categories, manufacturers } = useMemo(() => {
+    const categories = ['all', ...new Set(settings.inventory.map(p => p.category))];
+    const manufacturers = ['all', ...new Set(settings.inventory.map(p => p.manufacturer))];
+    return { categories, manufacturers };
+  }, [settings.inventory]);
 
   const filteredInventory = useMemo(() => {
     let inventory = settings.inventory;
@@ -43,14 +52,22 @@ export default function InventoryPage() {
       });
     }
 
-    if (!searchTerm) {
-      return inventory;
+    if (selectedCategory !== 'all') {
+        inventory = inventory.filter(product => product.category === selectedCategory);
     }
 
-    return inventory.filter(product =>
-      product.name.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  }, [searchTerm, settings.inventory, activeFilter]);
+    if (selectedManufacturer !== 'all') {
+        inventory = inventory.filter(product => product.manufacturer === selectedManufacturer);
+    }
+
+    if (searchTerm) {
+       inventory = inventory.filter(product =>
+        product.name.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+
+    return inventory;
+  }, [searchTerm, settings.inventory, activeFilter, selectedCategory, selectedManufacturer]);
 
 
   const getStockStatus = (stock: number) => {
@@ -152,13 +169,29 @@ export default function InventoryPage() {
               <CardDescription>
                 Filter and manage your product inventory.
               </CardDescription>
-              <div className="pt-2 flex justify-between items-end gap-4">
-                 <TabsList>
-                    <TabsTrigger value="all">All Products</TabsTrigger>
-                    <TabsTrigger value="lowStock">Low Stock</TabsTrigger>
-                    <TabsTrigger value="shortExpiry">Short Expiry</TabsTrigger>
-                 </TabsList>
-                <div className="relative">
+              <div className="pt-2 flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
+                 <div className="flex flex-col md:flex-row gap-4 w-full md:w-auto">
+                    <TabsList className="w-full md:w-auto">
+                        <TabsTrigger value="all" className="flex-1">All Products</TabsTrigger>
+                        <TabsTrigger value="lowStock" className="flex-1">Low Stock</TabsTrigger>
+                        <TabsTrigger value="shortExpiry" className="flex-1">Short Expiry</TabsTrigger>
+                    </TabsList>
+                    <div className="grid grid-cols-2 gap-4 w-full md:w-auto">
+                       <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                            <SelectTrigger><SelectValue placeholder="Filter by category..." /></SelectTrigger>
+                            <SelectContent>
+                                {categories.map(c => <SelectItem key={c} value={c}>{c === 'all' ? 'All Categories' : c}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                        <Select value={selectedManufacturer} onValueChange={setSelectedManufacturer}>
+                            <SelectTrigger><SelectValue placeholder="Filter by manufacturer..." /></SelectTrigger>
+                            <SelectContent>
+                                {manufacturers.map(m => <SelectItem key={m} value={m}>{m === 'all' ? 'All Manufacturers' : m}</SelectItem>)}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                 </div>
+                <div className="relative w-full md:w-auto">
                   <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
                     placeholder="Search by product name..."
