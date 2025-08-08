@@ -33,25 +33,7 @@ export default function LoadsheetPage() {
 
   const allReportsPrintRef = useRef<HTMLDivElement>(null);
 
-  const handlePrint = (printRef: React.RefObject<HTMLDivElement>) => {
-    const parent = allReportsPrintRef.current;
-    if (parent && printRef.current) {
-        parent.childNodes.forEach(child => {
-            if (child instanceof HTMLElement) {
-                child.classList.add('print-hidden');
-            }
-        });
-        printRef.current.classList.remove('print-hidden');
-        window.print();
-        parent.childNodes.forEach(child => {
-            if (child instanceof HTMLElement) {
-                child.classList.remove('print-hidden');
-            }
-        });
-    }
-  };
-
-   const handlePrintAll = () => {
+  const handlePrintAll = () => {
     window.print();
   };
 
@@ -190,25 +172,13 @@ export default function LoadsheetPage() {
             .no-print {
                 display: none !important;
             }
-            .print-hidden {
-                display: none !important;
-            }
-            .card-header, .card-content {
-                page-break-inside: avoid;
-            }
-            .card-content {
-                padding-top: 0;
-            }
-            .card {
-                border: 1px solid #ddd;
+            .printable-report-card {
+                page-break-before: always;
+                border: none;
                 box-shadow: none;
-                page-break-inside: avoid;
             }
-            tr {
-                page-break-inside: avoid;
-            }
-            .space-y-4 {
-                gap: 1rem;
+            .printable-report-card:first-child {
+                page-break-before: auto;
             }
         }
       `}</style>
@@ -238,7 +208,7 @@ export default function LoadsheetPage() {
       </Card>
       
       <div ref={allReportsPrintRef} className="space-y-4">
-          <Card>
+          <Card className="printable-report-card">
             <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 card-header">
                 <div>
                     <CardTitle>Stock Load Sheet</CardTitle>
@@ -302,7 +272,7 @@ export default function LoadsheetPage() {
             </CardContent>
         </Card>
           
-          <Card>
+          <Card className="printable-report-card">
             <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 card-header">
             <div>
                 <CardTitle>Sales Load Sheet</CardTitle>
@@ -355,7 +325,7 @@ export default function LoadsheetPage() {
             </CardContent>
         </Card>
           
-          <Card>
+          <Card className="printable-report-card">
             <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 card-header">
             <div>
                 <CardTitle>Wholesale Loadsheet</CardTitle>
@@ -416,7 +386,7 @@ export default function LoadsheetPage() {
             </CardContent>
         </Card>
 
-          <Card>
+          <Card className="printable-report-card">
             <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 card-header">
                 <div>
                     <CardTitle>Sehat Card Records</CardTitle>
@@ -481,7 +451,7 @@ export default function LoadsheetPage() {
             </CardContent>
         </Card>
 
-          <Card>
+          <Card className="printable-report-card">
             <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 card-header">
             <div>
                 <CardTitle>Expiry Reports</CardTitle>
