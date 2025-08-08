@@ -37,6 +37,7 @@ export default function InventoryPage() {
 
 
   const getStockStatus = (stock: number) => {
+    if (stock <= 5) return { variant: 'destructive', text: 'Critically Low' };
     if (stock < 10) return { variant: 'destructive', text: 'Low Stock' };
     if (stock < 50) return { variant: 'secondary', text: 'Restock Soon' };
     return { variant: 'default', text: 'In Stock' };
@@ -162,9 +163,22 @@ export default function InventoryPage() {
                 {filteredInventory.map((product) => {
                   const stockStatus = getStockStatus(product.stock);
                   const expiryStatus = getExpiryStatus(product.expiryDate);
-                  const rowClass = stockStatus.variant === 'destructive' || expiryStatus.variant === 'destructive'
-                      ? 'bg-destructive/10 hover:bg-destructive/20'
-                      : '';
+                  
+                  let rowClass = '';
+                  if (product.expiryDate) {
+                    const daysUntilExpiry = differenceInDays(parseISO(product.expiryDate), new Date());
+                    if (daysUntilExpiry <= 30 && daysUntilExpiry >= 0) {
+                      rowClass = 'bg-yellow-100 hover:bg-yellow-200 dark:bg-yellow-900/50 dark:hover:bg-yellow-900/70';
+                    }
+                  }
+                  
+                  if (!rowClass && product.stock <= 5) {
+                      rowClass = 'bg-blue-100 hover:bg-blue-200 dark:bg-blue-900/50 dark:hover:bg-blue-900/70';
+                  }
+
+                  if (!rowClass && (stockStatus.variant === 'destructive' || expiryStatus.variant === 'destructive')) {
+                      rowClass = 'bg-destructive/10 hover:bg-destructive/20';
+                  }
 
                   return (
                     <TableRow key={product.id} className={rowClass}>
@@ -175,7 +189,7 @@ export default function InventoryPage() {
                       <TableCell className="text-right">{product.price.toFixed(2)}</TableCell>
                       <TableCell className="text-center">{product.stock}</TableCell>
                       <TableCell>
-                        <Badge variant={stockStatus.variant}>
+                        <Badge variant={stockStatus.text === 'Critically Low' ? 'destructive' : stockStatus.variant}>
                           {stockStatus.text}
                         </Badge>
                       </TableCell>
