@@ -3,8 +3,10 @@
 
 import type { SehatCardRecord } from '@/context/app-settings-context';
 import { useAppSettings } from '@/context/app-settings-context';
-import { Separator } from './ui/separator';
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
+
+const Barcode = dynamic(() => import('react-barcode'), { ssr: false });
 
 interface SehatCardBillProps {
   record: SehatCardRecord;
@@ -12,7 +14,7 @@ interface SehatCardBillProps {
 
 export function SehatCardBill({ record }: SehatCardBillProps) {
   const { settings } = useAppSettings();
-  const { storeName, address, phone, logoUrl, footerMessage } = settings.sehatCard;
+  const { storeName, address, phone, logoUrl, footerMessage, showBarcode } = settings.sehatCard;
 
   return (
     <div className="bg-white p-6 rounded-lg font-sans text-sm text-black w-full relative">
@@ -78,6 +80,12 @@ export function SehatCardBill({ record }: SehatCardBillProps) {
         </div>
 
         <p className="text-center text-xs my-6">{footerMessage}</p>
+
+        {showBarcode && record.billNumber && (
+          <div className='flex justify-center my-6'>
+              <Barcode value={record.billNumber} height={50} displayValue={false} />
+          </div>
+        )}
 
         <footer className="pt-12 mt-12 text-xs">
             <div className="flex justify-between items-end">
