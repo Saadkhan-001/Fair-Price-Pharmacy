@@ -25,15 +25,7 @@ export default function LoadsheetPage() {
   const { settings, isLoaded } = useAppSettings();
   const { toast } = useToast();
   
-  const [salesDateRange, setSalesDateRange] = useState<{ from: Date | undefined, to: Date | undefined }>({
-    from: startOfMonth(new Date()),
-    to: new Date(),
-  });
-  const [wholesaleDateRange, setWholesaleDateRange] = useState<{ from: Date | undefined, to: Date | undefined }>({
-    from: startOfMonth(new Date()),
-    to: new Date(),
-  });
-  const [sehatCardDateRange, setSehatCardDateRange] = useState<{ from: Date | undefined, to: Date | undefined }>({
+  const [globalDateRange, setGlobalDateRange] = useState<{ from: Date | undefined, to: Date | undefined }>({
     from: startOfMonth(new Date()),
     to: new Date(),
   });
@@ -66,8 +58,8 @@ export default function LoadsheetPage() {
     return sales
       .filter(sale => {
         const saleDate = parseISO(sale.date);
-        const from = salesDateRange.from ? new Date(salesDateRange.from.setHours(0, 0, 0, 0)) : null;
-        const to = salesDateRange.to ? new Date(salesDateRange.to.setHours(23, 59, 59, 999)) : null;
+        const from = globalDateRange.from ? new Date(globalDateRange.from.setHours(0, 0, 0, 0)) : null;
+        const to = globalDateRange.to ? new Date(globalDateRange.to.setHours(23, 59, 59, 999)) : null;
         if (from && saleDate < from) return false;
         if (to && saleDate > to) return false;
         return true;
@@ -80,24 +72,24 @@ export default function LoadsheetPage() {
               remainingStock: product?.stock ?? 0,
           }
       });
-  }, [salesDateRange, settings.inventory]);
+  }, [globalDateRange, settings.inventory]);
 
   const filteredWholesale = useMemo(() => {
      return wholesaleRecords.filter(record => {
         const recordDate = parseISO(record.date);
-        const from = wholesaleDateRange.from ? new Date(wholesaleDateRange.from.setHours(0, 0, 0, 0)) : null;
-        const to = wholesaleDateRange.to ? new Date(wholesaleDateRange.to.setHours(23, 59, 59, 999)) : null;
+        const from = globalDateRange.from ? new Date(globalDateRange.from.setHours(0, 0, 0, 0)) : null;
+        const to = globalDateRange.to ? new Date(globalDateRange.to.setHours(23, 59, 59, 999)) : null;
         if (from && recordDate < from) return false;
         if (to && recordDate > to) return false;
         return true;
       });
-  }, [wholesaleDateRange]);
+  }, [globalDateRange]);
 
   const filteredSehatCardRecords = useMemo(() => {
     return sehatCardRecords.filter(record => {
       const recordDate = parseISO(record.billDate);
-      const from = sehatCardDateRange.from ? new Date(sehatCardDateRange.from.setHours(0, 0, 0, 0)) : null;
-      const to = sehatCardDateRange.to ? new Date(sehatCardDateRange.to.setHours(23, 59, 59, 999)) : null;
+      const from = globalDateRange.from ? new Date(globalDateRange.from.setHours(0, 0, 0, 0)) : null;
+      const to = globalDateRange.to ? new Date(globalDateRange.to.setHours(23, 59, 59, 999)) : null;
       if (from && recordDate < from) return false;
       if (to && recordDate > to) return false;
       
@@ -111,7 +103,7 @@ export default function LoadsheetPage() {
       }
       return true;
     });
-  }, [sehatCardDateRange, sehatCardSearchTerm]);
+  }, [globalDateRange, sehatCardSearchTerm]);
 
   const expiryReportItems = useMemo(() => {
     if (!isLoaded) return [];
@@ -149,6 +141,26 @@ export default function LoadsheetPage() {
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-2">
+      <Card>
+        <CardHeader>
+          <CardTitle>Global Date Filter</CardTitle>
+          <CardDescription>Select a date range to filter all reports on this page at once.</CardDescription>
+        </CardHeader>
+        <CardContent>
+           <Popover>
+              <PopoverTrigger asChild>
+                <Button id="date" variant={"outline"} className={cn("w-full md:w-[300px] justify-start text-left font-normal", !globalDateRange && "text-muted-foreground")}>
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {globalDateRange?.from ? (globalDateRange.to ? (<>{format(globalDateRange.from, "LLL dd, y")} - {format(globalDateRange.to, "LLL dd, y")}</>) : (format(globalDateRange.from, "LLL dd, y"))) : (<span>Pick a date</span>)}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar initialFocus mode="range" defaultMonth={globalDateRange?.from} selected={globalDateRange} onSelect={setGlobalDateRange} numberOfMonths={2} />
+              </PopoverContent>
+            </Popover>
+        </CardContent>
+      </Card>
+
       <Card>
         <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div>
@@ -217,24 +229,13 @@ export default function LoadsheetPage() {
         <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div>
             <CardTitle>Sales Load Sheet</CardTitle>
-            <CardDescription>Review sales data for a specific period.</CardDescription>
+            <CardDescription>Review sales data for the selected period.</CardDescription>
           </div>
           <div className="flex flex-col md:flex-row items-center gap-2 w-full md:w-auto">
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button id="date" variant={"outline"} className={cn("w-full md:w-[300px] justify-start text-left font-normal", !salesDateRange && "text-muted-foreground")}>
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {salesDateRange?.from ? (salesDateRange.to ? (<>{format(salesDateRange.from, "LLL dd, y")} - {format(salesDateRange.to, "LLL dd, y")}</>) : (format(salesDateRange.from, "LLL dd, y"))) : (<span>Pick a date</span>)}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="end">
-                <Calendar initialFocus mode="range" defaultMonth={salesDateRange?.from} selected={salesDateRange} onSelect={setSalesDateRange} numberOfMonths={2} />
-              </PopoverContent>
-            </Popover>
             <Button onClick={() => handlePrint(salesPrintRef)} variant="outline" className="w-full md:w-auto"><Printer className="mr-2 h-4 w-4" /> Print</Button>
             <Button onClick={() => handleExport(
                 filteredSales.map((s, i) => ({'S.no': i + 1, 'Medicine': s.productName, 'Unit Sold': s.unitsSold, 'Total Sale Price': s.totalPrice, 'Remaining Stock': s.remainingStock, 'Date': format(parseISO(s.date), 'yyyy-MM-dd')})),
-                `sales-report-${format(salesDateRange.from || new Date(), 'yyyy-MM-dd')}-to-${format(salesDateRange.to || new Date(), 'yyyy-MM-dd')}`,
+                `sales-report-${format(globalDateRange.from || new Date(), 'yyyy-MM-dd')}-to-${format(globalDateRange.to || new Date(), 'yyyy-MM-dd')}`,
                 'Sales Report'
             )} variant="outline" className="w-full md:w-auto">
               <Download className="mr-2 h-4 w-4" /> Export
@@ -281,21 +282,10 @@ export default function LoadsheetPage() {
         <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div>
             <CardTitle>Wholesale Loadsheet</CardTitle>
-            <CardDescription>Review sales data for wholesale customers.</CardDescription>
+            <CardDescription>Review sales data for wholesale customers for the selected period.</CardDescription>
           </div>
            <div className="flex flex-col md:flex-row items-center gap-2 w-full md:w-auto">
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button id="wholesale-date" variant={"outline"} className={cn("w-full md:w-[300px] justify-start text-left font-normal", !wholesaleDateRange && "text-muted-foreground")}>
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {wholesaleDateRange?.from ? (wholesaleDateRange.to ? (<>{format(wholesaleDateRange.from, "LLL dd, y")} - {format(wholesaleDateRange.to, "LLL dd, y")}</>) : (format(wholesaleDateRange.from, "LLL dd, y"))) : (<span>Pick a date</span>)}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="end">
-                <Calendar initialFocus mode="range" defaultMonth={wholesaleDateRange?.from} selected={wholesaleDateRange} onSelect={setWholesaleDateRange} numberOfMonths={2} />
-              </PopoverContent>
-            </Popover>
-             <Button onClick={() => handlePrint(wholesalePrintRef)} variant="outline" className="w-full md:w-auto"><Printer className="mr-2 h-4 w-4" /> Print</Button>
+            <Button onClick={() => handlePrint(wholesalePrintRef)} variant="outline" className="w-full md:w-auto"><Printer className="mr-2 h-4 w-4" /> Print</Button>
             <Button onClick={() => handleExport(
                 filteredWholesale.map((r, i) => ({'S.NO': i + 1, 'Medicines': r.medicines, 'Units': r.units, 'Paid Amount': r.paidAmount, 'Remaining Amount': r.totalAmount - r.paidAmount, 'Bill #': r.billNumber, 'Received by': r.receivedBy, 'Billed to': r.billedTo, 'Date': r.date})),
                 'wholesale-report', 
@@ -354,24 +344,13 @@ export default function LoadsheetPage() {
         <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div>
                 <CardTitle>Sehat Card Records</CardTitle>
-                <CardDescription>A log of all transactions processed via Sehat Card.</CardDescription>
+                <CardDescription>A log of all transactions processed via Sehat Card for the selected period.</CardDescription>
             </div>
             <div className="flex flex-col md:flex-row items-center gap-2 w-full md:w-auto">
                  <div className="relative w-full md:w-auto">
                     <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input placeholder="Search by name, CNIC, or bill number..." className="pl-8" value={sehatCardSearchTerm} onChange={e => setSehatCardSearchTerm(e.target.value)} />
                 </div>
-                <Popover>
-                    <PopoverTrigger asChild>
-                        <Button id="sehatcard-date" variant={"outline"} className={cn("w-full md:w-[300px] justify-start text-left font-normal", !sehatCardDateRange && "text-muted-foreground")}>
-                        <CalendarIcon className="mr-2 h-4 w-4" />
-                        {sehatCardDateRange?.from ? (sehatCardDateRange.to ? (<>{format(sehatCardDateRange.from, "LLL dd, y")} - {format(sehatCardDateRange.to, "LLL dd, y")}</>) : (format(sehatCardDateRange.from, "LLL dd, y"))) : (<span>Pick a date</span>)}
-                        </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="end">
-                        <Calendar initialFocus mode="range" defaultMonth={sehatCardDateRange?.from} selected={sehatCardDateRange} onSelect={setSehatCardDateRange} numberOfMonths={2} />
-                    </PopoverContent>
-                </Popover>
                 <Button variant="outline" onClick={() => handlePrint(sehatCardPrintRef)}>
                     <Printer className="mr-2 h-4 w-4" /> Print Report
                 </Button>
