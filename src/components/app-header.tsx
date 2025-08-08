@@ -6,6 +6,10 @@ import { Button } from './ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { usePathname } from 'next/navigation';
+import { useAppSettings } from '@/context/app-settings-context';
+import Image from 'next/image';
+import { Pill } from 'lucide-react';
+import Link from 'next/link';
 
 function getPageTitle(path: string): string {
     if (path === '/') return 'Point of Sale';
@@ -16,6 +20,7 @@ function getPageTitle(path: string): string {
 
 export function AppHeader() {
   const { isMobile } = useSidebar();
+  const { settings } = useAppSettings();
   const pathname = usePathname();
   const pageTitle = getPageTitle(pathname);
 
@@ -44,8 +49,15 @@ export function AppHeader() {
                 </Button>
             </SidebarTrigger>
         )}
-        <div className="flex-1">
-            <h1 className="text-2xl font-semibold">{pageTitle}</h1>
+        <div className="flex-1 flex justify-center items-center gap-2">
+            <Link href="/" className="flex items-center gap-2">
+                {settings.general.logoUrl ? (
+                  <Image src={settings.general.logoUrl} alt="Logo" width={24} height={24} className="rounded-sm dark:invert" />
+                ) : (
+                  <Pill />
+                )}
+              </Link>
+            <h1 className="text-2xl font-semibold">{settings.general.storeName}</h1>
         </div>
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -56,7 +68,7 @@ export function AppHeader() {
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" className="bg-background">
               <DropdownMenuLabel>My Account</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem>Settings</DropdownMenuItem>

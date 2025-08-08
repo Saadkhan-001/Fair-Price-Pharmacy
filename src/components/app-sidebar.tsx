@@ -55,21 +55,7 @@ export function AppSidebar() {
   return (
     <>
       <Sidebar collapsible="icon" className="border-r">
-        <SidebarHeader className="h-14 flex items-center justify-between p-2">
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" asChild>
-              <Link href="/">
-                {settings.general.logoUrl ? (
-                  <Image src={settings.general.logoUrl} alt="Logo" width={24} height={24} className="rounded-sm dark:invert" />
-                ) : (
-                  <Pill />
-                )}
-              </Link>
-            </Button>
-            <span className="font-bold text-lg group-data-[collapsible=icon]:hidden">
-              {settings.general.storeName}
-            </span>
-          </div>
+        <SidebarHeader className="h-14 flex items-center justify-end p-2">
           {isMobile && <SidebarTrigger asChild>
             <Button variant="ghost" size="icon">
               <PanelLeft />
