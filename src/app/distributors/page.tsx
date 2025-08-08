@@ -6,19 +6,19 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
-const suppliers = [
+const distributors = [
   { id: 'SUP-001', name: 'PharmaDistribute Inc.', contact: 'Mr. Ahmed', phone: '+92 301 1112222', lastOrder: '2024-05-15', lastOrderAmount: 150000 },
   { id: 'SUP-002', name: 'MedSupply Co.', contact: 'Ms. Fatima', phone: '+92 333 3334444', lastOrder: '2024-05-20', lastOrderAmount: 275000 },
   { id: 'SUP-003', name: 'HealthLogistics', contact: 'Mr. Khan', phone: '+92 321 5556666', lastOrder: '2024-05-18', lastOrderAmount: 89000 },
 ];
 
-export default function SuppliersPage() {
+export default function DistributorsPage() {
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-3xl font-bold tracking-tight">Suppliers</h2>
+        <h2 className="text-3xl font-bold tracking-tight">Distributors</h2>
         <Button>
-          <PlusCircle className="mr-2 h-4 w-4" /> Add Supplier
+          <PlusCircle className="mr-2 h-4 w-4" /> Add Distributor
         </Button>
       </div>
 
@@ -27,7 +27,7 @@ export default function SuppliersPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Supplier ID</TableHead>
+                <TableHead>Distributor ID</TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead>Contact Person</TableHead>
                 <TableHead>Phone</TableHead>
@@ -36,14 +36,14 @@ export default function SuppliersPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {suppliers.map((supplier) => (
-                <TableRow key={supplier.id}>
-                  <TableCell className="font-medium">{supplier.id}</TableCell>
-                  <TableCell>{supplier.name}</TableCell>
-                  <TableCell>{supplier.contact}</TableCell>
-                  <TableCell>{supplier.phone}</TableCell>
-                  <TableCell>{supplier.lastOrder}</TableCell>
-                  <TableCell className="text-right">{supplier.lastOrderAmount.toLocaleString()}</TableCell>
+              {distributors.map((distributor) => (
+                <TableRow key={distributor.id}>
+                  <TableCell className="font-medium">{distributor.id}</TableCell>
+                  <TableCell>{distributor.name}</TableCell>
+                  <TableCell>{distributor.contact}</TableCell>
+                  <TableCell>{distributor.phone}</TableCell>
+                  <TableCell>{distributor.lastOrder}</TableCell>
+                  <TableCell className="text-right">{distributor.lastOrderAmount.toLocaleString()}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
