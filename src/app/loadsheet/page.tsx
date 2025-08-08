@@ -72,6 +72,7 @@ export default function LoadsheetPage() {
     from: startOfMonth(new Date()),
     to: new Date(),
   });
+  const [stockSearchTerm, setStockSearchTerm] = useState('');
 
   const loadsheetItems = useMemo(() => {
     if (!isLoaded) return [];
@@ -107,6 +108,13 @@ export default function LoadsheetPage() {
           }
       });
   }, [dateRange, settings.inventory]);
+
+  const filteredStock = useMemo(() => {
+    if (!stockSearchTerm) {
+      return settings.inventory;
+    }
+    return settings.inventory.filter(p => p.name.toLowerCase().includes(stockSearchTerm.toLowerCase()));
+  }, [settings.inventory, stockSearchTerm]);
   
   const handleExport = useCallback(() => {
     if (loadsheetItems.length === 0) {
@@ -172,6 +180,24 @@ export default function LoadsheetPage() {
       description: 'Wholesale report has been exported.',
     });
   }, [toast]);
+
+  const handleExportStock = useCallback(() => {
+    const stockToExport = stockSearchTerm ? filteredStock : settings.inventory;
+    const worksheet = XLSX.utils.json_to_sheet(stockToExport.map((p, i) => ({
+      'S.No': i + 1,
+      'Medicine': p.name,
+      'Total Stock': p.stock,
+      'Manufacturer': p.manufacturer,
+      'Remaining after Sale': p.stock,
+    })));
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Stock Report');
+    XLSX.writeFile(workbook, 'stock-report.xlsx');
+    toast({
+      title: 'Success',
+      description: 'Stock report has been exported.',
+    });
+  }, [settings.inventory, filteredStock, stockSearchTerm, toast]);
 
   const handleGenerateLoadsheet = async () => {
     setIsGenerating(true);
@@ -309,6 +335,63 @@ export default function LoadsheetPage() {
               )}
             </TableBody>
           </Table>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div>
+                <CardTitle>Stock Load Sheet</CardTitle>
+                <CardDescription>A complete overview of your product inventory.</CardDescription>
+            </div>
+            <div className="flex flex-col md:flex-row items-center gap-2 w-full md:w-auto">
+                <div className="relative w-full md:w-auto">
+                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                        placeholder="Search by product name..."
+                        className="pl-8"
+                        value={stockSearchTerm}
+                        onChange={(e) => setStockSearchTerm(e.target.value)}
+                    />
+                </div>
+                <Button onClick={handleExportStock} variant="outline" className="w-full md:w-auto">
+                    <Download className="mr-2 h-4 w-4" /> Export
+                </Button>
+            </div>
+        </CardHeader>
+        <CardContent>
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>S.No</TableHead>
+                        <TableHead>Medicine</TableHead>
+                        <TableHead>Total Stock</TableHead>
+                        <TableHead>Manufacturer</TableHead>
+                        <TableHead>Remaining after Sale</TableHead>
+                        <TableHead>Manager Signature</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {filteredStock.length > 0 ? (
+                        filteredStock.map((product, index) => (
+                            <TableRow key={product.id}>
+                                <TableCell>{index + 1}</TableCell>
+                                <TableCell className="font-medium">{product.name}</TableCell>
+                                <TableCell>{product.stock}</TableCell>
+                                <TableCell>{product.manufacturer}</TableCell>
+                                <TableCell>{product.stock}</TableCell>
+                                <TableCell></TableCell>
+                            </TableRow>
+                        ))
+                    ) : (
+                        <TableRow>
+                            <TableCell colSpan={6} className="h-24 text-center">
+                                No stock data found.
+                            </TableCell>
+                        </TableRow>
+                    )}
+                </TableBody>
+            </Table>
         </CardContent>
       </Card>
       
