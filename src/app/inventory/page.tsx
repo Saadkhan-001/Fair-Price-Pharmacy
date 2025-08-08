@@ -1,10 +1,10 @@
 
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { PlusCircle, Printer, Download, Upload } from 'lucide-react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { PlusCircle, Printer, Download, Upload, Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { useAppSettings } from '@/context/app-settings-context';
@@ -13,16 +13,28 @@ import { useToast } from '@/hooks/use-toast';
 import * as XLSX from 'xlsx';
 import { PrintLabelsDialog } from '@/components/print-labels-dialog';
 import type { Product } from '@/lib/products';
+import { Input } from '@/components/ui/input';
 
 export default function InventoryPage() {
   const { settings, isLoaded, updateInventory } = useAppSettings();
   const [clientLoaded, setClientLoaded] = useState(false);
   const [isPrintDialogOpen, setPrintDialogOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
   const { toast } = useToast();
 
   useEffect(() => {
     setClientLoaded(true);
   }, []);
+
+  const filteredInventory = useMemo(() => {
+    if (!searchTerm) {
+      return settings.inventory;
+    }
+    return settings.inventory.filter(product =>
+      product.name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [searchTerm, settings.inventory]);
+
 
   const getStockStatus = (stock: number) => {
     if (stock < 10) return { variant: 'destructive', text: 'Low Stock' };
@@ -119,6 +131,18 @@ export default function InventoryPage() {
         <Card>
           <CardHeader>
             <CardTitle>Product Stock Levels</CardTitle>
+            <CardDescription>
+              Search and manage your product inventory.
+            </CardDescription>
+            <div className="relative pt-2">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search by product name..."
+                className="pl-8"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
           </CardHeader>
           <CardContent>
             <Table>
@@ -126,6 +150,7 @@ export default function InventoryPage() {
                 <TableRow>
                   <TableHead>Product</TableHead>
                   <TableHead>Category</TableHead>
+                  <TableHead>Manufacturer</TableHead>
                   <TableHead>Batch #</TableHead>
                   <TableHead className="text-right">Price (PKR)</TableHead>
                   <TableHead className="text-center">Stock</TableHead>
@@ -134,7 +159,7 @@ export default function InventoryPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {settings.inventory.map((product) => {
+                {filteredInventory.map((product) => {
                   const stockStatus = getStockStatus(product.stock);
                   const expiryStatus = getExpiryStatus(product.expiryDate);
                   const rowClass = stockStatus.variant === 'destructive' || expiryStatus.variant === 'destructive'
@@ -145,6 +170,7 @@ export default function InventoryPage() {
                     <TableRow key={product.id} className={rowClass}>
                       <TableCell className="font-medium">{product.name}</TableCell>
                       <TableCell>{product.category}</TableCell>
+                      <TableCell>{product.manufacturer}</TableCell>
                       <TableCell>{product.batchNumber}</TableCell>
                       <TableCell className="text-right">{product.price.toFixed(2)}</TableCell>
                       <TableCell className="text-center">{product.stock}</TableCell>

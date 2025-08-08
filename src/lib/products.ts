@@ -10,6 +10,7 @@ export type Product = {
   stock: number;
   batchNumber: string;
   expiryDate: string; // YYYY-MM-DD
+  manufacturer: string;
 };
 
 // Helper function to get a future date for expiry
@@ -31,6 +32,7 @@ export const products: Product[] = [
     stock: 120,
     batchNumber: 'PNDL-1A',
     expiryDate: getFutureDate(12),
+    manufacturer: 'GSK',
   },
   {
     id: 'prod_002',
@@ -43,6 +45,7 @@ export const products: Product[] = [
     stock: 45, // Low stock example
     batchNumber: 'DISP-2B',
     expiryDate: getFutureDate(8),
+    manufacturer: 'Reckitt Benckiser',
   },
   {
     id: 'prod_003',
@@ -55,6 +58,7 @@ export const products: Product[] = [
     stock: 80,
     batchNumber: 'COFC-3C',
     expiryDate: getFutureDate(0), // Expiring soon example
+    manufacturer: 'Pharmevo',
   },
   {
     id: 'prod_004',
@@ -67,6 +71,7 @@ export const products: Product[] = [
     stock: 150,
     batchNumber: 'ARNC-4D',
     expiryDate: getFutureDate(24),
+    manufacturer: 'Abbott',
   },
   {
     id: 'prod_005',
@@ -79,6 +84,7 @@ export const products: Product[] = [
     stock: 60,
     batchNumber: 'FLGL-5E',
     expiryDate: getFutureDate(18),
+    manufacturer: 'Sanofi',
   },
   {
     id: 'prod_006',
@@ -91,6 +97,7 @@ export const products: Product[] = [
     stock: 75,
     batchNumber: 'SHMP-6F',
     expiryDate: getFutureDate(36),
+    manufacturer: 'Stiefel',
   },
   {
     id: 'prod_007',
@@ -103,6 +110,7 @@ export const products: Product[] = [
     stock: 200,
     batchNumber: 'SANI-7G',
     expiryDate: getFutureDate(24),
+    manufacturer: 'Dettol',
   },
   {
     id: 'prod_008',
@@ -115,6 +123,7 @@ export const products: Product[] = [
     stock: 30,
     batchNumber: 'FAID-8H',
     expiryDate: getFutureDate(60),
+    manufacturer: 'LocalMed',
   },
   {
     id: 'prod_009',
@@ -127,6 +136,7 @@ export const products: Product[] = [
     stock: 180,
     batchNumber: 'VITC-9I',
     expiryDate: getFutureDate(15),
+    manufacturer: 'Sante',
   },
   {
     id: 'prod_010',
@@ -139,6 +149,7 @@ export const products: Product[] = [
     stock: 90,
     batchNumber: 'SUNS-10J',
     expiryDate: getFutureDate(20),
+    manufacturer: 'Rivaj UK',
   },
   {
     id: 'prod_011',
@@ -151,6 +162,7 @@ export const products: Product[] = [
     stock: 300,
     batchNumber: 'BNDA-11K',
     expiryDate: getFutureDate(48),
+    manufacturer: 'Johnson & Johnson',
   },
   {
     id: 'prod_012',
@@ -163,6 +175,7 @@ export const products: Product[] = [
     stock: 25,
     batchNumber: 'GLUC-12L',
     expiryDate: getFutureDate(72),
+    manufacturer: 'Accu-Chek',
   },
   {
     id: 'prod_013',
@@ -175,6 +188,7 @@ export const products: Product[] = [
     stock: 65,
     batchNumber: 'THER-13M',
     expiryDate: getFutureDate(72),
+    manufacturer: 'Omron',
   },
   {
     id: 'prod_014',
@@ -187,6 +201,7 @@ export const products: Product[] = [
     stock: 500,
     batchNumber: 'ORS-14N',
     expiryDate: getFutureDate(10),
+    manufacturer: 'Nestle',
   },
   {
     id: 'prod_015',
@@ -199,5 +214,6 @@ export const products: Product[] = [
     stock: 1000,
     batchNumber: 'MASK-15O',
     expiryDate: getFutureDate(36),
+    manufacturer: '3M',
   },
 ];
