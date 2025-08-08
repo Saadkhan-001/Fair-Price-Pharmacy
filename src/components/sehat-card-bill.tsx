@@ -86,14 +86,6 @@ export function SehatCardBill({ record }: SehatCardBillProps) {
             </div>
         </div>
         
-        <p className="text-center text-xs my-6">{footerMessage}</p>
-
-        {showBarcode && record.billNumber && (
-          <div className='flex justify-center my-6'>
-              <Barcode value={record.billNumber} height={50} displayValue={false} />
-          </div>
-        )}
-
         <footer className="pt-12 mt-12 text-xs">
             <div className="flex justify-between items-end">
                 <div className="text-center w-1/3 pt-4 border-t border-black">
@@ -106,10 +98,20 @@ export function SehatCardBill({ record }: SehatCardBillProps) {
                     <p>Manager Signature</p>
                 </div>
             </div>
-             <p className="text-center text-gray-500 mt-8 text-[10px]">
-                Developed by Saadkhan +923165794442
-            </p>
         </footer>
+
+        <div className="text-center text-xs my-6 space-y-4">
+            <p>{footerMessage}</p>
+            {showBarcode && record.billNumber && (
+            <div className='flex justify-center'>
+                <Barcode value={record.billNumber} height={50} displayValue={false} />
+            </div>
+            )}
+        </div>
+
+        <p className="text-center text-gray-500 mt-8 text-[10px]">
+            Developed by Saadkhan +923165794442
+        </p>
       </div>
     </div>
   );
