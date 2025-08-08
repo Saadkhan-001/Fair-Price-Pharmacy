@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Printer, Search, Eye, Trash2, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -31,9 +31,7 @@ import {
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { format } from 'date-fns';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { MoreHorizontal } from 'lucide-react';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 
 export default function SehatCardPage() {
@@ -58,6 +56,16 @@ export default function SehatCardPage() {
     return records.sort((a,b) => new Date(b.billDate).getTime() - new Date(a.billDate).getTime());
 
   }, [settings.sehatCardRecords, searchTerm]);
+  
+  useEffect(() => {
+    if (recordToPrint) {
+      const timer = setTimeout(() => {
+        window.print();
+        setRecordToPrint(null); // Reset after printing
+      }, 100); // Small delay to ensure render
+      return () => clearTimeout(timer);
+    }
+  }, [recordToPrint]);
 
   const handleDeleteRecord = (billNumber: string) => {
     const newRecords = settings.sehatCardRecords.filter(r => r.billNumber !== billNumber);
@@ -76,10 +84,6 @@ export default function SehatCardPage() {
     const record = findRecordByBillNumber(billNumber);
     if(record) {
         setRecordToPrint(record);
-        setTimeout(() => {
-            window.print();
-            setRecordToPrint(null);
-        }, 100);
     }
   };
   
