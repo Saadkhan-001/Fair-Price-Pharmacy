@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -199,7 +198,7 @@ export default function ReceivingPage() {
             }
         }
     `}</style>
-    <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
+    <div className="flex flex-1 flex-col space-y-4 p-4 md:p-8 pt-6">
       <div className="flex items-center justify-between no-print">
         <h2 className="text-3xl font-bold tracking-tight">Stock Receiving</h2>
         <div className="flex items-center gap-2">
@@ -305,5 +304,3 @@ export default function ReceivingPage() {
     </>
   );
 }
-
-    
