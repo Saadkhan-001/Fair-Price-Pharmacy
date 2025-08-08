@@ -36,7 +36,6 @@ export default function SehatCardPage() {
   const { settings, setSettings } = useAppSettings();
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
-  const [recordToPrint, setRecordToPrint] = useState<SehatCardRecord | null>(null);
   const [recordToView, setRecordToView] = useState<SehatCardRecord | null>(null);
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
 
@@ -54,16 +53,6 @@ export default function SehatCardPage() {
     return records.sort((a,b) => new Date(b.billDate).getTime() - new Date(a.billDate).getTime());
 
   }, [settings.sehatCardRecords, searchTerm]);
-  
-  useEffect(() => {
-    if (recordToPrint) {
-      const timer = setTimeout(() => {
-        window.print();
-        setRecordToPrint(null); // Reset after printing
-      }, 100); // Small delay to ensure render
-      return () => clearTimeout(timer);
-    }
-  }, [recordToPrint]);
 
   const handleDeleteRecord = (billNumber: string) => {
     const newRecords = settings.sehatCardRecords.filter(r => r.billNumber !== billNumber);
@@ -78,10 +67,29 @@ export default function SehatCardPage() {
     return settings.sehatCardRecords.find(r => r.billNumber === billNumber);
   }
 
-  const handlePrint = (billNumber: string) => {
-    const record = findRecordByBillNumber(billNumber);
-    if(record) {
-        setRecordToPrint(record);
+  const handlePrint = () => {
+    const printContent = document.getElementById('bill-to-print-dialog')?.innerHTML;
+    if (printContent) {
+      const printWindow = window.open('', '', 'height=800,width=800');
+      if (printWindow) {
+        printWindow.document.write('<html><head><title>Print Bill</title>');
+        // You might need to link stylesheets for proper styling
+        document.querySelectorAll('style, link[rel="stylesheet"]').forEach(style => {
+            printWindow.document.head.appendChild(style.cloneNode(true));
+        });
+        printWindow.document.write('<style>body { -webkit-print-color-adjust: exact; print-color-adjust: exact; margin: 20px; }</style>');
+        printWindow.document.write('</head><body>');
+        printWindow.document.write(printContent);
+        printWindow.document.write('</body></html>');
+        printWindow.document.close();
+        printWindow.focus();
+        setTimeout(() => {
+            printWindow.print();
+            printWindow.close();
+        }, 250);
+      }
+    } else {
+        toast({ variant: 'destructive', title: 'Error', description: 'Could not find bill content to print.' });
     }
   };
   
@@ -98,27 +106,7 @@ export default function SehatCardPage() {
   
   return (
     <>
-       <style>{`
-        @media print {
-            body > div:not(.printable-bill-container) {
-                display: none;
-            }
-            .printable-bill-container {
-                display: block !important;
-                position: absolute;
-                top: 0;
-                left: 0;
-                width: 100%;
-                height: 100%;
-                padding: 1rem;
-                background-color: white;
-            }
-            .no-print {
-                display: none !important;
-            }
-        }
-      `}</style>
-      <div className="flex-1 space-y-4 p-4 md:p-8 pt-6 no-print">
+      <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
         <div className="flex items-center justify-between">
           <h2 className="text-3xl font-bold tracking-tight">Sehat Card Records</h2>
         </div>
@@ -236,24 +224,17 @@ export default function SehatCardPage() {
             <DialogHeader className="flex-row justify-between items-center">
                 <DialogTitle>Bill Preview</DialogTitle>
                 {recordToView && (
-                    <Button variant="outline" onClick={() => handlePrint(recordToView.billNumber)}>
+                    <Button variant="outline" onClick={handlePrint}>
                         <Printer className="mr-2 h-4 w-4" />
                         Print
                     </Button>
                 )}
             </DialogHeader>
-            <div className="max-h-[70vh] overflow-y-auto p-1">
+            <div id="bill-to-print-dialog" className="max-h-[70vh] overflow-y-auto p-1">
                  {recordToView && <SehatCardBill record={recordToView} />}
             </div>
         </DialogContent>
       </Dialog>
-      
-      {/* Print container */}
-      {recordToPrint && (
-        <div className="printable-bill-container hidden">
-            <SehatCardBill record={recordToPrint} />
-        </div>
-      )}
     </>
   );
 }
