@@ -39,7 +39,6 @@ export function AppSidebar() {
     { href: '/invoices', label: 'Billing', icon: ClipboardList },
     { href: '/returns', label: 'Returns', icon: Undo2 },
     { href: '/loadsheet', label: 'Loadsheet', icon: FileSpreadsheet },
-    { href: '/customers', label: 'Customers', icon: Users },
     { href: '/distributors', label: 'Distributors', icon: Truck },
   ];
 
