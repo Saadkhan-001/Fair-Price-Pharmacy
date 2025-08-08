@@ -215,21 +215,31 @@ export default function SehatCardPage() {
           <form onSubmit={form.handleSubmit(onSubmit)}>
             <Card>
               <CardHeader>
-                <CardTitle>Add New Patient Record</CardTitle>
+                <CardTitle>Add New Patient Sehat Card Record</CardTitle>
                 <CardDescription>
                   Enter the details for a new Sehat Card transaction.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
-                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel>Patient Name</FormLabel><FormControl><Input placeholder="John Doe" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="phoneNumber" render={({ field }) => (<FormItem><FormLabel>Phone Number</FormLabel><FormControl><Input placeholder="03001234567" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="cnicNumber" render={({ field }) => (<FormItem><FormLabel>CNIC Number</FormLabel><FormControl><Input placeholder="17301-xxxxxxx-x" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="block" render={({ field }) => (<FormItem><FormLabel>Block</FormLabel><FormControl><Input placeholder="A" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="sehatCardNumber" render={({ field }) => (<FormItem><FormLabel>Sehat Card #</FormLabel><FormControl><Input placeholder="SC-12345" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="billNumber" render={({ field }) => (<FormItem><FormLabel>Bill Number</FormLabel><FormControl><Input {...field} readOnly /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="billDate" render={({ field }) => (<FormItem><FormLabel>Bill Date</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                 </div>
+                <div className="space-y-4 rounded-lg border p-4">
+                  <h3 className="font-semibold">Patient Information</h3>
+                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel>Patient Name</FormLabel><FormControl><Input placeholder="John Doe" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                      <FormField control={form.control} name="phoneNumber" render={({ field }) => (<FormItem><FormLabel>Phone Number</FormLabel><FormControl><Input placeholder="03001234567" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                      <FormField control={form.control} name="cnicNumber" render={({ field }) => (<FormItem><FormLabel>CNIC Number</FormLabel><FormControl><Input placeholder="17301-xxxxxxx-x" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                      <FormField control={form.control} name="block" render={({ field }) => (<FormItem><FormLabel>Block</FormLabel><FormControl><Input placeholder="A" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                      <FormField control={form.control} name="sehatCardNumber" render={({ field }) => (<FormItem><FormLabel>Sehat Card #</FormLabel><FormControl><Input placeholder="SC-12345" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                   </div>
+                </div>
+
+                <div className="space-y-4 rounded-lg border p-4">
+                  <h3 className="font-semibold">Bill Details</h3>
+                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                     <FormField control={form.control} name="billNumber" render={({ field }) => (<FormItem><FormLabel>Bill Number</FormLabel><FormControl><Input {...field} readOnly /></FormControl><FormMessage /></FormItem>)} />
+                     <FormField control={form.control} name="billDate" render={({ field }) => (<FormItem><FormLabel>Open Date</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                   </div>
+                </div>
+
                  <div className="space-y-4 rounded-lg border p-4">
                     <div className="flex justify-between items-center">
                         <h3 className="font-semibold">Medicines</h3>
@@ -371,5 +381,5 @@ export default function SehatCardPage() {
         </div>
       )}
     </>
-  );
-}
+
+    
