@@ -173,9 +173,6 @@ export default function SehatCardPage() {
                                       <Button variant="ghost" size="icon" onClick={() => handleView(record.billNumber)}>
                                           <Eye className="h-4 w-4" />
                                       </Button>
-                                      <Button variant="ghost" size="icon" onClick={() => handlePrint(record.billNumber)}>
-                                          <Printer className="h-4 w-4" />
-                                      </Button>
                                       <AlertDialog>
                                           <AlertDialogTrigger asChild>
                                               <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
@@ -236,8 +233,14 @@ export default function SehatCardPage() {
       {/* View Dialog */}
       <Dialog open={!!recordToView} onOpenChange={(open) => !open && setRecordToView(null)}>
         <DialogContent className="max-w-3xl">
-            <DialogHeader>
+            <DialogHeader className="flex-row justify-between items-center">
                 <DialogTitle>Bill Preview</DialogTitle>
+                {recordToView && (
+                    <Button variant="outline" onClick={() => handlePrint(recordToView.billNumber)}>
+                        <Printer className="mr-2 h-4 w-4" />
+                        Print
+                    </Button>
+                )}
             </DialogHeader>
             <div className="max-h-[70vh] overflow-y-auto p-1">
                  {recordToView && <SehatCardBill record={recordToView} />}
