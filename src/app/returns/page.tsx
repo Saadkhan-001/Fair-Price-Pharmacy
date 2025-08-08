@@ -110,14 +110,17 @@ export default function ReturnsPage() {
   }
 
   return (
-    <div className="flex-1 space-y-4 p-4 md:p-8 pt-2">
+    <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
+       <div className="flex items-center justify-between">
+        <h2 className="text-3xl font-bold tracking-tight">Process Returns</h2>
+      </div>
       <Card>
         <CardHeader>
           <CardTitle>Find Invoice</CardTitle>
           <CardDescription>Enter the invoice number to find the sale record.</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 max-w-md">
             <Input
               placeholder="e.g., INV-001"
               value={invoiceNumber}

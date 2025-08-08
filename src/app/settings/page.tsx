@@ -316,18 +316,21 @@ export default function SettingsPage() {
     const mockOrderId = `${formValues.orderNumberPrefix || 'FPP'}-${formValues.nextOrderNumber || 'PREVIEW'}`;
 
   return (
-    <div className="flex-1 space-y-4 p-4 md:p-8 pt-2">
+    <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
        <FormProvider {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <Tabs defaultValue="app" className="space-y-4">
             <div className="flex justify-between items-center">
-              <TabsList>
-                <TabsTrigger value="app">App</TabsTrigger>
-                <TabsTrigger value="generalBill">General Bill</TabsTrigger>
-                <TabsTrigger value="sehatCardBill">Sehat Card Bill</TabsTrigger>
-                <TabsTrigger value="wholesaleBill">Wholesale Bill</TabsTrigger>
-              </TabsList>
-              <Button type="submit" disabled={!form.formState.isDirty}>Save Changes</Button>
+              <h2 className="text-3xl font-bold tracking-tight">Settings</h2>
+              <div className="flex items-center gap-2">
+                <TabsList>
+                  <TabsTrigger value="app">App</TabsTrigger>
+                  <TabsTrigger value="generalBill">General Bill</TabsTrigger>
+                  <TabsTrigger value="sehatCardBill">Sehat Card Bill</TabsTrigger>
+                  <TabsTrigger value="wholesaleBill">Wholesale Bill</TabsTrigger>
+                </TabsList>
+                <Button type="submit" disabled={!form.formState.isDirty}>Save Changes</Button>
+              </div>
             </div>
 
             <TabsContent value="app">
@@ -477,8 +480,8 @@ export default function SettingsPage() {
             </TabsContent>
             
             <TabsContent value="generalBill">
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-                <Card className="lg:col-span-4">
+              <div className="grid gap-8 md:grid-cols-7">
+                <Card className="md:col-span-4">
                   <CardHeader>
                       <CardTitle>General Bill Template</CardTitle>
                       <CardDescription>
@@ -487,7 +490,7 @@ export default function SettingsPage() {
                   </CardHeader>
                   <BillSettingsForm templateType="general" />
                 </Card>
-                <Card className="lg:col-span-3">
+                <Card className="md:col-span-3">
                    <CardContent className="p-6 flex flex-col items-center justify-center gap-4">
                     <h3 className="text-lg font-semibold text-center">Bill Preview</h3>
                     <div className="w-full max-w-sm mx-auto bg-card-foreground/5 p-4 rounded-lg">
@@ -507,8 +510,8 @@ export default function SettingsPage() {
             </TabsContent>
 
             <TabsContent value="sehatCardBill">
-               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-                <Card className="lg:col-span-4">
+               <div className="grid gap-8 md:grid-cols-7">
+                <Card className="md:col-span-4">
                   <CardHeader>
                       <CardTitle>Sehat Card Bill Template</CardTitle>
                       <CardDescription>
@@ -517,7 +520,7 @@ export default function SettingsPage() {
                   </CardHeader>
                   <BillSettingsForm templateType="sehatCard" />
                 </Card>
-                <Card className="lg:col-span-3">
+                <Card className="md:col-span-3">
                    <CardContent className="p-6 flex flex-col items-center justify-center gap-4">
                     <h3 className="text-lg font-semibold text-center">Bill Preview</h3>
                     <div className="w-full max-w-sm mx-auto bg-card-foreground/5 p-4 rounded-lg">
@@ -538,8 +541,8 @@ export default function SettingsPage() {
             </TabsContent>
 
             <TabsContent value="wholesaleBill">
-               <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-                <Card className="lg:col-span-4">
+               <div className="grid gap-8 md:grid-cols-7">
+                <Card className="md:col-span-4">
                   <CardHeader>
                       <CardTitle>Wholesale Bill Template</CardTitle>
                       <CardDescription>
@@ -548,7 +551,7 @@ export default function SettingsPage() {
                   </CardHeader>
                   <BillSettingsForm templateType="wholesale" />
                 </Card>
-                <Card className="lg:col-span-3">
+                <Card className="md:col-span-3">
                    <CardContent className="p-6 flex flex-col items-center justify-center gap-4">
                     <h3 className="text-lg font-semibold text-center">Bill Preview</h3>
                     <div className="w-full max-w-sm mx-auto bg-card-foreground/5 p-4 rounded-lg">
