@@ -166,6 +166,7 @@ export default function SehatCardPage() {
                 <TableHeader>
                     <TableRow>
                         <TableHead>Patient Name</TableHead>
+                        <TableHead>Phone Number</TableHead>
                         <TableHead>CNIC</TableHead>
                         <TableHead>Bill #</TableHead>
                         <TableHead>Bill Amount</TableHead>
@@ -177,6 +178,7 @@ export default function SehatCardPage() {
                     {filteredRecords.map(record => (
                         <TableRow key={record.billNumber}>
                             <TableCell className="font-medium">{record.name}</TableCell>
+                            <TableCell>{record.phoneNumber}</TableCell>
                             <TableCell>{record.cnicNumber}</TableCell>
                             <TableCell><Badge variant="secondary">{record.billNumber}</Badge></TableCell>
                             <TableCell>PKR {record.billAmount.toFixed(2)}</TableCell>
