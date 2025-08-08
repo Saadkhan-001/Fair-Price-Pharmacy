@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
-import { Download } from 'lucide-react';
+import { Download, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -11,10 +11,14 @@ import { useAppSettings } from '@/context/app-settings-context';
 import { differenceInDays, format, parseISO } from 'date-fns';
 import * as XLSX from 'xlsx';
 import { useToast } from '@/hooks/use-toast';
+import type { Product } from '@/lib/products';
+import { generateLoadsheet, type GenerateLoadsheetOutput } from '@/ai/flows/generate-loadsheet-flow';
 
 export default function LoadsheetPage() {
   const { settings, isLoaded } = useAppSettings();
   const { toast } = useToast();
+  const [generatedLoadsheet, setGeneratedLoadsheet] = useState<GenerateLoadsheetOutput | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
 
   const loadsheetItems = useMemo(() => {
     if (!isLoaded) return [];
@@ -57,6 +61,44 @@ export default function LoadsheetPage() {
     });
   }, [loadsheetItems, toast]);
 
+  const handleGenerateLoadsheet = async () => {
+    setIsGenerating(true);
+    setGeneratedLoadsheet(null);
+    try {
+      const relevantInventory = settings.inventory.filter((p: Product) => {
+        const isLowStock = p.stock < 10;
+        const daysUntilExpiry = p.expiryDate ? differenceInDays(parseISO(p.expiryDate), new Date()) : Infinity;
+        const isShortExpiry = daysUntilExpiry <= 30;
+        return isLowStock || isShortExpiry;
+      });
+
+      if (relevantInventory.length === 0) {
+        toast({
+          variant: 'default',
+          title: 'No Items to Process',
+          description: 'Your inventory is in good shape! Nothing to generate a loadsheet for.'
+        });
+        setIsGenerating(false);
+        return;
+      }
+      
+      const result = await generateLoadsheet(relevantInventory);
+      setGeneratedLoadsheet(result);
+      toast({
+          title: 'Loadsheet Generated',
+          description: 'AI has analyzed your inventory and created a loadsheet.'
+      });
+    } catch (error) {
+      console.error('Error generating loadsheet:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Generation Failed',
+        description: 'Could not generate the AI loadsheet. Please try again.'
+      });
+    }
+    setIsGenerating(false);
+  }
+
   if (!isLoaded) {
     return (
       <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -68,15 +110,48 @@ export default function LoadsheetPage() {
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-2">
+      {generatedLoadsheet && (
+        <Card className="mb-4 bg-primary/10 border-primary/20">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><Sparkles className="text-primary" /> AI Generated Loadsheet</CardTitle>
+            <CardDescription>{generatedLoadsheet.summary}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid md:grid-cols-2 gap-6">
+              <div>
+                <h3 className="font-semibold mb-2">🔥 Critical Items (Top 3)</h3>
+                <ul className="list-disc list-inside space-y-1 text-sm">
+                  {generatedLoadsheet.criticalItems.map((item, index) => (
+                    <li key={index}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h3 className="font-semibold mb-2">✅ Recommendations</h3>
+                <ul className="list-disc list-inside space-y-1 text-sm">
+                  {generatedLoadsheet.recommendations.map((item, index) => (
+                    <li key={index}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex flex-row items-start md:items-center justify-between gap-4">
             <div>
                 <CardTitle>Daily Loadsheet</CardTitle>
-                <CardDescription>Products requiring attention (low stock or short expiry).</CardDescription>
+                <CardDescription>Products requiring attention (low stock or short expiry). View the raw data below or generate an AI summary.</CardDescription>
             </div>
-          <Button onClick={handleExport} disabled={loadsheetItems.length === 0}>
-            <Download className="mr-2 h-4 w-4" /> Download Loadsheet
-          </Button>
+            <div className="flex flex-col md:flex-row gap-2">
+                 <Button onClick={handleGenerateLoadsheet} disabled={isGenerating}>
+                    <Sparkles className="mr-2 h-4 w-4" /> {isGenerating ? 'Generating...' : 'Generate Loadsheet'}
+                </Button>
+                <Button onClick={handleExport} variant="outline" disabled={loadsheetItems.length === 0}>
+                    <Download className="mr-2 h-4 w-4" /> Download 
+                </Button>
+            </div>
         </CardHeader>
         <CardContent>
           <Table>
