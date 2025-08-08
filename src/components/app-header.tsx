@@ -1,6 +1,7 @@
 
 'use client';
 
+import { useState, useEffect } from 'react';
 import { useSidebar, SidebarTrigger } from '@/components/ui/sidebar';
 import { Button } from './ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
@@ -22,12 +23,16 @@ export function AppHeader() {
   const { isMobile } = useSidebar();
   const { settings } = useAppSettings();
   const pathname = usePathname();
-  const pageTitle = getPageTitle(pathname);
+  const [showMobileTrigger, setShowMobileTrigger] = useState(false);
+
+  useEffect(() => {
+    setShowMobileTrigger(isMobile);
+  }, [isMobile]);
 
   return (
     <header className="sticky top-0 z-10 flex h-auto min-h-14 items-center gap-4 border-b bg-background px-4 py-2 sm:px-6">
         <div className="flex items-center justify-start">
-            {isMobile && (
+            {showMobileTrigger && (
                 <SidebarTrigger asChild>
                     <Button size="icon" variant="outline" className="sm:hidden">
                         <svg
