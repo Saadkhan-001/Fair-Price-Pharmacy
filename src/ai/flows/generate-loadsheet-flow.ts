@@ -42,7 +42,7 @@ const prompt = ai.definePrompt({
 Today's date is ${new Date().toDateString()}.
 
 Here is the list of products requiring attention:
-{{#each input}}
+{{#each this}}
 - {{name}}: Stock: {{stock}}, Expiry: {{#if expiryDate}}{{expiryDate}}{{else}}N/A{{/if}}
 {{/each}}
 
@@ -65,3 +65,5 @@ const generateLoadsheetFlow = ai.defineFlow(
     return output!;
   }
 );
+
+    
