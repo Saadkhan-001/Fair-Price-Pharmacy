@@ -31,14 +31,14 @@ body {
     --chart-4: 0 40% 75%;
     --chart-5: 0 30% 65%;
     --radius: 0.5rem;
-    --sidebar-background: 0 0% 0%;
-    --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 0 0% 100%;
-    --sidebar-primary-foreground: 0 0% 0%;
-    --sidebar-accent: 0 0% 15%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 0 0% 0%;
-    --sidebar-ring: 0 0% 100%;
+    --sidebar-background: 30 40% 15%;
+    --sidebar-foreground: 30 20% 95%;
+    --sidebar-primary: 30 30% 95%;
+    --sidebar-primary-foreground: 30 40% 10%;
+    --sidebar-accent: 30 40% 25%;
+    --sidebar-accent-foreground: 30 20% 95%;
+    --sidebar-border: 30 40% 20%;
+    --sidebar-ring: 30 30% 95%;
   }
   .dark {
     --background: 265 31% 15%;
@@ -65,14 +65,14 @@ body {
     --chart-3: 267 100% 71%;
     --chart-4: 274 40% 75%;
     --chart-5: 265 20% 55%;
-    --sidebar-background: 0 0% 0%;
-    --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 0 0% 100%;
-    --sidebar-primary-foreground: 0 0% 0%;
-    --sidebar-accent: 0 0% 15%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 0 0% 0%;
-    --sidebar-ring: 0 0% 100%;
+    --sidebar-background: 30 40% 10%;
+    --sidebar-foreground: 30 20% 95%;
+    --sidebar-primary: 30 30% 95%;
+    --sidebar-primary-foreground: 30 40% 10%;
+    --sidebar-accent: 30 40% 20%;
+    --sidebar-accent-foreground: 30 20% 95%;
+    --sidebar-border: 30 40% 15%;
+    --sidebar-ring: 30 30% 95%;
   }
 }
 
