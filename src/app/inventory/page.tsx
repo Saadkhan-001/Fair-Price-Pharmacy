@@ -14,12 +14,16 @@ import * as XLSX from 'xlsx';
 import { PrintLabelsDialog } from '@/components/print-labels-dialog';
 import type { Product } from '@/lib/products';
 import { Input } from '@/components/ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+type FilterType = 'all' | 'lowStock' | 'shortExpiry';
 
 export default function InventoryPage() {
   const { settings, isLoaded, updateInventory } = useAppSettings();
   const [clientLoaded, setClientLoaded] = useState(false);
   const [isPrintDialogOpen, setPrintDialogOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [activeFilter, setActiveFilter] = useState<FilterType>('all');
   const { toast } = useToast();
 
   useEffect(() => {
@@ -27,13 +31,26 @@ export default function InventoryPage() {
   }, []);
 
   const filteredInventory = useMemo(() => {
-    if (!searchTerm) {
-      return settings.inventory;
+    let inventory = settings.inventory;
+
+    if (activeFilter === 'lowStock') {
+      inventory = inventory.filter(product => product.stock <= 5);
+    } else if (activeFilter === 'shortExpiry') {
+      inventory = inventory.filter(product => {
+        if (!product.expiryDate) return false;
+        const daysUntilExpiry = differenceInDays(parseISO(product.expiryDate), new Date());
+        return daysUntilExpiry <= 30 && daysUntilExpiry >= 0;
+      });
     }
-    return settings.inventory.filter(product =>
+
+    if (!searchTerm) {
+      return inventory;
+    }
+
+    return inventory.filter(product =>
       product.name.toLowerCase().includes(searchTerm.toLowerCase())
     );
-  }, [searchTerm, settings.inventory]);
+  }, [searchTerm, settings.inventory, activeFilter]);
 
 
   const getStockStatus = (stock: number) => {
@@ -52,15 +69,15 @@ export default function InventoryPage() {
   };
 
   const handleExport = useCallback(() => {
-    const worksheet = XLSX.utils.json_to_sheet(settings.inventory);
+    const worksheet = XLSX.utils.json_to_sheet(filteredInventory);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Inventory');
-    XLSX.writeFile(workbook, 'inventory.xlsx');
+    XLSX.writeFile(workbook, `inventory-${activeFilter}.xlsx`);
      toast({
       title: 'Success',
-      description: 'Inventory data has been exported.',
+      description: 'Filtered inventory data has been exported.',
     });
-  }, [settings.inventory, toast]);
+  }, [filteredInventory, activeFilter, toast]);
 
   const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -128,88 +145,98 @@ export default function InventoryPage() {
             </Button>
           </div>
         </div>
+         <Tabs value={activeFilter} onValueChange={(value) => setActiveFilter(value as FilterType)}>
+          <Card>
+            <CardHeader>
+              <CardTitle>Product Stock Levels</CardTitle>
+              <CardDescription>
+                Filter and manage your product inventory.
+              </CardDescription>
+              <div className="pt-2 flex justify-between items-end gap-4">
+                 <TabsList>
+                    <TabsTrigger value="all">All Products</TabsTrigger>
+                    <TabsTrigger value="lowStock">Low Stock</TabsTrigger>
+                    <TabsTrigger value="shortExpiry">Short Expiry</TabsTrigger>
+                 </TabsList>
+                <div className="relative">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Search by product name..."
+                    className="pl-8"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <TabsContent value={activeFilter}>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Product</TableHead>
+                        <TableHead>Category</TableHead>
+                        <TableHead>Manufacturer</TableHead>
+                        <TableHead>Batch #</TableHead>
+                        <TableHead className="text-right">Price (PKR)</TableHead>
+                        <TableHead className="text-center">Stock</TableHead>
+                        <TableHead>Stock Status</TableHead>
+                        <TableHead>Expiry</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredInventory.map((product) => {
+                        const stockStatus = getStockStatus(product.stock);
+                        const expiryStatus = getExpiryStatus(product.expiryDate);
+                        
+                        let rowClass = '';
+                        if (product.expiryDate) {
+                          const daysUntilExpiry = differenceInDays(parseISO(product.expiryDate), new Date());
+                          if (daysUntilExpiry <= 30 && daysUntilExpiry >= 0) {
+                            rowClass = 'bg-yellow-100 hover:bg-yellow-200 dark:bg-yellow-900/50 dark:hover:bg-yellow-900/70';
+                          }
+                        }
+                        
+                        if (!rowClass && product.stock <= 5) {
+                            rowClass = 'bg-blue-100 hover:bg-blue-200 dark:bg-blue-900/50 dark:hover:bg-blue-900/70';
+                        }
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Product Stock Levels</CardTitle>
-            <CardDescription>
-              Search and manage your product inventory.
-            </CardDescription>
-            <div className="relative pt-2">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search by product name..."
-                className="pl-8"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Product</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Manufacturer</TableHead>
-                  <TableHead>Batch #</TableHead>
-                  <TableHead className="text-right">Price (PKR)</TableHead>
-                  <TableHead className="text-center">Stock</TableHead>
-                  <TableHead>Stock Status</TableHead>
-                  <TableHead>Expiry</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredInventory.map((product) => {
-                  const stockStatus = getStockStatus(product.stock);
-                  const expiryStatus = getExpiryStatus(product.expiryDate);
-                  
-                  let rowClass = '';
-                  if (product.expiryDate) {
-                    const daysUntilExpiry = differenceInDays(parseISO(product.expiryDate), new Date());
-                    if (daysUntilExpiry <= 30 && daysUntilExpiry >= 0) {
-                      rowClass = 'bg-yellow-100 hover:bg-yellow-200 dark:bg-yellow-900/50 dark:hover:bg-yellow-900/70';
-                    }
-                  }
-                  
-                  if (!rowClass && product.stock <= 5) {
-                      rowClass = 'bg-blue-100 hover:bg-blue-200 dark:bg-blue-900/50 dark:hover:bg-blue-900/70';
-                  }
+                        if (!rowClass && (stockStatus.variant === 'destructive' || expiryStatus.variant === 'destructive')) {
+                            rowClass = 'bg-destructive/10 hover:bg-destructive/20';
+                        }
 
-                  if (!rowClass && (stockStatus.variant === 'destructive' || expiryStatus.variant === 'destructive')) {
-                      rowClass = 'bg-destructive/10 hover:bg-destructive/20';
-                  }
-
-                  return (
-                    <TableRow key={product.id} className={rowClass}>
-                      <TableCell className="font-medium">{product.name}</TableCell>
-                      <TableCell>{product.category}</TableCell>
-                      <TableCell>{product.manufacturer}</TableCell>
-                      <TableCell>{product.batchNumber}</TableCell>
-                      <TableCell className="text-right">{product.price.toFixed(2)}</TableCell>
-                      <TableCell className="text-center">{product.stock}</TableCell>
-                      <TableCell>
-                        <Badge variant={stockStatus.text === 'Critically Low' ? 'destructive' : stockStatus.variant}>
-                          {stockStatus.text}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={expiryStatus.variant}>
-                          {expiryStatus.text}
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+                        return (
+                          <TableRow key={product.id} className={rowClass}>
+                            <TableCell className="font-medium">{product.name}</TableCell>
+                            <TableCell>{product.category}</TableCell>
+                            <TableCell>{product.manufacturer}</TableCell>
+                            <TableCell>{product.batchNumber}</TableCell>
+                            <TableCell className="text-right">{product.price.toFixed(2)}</TableCell>
+                            <TableCell className="text-center">{product.stock}</TableCell>
+                            <TableCell>
+                              <Badge variant={stockStatus.text === 'Critically Low' ? 'destructive' : stockStatus.variant}>
+                                {stockStatus.text}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant={expiryStatus.variant}>
+                                {expiryStatus.text}
+                              </Badge>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+              </TabsContent>
+            </CardContent>
+          </Card>
+        </Tabs>
       </div>
       <PrintLabelsDialog 
         isOpen={isPrintDialogOpen}
         onOpenChange={setPrintDialogOpen}
-        products={settings.inventory}
+        products={filteredInventory}
       />
     </>
   );
