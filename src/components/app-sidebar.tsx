@@ -59,15 +59,15 @@ export function AppSidebar() {
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="icon" asChild>
               <Link href="/">
-                {settings.logoUrl ? (
-                  <Image src={settings.logoUrl} alt="Logo" width={24} height={24} className="rounded-sm" />
+                {settings.general.logoUrl ? (
+                  <Image src={settings.general.logoUrl} alt="Logo" width={24} height={24} className="rounded-sm" />
                 ) : (
                   <Pill />
                 )}
               </Link>
             </Button>
             <span className="font-bold text-lg group-data-[collapsible=icon]:hidden">
-              {settings.storeName}
+              {settings.general.storeName}
             </span>
           </div>
           {isMobile && <SidebarTrigger asChild>
