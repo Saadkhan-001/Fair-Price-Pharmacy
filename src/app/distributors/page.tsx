@@ -1,55 +1,272 @@
 
 'use client';
 
-import { PlusCircle } from 'lucide-react';
+import { useState } from 'react';
+import { PlusCircle, Printer, Upload, Edit, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Input } from '@/components/ui/input';
+import { useToast } from '@/hooks/use-toast';
+import { useAppSettings } from '@/context/app-settings-context';
+import type { Product } from '@/lib/products';
+import * as XLSX from 'xlsx';
 
-const distributors = [
-  { id: 'SUP-001', name: 'PharmaDistribute Inc.', contact: 'Mr. Ahmed', phone: '+92 301 1112222', lastOrder: '2024-05-15', lastOrderAmount: 150000 },
-  { id: 'SUP-002', name: 'MedSupply Co.', contact: 'Ms. Fatima', phone: '+92 333 3334444', lastOrder: '2024-05-20', lastOrderAmount: 275000 },
-  { id: 'SUP-003', name: 'HealthLogistics', contact: 'Mr. Khan', phone: '+92 321 5556666', lastOrder: '2024-05-18', lastOrderAmount: 89000 },
+type ReceivedStock = {
+  id: string;
+  medicine: string;
+  quantity: number;
+  price: number;
+};
+
+type DistributionRecord = {
+  id: string;
+  distributor: string;
+  date: string;
+  phone: string;
+  distributedBy: string;
+  items: ReceivedStock[];
+};
+
+const initialRecords: DistributionRecord[] = [
+  {
+    id: 'DIST-001',
+    distributor: 'PharmaDistribute Inc.',
+    date: new Date().toISOString().split('T')[0],
+    phone: '+92 301 1112222',
+    distributedBy: 'Mr. Ahmed',
+    items: [
+      { id: 'item-1', medicine: 'Panadol', quantity: 100, price: 70 },
+      { id: 'item-2', medicine: 'Disprin', quantity: 50, price: 45 },
+    ],
+  },
 ];
 
-export default function DistributorsPage() {
-  return (
-    <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-3xl font-bold tracking-tight">Distributors</h2>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" /> Add Distributor
-        </Button>
-      </div>
+export default function ReceivingPage() {
+  const [records, setRecords] = useState<DistributionRecord[]>(initialRecords);
+  const [editingCell, setEditingCell] = useState<string | null>(null); // format: "recordId-itemId-field"
+  const { toast } = useToast();
+  const { updateInventory, settings } = useAppSettings();
 
-      <Card>
-        <CardContent className="pt-6">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Distributor ID</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>Contact Person</TableHead>
-                <TableHead>Phone</TableHead>
-                <TableHead>Last Order Date</TableHead>
-                <TableHead className="text-right">Last Order Amount (PKR)</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {distributors.map((distributor) => (
-                <TableRow key={distributor.id}>
-                  <TableCell className="font-medium">{distributor.id}</TableCell>
-                  <TableCell>{distributor.name}</TableCell>
-                  <TableCell>{distributor.contact}</TableCell>
-                  <TableCell>{distributor.phone}</TableCell>
-                  <TableCell>{distributor.lastOrder}</TableCell>
-                  <TableCell className="text-right">{distributor.lastOrderAmount.toLocaleString()}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const handleInputChange = (recordId: string, itemId: string, field: 'medicine' | 'quantity', value: string) => {
+    setRecords(prevRecords =>
+      prevRecords.map(record => {
+        if (record.id === recordId) {
+          return {
+            ...record,
+            items: record.items.map(item => {
+              if (item.id === itemId) {
+                return { ...item, [field]: field === 'quantity' ? parseInt(value) || 0 : value };
+              }
+              return item;
+            }),
+          };
+        }
+        return record;
+      })
+    );
+  };
+  
+  const handleAddNewRecord = () => {
+    const newRecordId = `DIST-${String(records.length + 1).padStart(3, '0')}`;
+    const newRecord: DistributionRecord = {
+        id: newRecordId,
+        distributor: 'New Distributor',
+        date: new Date().toISOString().split('T')[0],
+        phone: '',
+        distributedBy: '',
+        items: [{ id: 'item-1', medicine: 'New Medicine', quantity: 0, price: 0 }]
+    };
+    setRecords(prev => [newRecord, ...prev]);
+  };
+
+  const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target?.result as ArrayBuffer);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const sheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[sheetName];
+          const json = XLSX.utils.sheet_to_json<any>(worksheet);
+
+          const newInventory = [...settings.inventory];
+          let updatedCount = 0;
+          
+          json.forEach(row => {
+            const productName = row['Product Name'] || row['name'];
+            const stockToAdd = row['Stock'] || row['stock'] || 0;
+
+            if (productName && stockToAdd > 0) {
+              const productIndex = newInventory.findIndex(p => p.name.toLowerCase() === productName.toLowerCase());
+              if (productIndex !== -1) {
+                newInventory[productIndex].stock += stockToAdd;
+                updatedCount++;
+              }
+            }
+          });
+
+          if (updatedCount > 0) {
+            updateInventory(newInventory);
+            toast({
+              title: 'Import Successful',
+              description: `${updatedCount} products have been updated in the inventory.`,
+            });
+          } else {
+             throw new Error('No matching products found or stock values were invalid.')
+          }
+        } catch (error: any) {
+           toast({
+            variant: 'destructive',
+            title: 'Import Failed',
+            description: error.message || 'Could not import the file. Please check the format.',
+          });
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      event.target.value = ''; // Reset file input
+    }
+  };
+
+
+  return (
+    <>
+    <style>{`
+        @media print {
+            body > div, .no-print {
+                display: none !important;
+            }
+            .printable-area, .printable-area * {
+                display: block !important;
+                visibility: visible !important;
+            }
+            .printable-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+            }
+            .no-print-input {
+                border: none !important;
+                background: transparent !important;
+                box-shadow: none !important;
+                -webkit-appearance: none;
+                -moz-appearance: none;
+                appearance: none;
+                padding: 0 !important;
+                margin: 0 !important;
+                font-size: inherit !important;
+                color: inherit !important;
+                width: 100% !important;
+            }
+        }
+    `}</style>
+    <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
+      <div className="flex items-center justify-between no-print">
+        <h2 className="text-3xl font-bold tracking-tight">Stock Receiving</h2>
+        <div className="flex items-center gap-2">
+            <Button onClick={handleAddNewRecord}>
+                <PlusCircle className="mr-2 h-4 w-4" /> Add New Record
+            </Button>
+            <Button asChild variant="outline">
+              <label htmlFor="import-file">
+                <Upload className="mr-2 h-4 w-4" /> Import Stock
+                <input type="file" id="import-file" className="hidden" accept=".xlsx, .xls" onChange={handleImport} />
+              </label>
+            </Button>
+            <Button variant="outline" onClick={handlePrint}>
+              <Printer className="mr-2 h-4 w-4" /> Print
+            </Button>
+        </div>
+      </div>
+      
+      <div className="printable-area">
+      {records.map(record => {
+        const totalBill = record.items.reduce((acc, item) => acc + item.price * item.quantity, 0);
+        return (
+          <Card key={record.id} className="mb-6 break-inside-avoid">
+            <CardHeader>
+              <CardTitle>Distribution Form</CardTitle>
+              <CardDescription>Loadsheet for stock received from distributors.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+                <Input className="no-print-input" defaultValue={`Distributor: ${record.distributor}`} />
+                <Input className="no-print-input" defaultValue={`Date: ${record.date}`} />
+                <Input className="no-print-input" defaultValue={`Phone: ${record.phone}`} />
+                <Input className="no-print-input" defaultValue={`Distributed By: ${record.distributedBy}`} />
+              </div>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Medicine</TableHead>
+                    <TableHead className="text-center">Quantity</TableHead>
+                    <TableHead className="text-right">Price</TableHead>
+                    <TableHead className="text-right">Subtotal</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {record.items.map((item) => (
+                    <TableRow key={item.id}>
+                      <TableCell 
+                        className="font-medium"
+                        onDoubleClick={() => setEditingCell(`${record.id}-${item.id}-medicine`)}
+                      >
+                        {editingCell === `${record.id}-${item.id}-medicine` ? (
+                          <Input
+                            type="text"
+                            defaultValue={item.medicine}
+                            onBlur={() => setEditingCell(null)}
+                            onChange={e => handleInputChange(record.id, item.id, 'medicine', e.target.value)}
+                            autoFocus
+                            className="h-8"
+                          />
+                        ) : (
+                          item.medicine
+                        )}
+                      </TableCell>
+                      <TableCell 
+                        className="text-center"
+                        onDoubleClick={() => setEditingCell(`${record.id}-${item.id}-quantity`)}
+                      >
+                        {editingCell === `${record.id}-${item.id}-quantity` ? (
+                          <Input
+                            type="number"
+                            defaultValue={item.quantity}
+                            onBlur={() => setEditingCell(null)}
+                            onChange={e => handleInputChange(record.id, item.id, 'quantity', e.target.value)}
+                            autoFocus
+                            className="h-8 w-24 mx-auto"
+                          />
+                        ) : (
+                          item.quantity
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right">PKR {item.price.toFixed(2)}</TableCell>
+                      <TableCell className="text-right">PKR {(item.price * item.quantity).toFixed(2)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+              <div className="flex justify-between items-center mt-6">
+                <div className="text-lg font-bold">Total Bill: PKR {totalBill.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                <div className="w-1/4">
+                  <p className="text-center">____________________</p>
+                  <p className="text-center text-sm font-medium">Manager's Signature</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )
+      })}
+      </div>
     </div>
+    </>
   );
 }
