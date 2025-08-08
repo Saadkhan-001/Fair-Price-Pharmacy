@@ -1,9 +1,11 @@
+
 import type { Metadata } from 'next';
 import './globals.css';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/app-sidebar';
 import { Toaster } from '@/components/ui/toaster';
 import { AppSettingsProvider } from '@/context/app-settings-context';
+import { AppHeader } from '@/components/app-header';
 
 export const metadata: Metadata = {
   title: 'Fair Price Pharmacy',
@@ -31,6 +33,7 @@ export default function RootLayout({
             <div className="flex min-h-screen">
               <AppSidebar />
               <SidebarInset className="flex-1 flex flex-col">
+                <AppHeader />
                 {children}
               </SidebarInset>
             </div>

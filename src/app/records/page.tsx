@@ -54,10 +54,7 @@ export default function RecordsPage() {
   }
 
   return (
-    <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
-      <div className="flex items-center justify-between space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">Records</h1>
-      </div>
+    <div className="flex-1 space-y-4 p-4 md:p-8 pt-2">
       <Tabs defaultValue="summary" className="space-y-4">
         <TabsList className="grid w-full grid-cols-3 md:grid-cols-6 h-auto">
           <TabsTrigger value="summary">Daily Summary</TabsTrigger>
