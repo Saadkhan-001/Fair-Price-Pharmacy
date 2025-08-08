@@ -117,11 +117,11 @@ export default function POSPage() {
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 h-screen">
+    <div className="grid grid-cols-1 lg:grid-cols-3 h-[calc(100vh-3.5rem)]">
       <div className="lg:col-span-2 p-4 flex flex-col bg-transparent">
         <header className="mb-4 bg-transparent flex justify-between items-center">
           <h1 className="text-3xl font-bold tracking-tight">Products</h1>
-          <div className="relative w-full max-w-sm">
+           <div className="relative w-full max-w-sm">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
                 placeholder="Search products..."
@@ -175,7 +175,7 @@ export default function POSPage() {
             )}
           </CardTitle>
         </CardHeader>
-        <CardContent className="flex-1 flex flex-col p-0 overflow-y-auto">
+        <CardContent className="flex-1 flex flex-col p-0 overflow-hidden">
           <ScrollArea className="flex-1 px-6">
             {order.length === 0 ? (
               <div className="h-full flex items-center justify-center">

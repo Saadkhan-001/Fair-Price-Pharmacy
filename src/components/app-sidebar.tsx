@@ -31,7 +31,7 @@ export function AppSidebar() {
 
 
   const menuItems = [
-    { href: '/', label: 'POS', icon: Grid3x3 },
+    { href: '/', label: 'Point of Sale', icon: Grid3x3 },
     { href: '/dashboard', label: 'Dashboard', icon: BarChart3 },
     { href: '/inventory', label: 'Inventory', icon: Boxes },
     { href: '/prescriptions', label: 'Prescriptions', icon: Pill },

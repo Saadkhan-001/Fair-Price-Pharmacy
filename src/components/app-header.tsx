@@ -8,8 +8,8 @@ import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { usePathname } from 'next/navigation';
 
 function getPageTitle(path: string): string {
+    if (path === '/') return 'Point of Sale';
     const name = path.split('/').pop() || 'pos';
-    if (name === 'pos') return 'POS';
     return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
