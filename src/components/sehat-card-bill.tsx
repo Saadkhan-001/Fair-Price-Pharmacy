@@ -35,8 +35,6 @@ export function SehatCardBill({ record }: SehatCardBillProps) {
           <p className="text-xs">{phone}</p>
         </header>
 
-        <Separator className="my-4 bg-black/20" />
-        
         <h2 className="text-center font-bold text-xl mb-4">SEHAT CARD PATIENT BILL</h2>
 
         <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm mb-4">
@@ -46,7 +44,7 @@ export function SehatCardBill({ record }: SehatCardBillProps) {
             <div><span className="font-semibold">Block:</span> {record.block}</div>
             <div><span className="font-semibold">Sehat Card #:</span> {record.sehatCardNumber}</div>
         </div>
-
+        
         <Separator className="my-4 bg-black/20" />
 
         <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm mb-6">
@@ -54,24 +52,28 @@ export function SehatCardBill({ record }: SehatCardBillProps) {
             <div><span className="font-semibold">Bill Date:</span> {new Date(record.billDate).toLocaleDateString()}</div>
         </div>
         
-        <div className="border-y border-black py-2 my-2">
-           <div className="flex justify-between font-bold">
+        <div className="py-2 my-2">
+           <div className="flex justify-between font-bold border-b border-black pb-2 mb-2">
                 <span>Medicine Name</span>
                 <span>Price</span>
            </div>
-            {record.medicines && record.medicines.map((med, index) => (
-                <div key={index} className="flex justify-between">
-                    <span>{med.name}</span>
-                    <span>PKR {med.price.toFixed(2)}</span>
-                </div>
-            ))}
+            {record.medicines && record.medicines.length > 0 ? (
+                record.medicines.map((med, index) => (
+                    <div key={index} className="flex justify-between">
+                        <span>{med.name}</span>
+                        <span>PKR {med.price.toFixed(2)}</span>
+                    </div>
+                ))
+            ) : (
+                <div className="text-center text-muted-foreground">No medicines recorded for this bill.</div>
+            )}
         </div>
+        
+        <Separator className="my-4 bg-black/20" />
 
-        <div className="border-t border-b border-black py-4 my-6">
-            <div className="flex justify-between items-center font-bold text-xl">
-                <span>Total Bill Amount:</span>
-                <span>PKR {record.billAmount.toFixed(2)}</span>
-            </div>
+        <div className="flex justify-between items-center font-bold text-xl my-6">
+            <span>Total Bill Amount:</span>
+            <span>PKR {record.billAmount.toFixed(2)}</span>
         </div>
 
         <p className="text-center text-xs my-6">{footerMessage}</p>
