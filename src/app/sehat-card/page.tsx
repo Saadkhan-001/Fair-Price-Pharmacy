@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useForm, useFieldArray, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -87,6 +87,20 @@ export default function SehatCardPage() {
       sehatCardNumber: '',
     },
   });
+  
+  const cnicValue = form.watch('cnicNumber');
+
+  useEffect(() => {
+      if (cnicValue && cnicValue.length >= 13) {
+          const existingRecord = settings.sehatCardRecords.find(r => r.cnicNumber === cnicValue);
+          if (existingRecord) {
+              form.setValue('name', existingRecord.name);
+              form.setValue('phoneNumber', existingRecord.phoneNumber);
+              form.setValue('block', existingRecord.block);
+              form.setValue('sehatCardNumber', existingRecord.sehatCardNumber);
+          }
+      }
+  }, [cnicValue, settings.sehatCardRecords, form]);
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -124,7 +138,7 @@ export default function SehatCardPage() {
         );
     }
     
-    return recordsArray.sort((a,b) => new Date(b.bills[0].billDate).getTime() - new Date(a.bills[0].billDate).getTime());
+    return recordsArray.sort((a,b) => new Date(b.bills[b.bills.length - 1].billDate).getTime() - new Date(a.bills[a.bills.length - 1].billDate).getTime());
 
   }, [settings.sehatCardRecords, searchTerm]);
 
@@ -215,18 +229,18 @@ export default function SehatCardPage() {
           <form onSubmit={form.handleSubmit(onSubmit)}>
             <Card>
               <CardHeader>
-                <CardTitle>Add New Patient Sehat Card Record</CardTitle>
+                <CardTitle>Create New Sehat Card Bill</CardTitle>
                 <CardDescription>
-                  Enter the details for a new Sehat Card transaction.
+                  Enter patient's CNIC. If they are a returning patient, their details will be filled automatically.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="space-y-4 rounded-lg border p-4">
                   <h3 className="font-semibold">Patient Information</h3>
                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      <FormField control={form.control} name="cnicNumber" render={({ field }) => (<FormItem><FormLabel>CNIC Number</FormLabel><FormControl><Input placeholder="17301-xxxxxxx-x" {...field} /></FormControl><FormMessage /></FormItem>)} />
                       <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel>Patient Name</FormLabel><FormControl><Input placeholder="John Doe" {...field} /></FormControl><FormMessage /></FormItem>)} />
                       <FormField control={form.control} name="phoneNumber" render={({ field }) => (<FormItem><FormLabel>Phone Number</FormLabel><FormControl><Input placeholder="03001234567" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                      <FormField control={form.control} name="cnicNumber" render={({ field }) => (<FormItem><FormLabel>CNIC Number</FormLabel><FormControl><Input placeholder="17301-xxxxxxx-x" {...field} /></FormControl><FormMessage /></FormItem>)} />
                       <FormField control={form.control} name="block" render={({ field }) => (<FormItem><FormLabel>Block</FormLabel><FormControl><Input placeholder="A" {...field} /></FormControl><FormMessage /></FormItem>)} />
                       <FormField control={form.control} name="sehatCardNumber" render={({ field }) => (<FormItem><FormLabel>Sehat Card #</FormLabel><FormControl><Input placeholder="SC-12345" {...field} /></FormControl><FormMessage /></FormItem>)} />
                    </div>
