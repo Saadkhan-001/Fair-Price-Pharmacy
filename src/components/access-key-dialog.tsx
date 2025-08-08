@@ -4,13 +4,13 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+  BlurredDialog,
+  BlurredDialogContent,
+  BlurredDialogDescription,
+  BlurredDialogFooter,
+  BlurredDialogHeader,
+  BlurredDialogTitle,
+} from '@/components/ui/blurred-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
@@ -47,14 +47,14 @@ export function AccessKeyDialog({ isOpen, onOpenChange, onSuccess }: AccessKeyDi
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
-        <DialogHeader>
-          <DialogTitle>Access Required</DialogTitle>
-          <DialogDescription>
+    <BlurredDialog open={isOpen} onOpenChange={handleOpenChange}>
+      <BlurredDialogContent className="sm:max-w-[425px]">
+        <BlurredDialogHeader>
+          <BlurredDialogTitle>Access Required</BlurredDialogTitle>
+          <BlurredDialogDescription>
             You need a manager access key to enter the settings area.
-          </DialogDescription>
-        </DialogHeader>
+          </BlurredDialogDescription>
+        </BlurredDialogHeader>
         <div className="grid gap-4 py-4">
           <div className="grid grid-cols-4 items-center gap-4">
             <Label htmlFor="access-key" className="text-right">
@@ -74,15 +74,15 @@ export function AccessKeyDialog({ isOpen, onOpenChange, onSuccess }: AccessKeyDi
             />
           </div>
         </div>
-        <DialogFooter>
+        <BlurredDialogFooter>
           <Button variant="outline" onClick={() => handleOpenChange(false)}>
             Cancel
           </Button>
           <Button type="submit" onClick={handleVerify}>
             Enter
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </BlurredDialogFooter>
+      </BlurredDialogContent>
+    </BlurredDialog>
   );
 }
