@@ -2,7 +2,7 @@
 'use client';
 
 import { useState } from 'react';
-import { PlusCircle, Printer, Upload, Edit, Save } from 'lucide-react';
+import { PlusCircle, Printer, Upload, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -52,7 +52,7 @@ export default function ReceivingPage() {
     window.print();
   };
 
-  const handleInputChange = (recordId: string, itemId: string, field: 'medicine' | 'quantity', value: string) => {
+  const handleInputChange = (recordId: string, itemId: string, field: 'medicine' | 'quantity' | 'price', value: string) => {
     setRecords(prevRecords =>
       prevRecords.map(record => {
         if (record.id === recordId) {
@@ -60,7 +60,8 @@ export default function ReceivingPage() {
             ...record,
             items: record.items.map(item => {
               if (item.id === itemId) {
-                return { ...item, [field]: field === 'quantity' ? parseInt(value) || 0 : value };
+                const isNumeric = ['quantity', 'price'].includes(field);
+                return { ...item, [field]: isNumeric ? parseFloat(value) || 0 : value };
               }
               return item;
             }),
@@ -79,9 +80,38 @@ export default function ReceivingPage() {
         date: new Date().toISOString().split('T')[0],
         phone: '',
         distributedBy: '',
-        items: [{ id: 'item-1', medicine: 'New Medicine', quantity: 0, price: 0 }]
+        items: [{ id: `item-${Date.now()}`, medicine: 'New Medicine', quantity: 0, price: 0 }]
     };
     setRecords(prev => [newRecord, ...prev]);
+  };
+
+  const handleAddItem = (recordId: string) => {
+    setRecords(prevRecords => 
+        prevRecords.map(record => {
+            if (record.id === recordId) {
+                const newItem: ReceivedStock = {
+                    id: `item-${Date.now()}`,
+                    medicine: 'New Item',
+                    quantity: 1,
+                    price: 0,
+                };
+                return { ...record, items: [...record.items, newItem] };
+            }
+            return record;
+        })
+    );
+  };
+
+  const handleRemoveItem = (recordId: string, itemId: string) => {
+    setRecords(prevRecords => 
+        prevRecords.map(record => {
+            if (record.id === recordId) {
+                const newItems = record.items.filter(item => item.id !== itemId);
+                return { ...record, items: newItems };
+            }
+            return record;
+        })
+    );
   };
 
   const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -139,7 +169,7 @@ export default function ReceivingPage() {
     <>
     <style>{`
         @media print {
-            body > div, .no-print {
+            body > div:not(.printable-area), .no-print {
                 display: none !important;
             }
             .printable-area, .printable-area * {
@@ -152,7 +182,7 @@ export default function ReceivingPage() {
                 top: 0;
                 width: 100%;
             }
-            .no-print-input {
+             .no-print-input, .no-print-input:focus, .no-print-input:hover {
                 border: none !important;
                 background: transparent !important;
                 box-shadow: none !important;
@@ -164,6 +194,8 @@ export default function ReceivingPage() {
                 font-size: inherit !important;
                 color: inherit !important;
                 width: 100% !important;
+                resize: none;
+                outline: none;
             }
         }
     `}</style>
@@ -186,21 +218,21 @@ export default function ReceivingPage() {
         </div>
       </div>
       
-      <div className="printable-area">
+      <div className="printable-area space-y-6">
       {records.map(record => {
         const totalBill = record.items.reduce((acc, item) => acc + item.price * item.quantity, 0);
         return (
-          <Card key={record.id} className="mb-6 break-inside-avoid">
+          <Card key={record.id} className="break-inside-avoid">
             <CardHeader>
               <CardTitle>Distribution Form</CardTitle>
               <CardDescription>Loadsheet for stock received from distributors.</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
-                <Input className="no-print-input" defaultValue={`Distributor: ${record.distributor}`} />
-                <Input className="no-print-input" defaultValue={`Date: ${record.date}`} />
-                <Input className="no-print-input" defaultValue={`Phone: ${record.phone}`} />
-                <Input className="no-print-input" defaultValue={`Distributed By: ${record.distributedBy}`} />
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                <Input className="no-print-input" defaultValue={record.distributor} placeholder="Distributor Name"/>
+                <Input className="no-print-input" defaultValue={record.date} placeholder="Date" type="date"/>
+                <Input className="no-print-input" defaultValue={record.phone} placeholder="Phone Number"/>
+                <Input className="no-print-input" defaultValue={record.distributedBy} placeholder="Distributed By"/>
               </div>
               <Table>
                 <TableHeader>
@@ -209,51 +241,54 @@ export default function ReceivingPage() {
                     <TableHead className="text-center">Quantity</TableHead>
                     <TableHead className="text-right">Price</TableHead>
                     <TableHead className="text-right">Subtotal</TableHead>
+                    <TableHead className="w-[50px] no-print"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {record.items.map((item) => (
                     <TableRow key={item.id}>
-                      <TableCell 
-                        className="font-medium"
-                        onDoubleClick={() => setEditingCell(`${record.id}-${item.id}-medicine`)}
-                      >
-                        {editingCell === `${record.id}-${item.id}-medicine` ? (
+                      <TableCell className="font-medium p-1">
                           <Input
                             type="text"
                             defaultValue={item.medicine}
-                            onBlur={() => setEditingCell(null)}
                             onChange={e => handleInputChange(record.id, item.id, 'medicine', e.target.value)}
-                            autoFocus
-                            className="h-8"
+                            className="h-8 no-print-input"
+                            placeholder="Medicine Name"
                           />
-                        ) : (
-                          item.medicine
-                        )}
                       </TableCell>
-                      <TableCell 
-                        className="text-center"
-                        onDoubleClick={() => setEditingCell(`${record.id}-${item.id}-quantity`)}
-                      >
-                        {editingCell === `${record.id}-${item.id}-quantity` ? (
+                      <TableCell className="text-center p-1">
                           <Input
                             type="number"
                             defaultValue={item.quantity}
-                            onBlur={() => setEditingCell(null)}
                             onChange={e => handleInputChange(record.id, item.id, 'quantity', e.target.value)}
-                            autoFocus
-                            className="h-8 w-24 mx-auto"
+                            className="h-8 w-24 mx-auto no-print-input"
                           />
-                        ) : (
-                          item.quantity
-                        )}
                       </TableCell>
-                      <TableCell className="text-right">PKR {item.price.toFixed(2)}</TableCell>
+                      <TableCell className="text-right p-1">
+                        <Input
+                            type="number"
+                            defaultValue={item.price}
+                            onChange={e => handleInputChange(record.id, item.id, 'price', e.target.value)}
+                            className="h-8 w-24 ml-auto text-right no-print-input"
+                            prefix="PKR "
+                          />
+                      </TableCell>
                       <TableCell className="text-right">PKR {(item.price * item.quantity).toFixed(2)}</TableCell>
+                      <TableCell className="no-print p-1">
+                        <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(record.id, item.id)}>
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
+              <div className="flex justify-end mt-4 no-print">
+                 <Button variant="outline" size="sm" onClick={() => handleAddItem(record.id)}>
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    Add Item
+                </Button>
+              </div>
               <div className="flex justify-between items-center mt-6">
                 <div className="text-lg font-bold">Total Bill: PKR {totalBill.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
                 <div className="w-1/4">
@@ -270,3 +305,5 @@ export default function ReceivingPage() {
     </>
   );
 }
+
+    
