@@ -45,7 +45,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   const [finalSehatCardInfo, setFinalSehatCardInfo] = useState<SehatCardPatientInfo | undefined>();
   const [receivedBy, setReceivedBy] = useState('');
   const [billTo, setBillTo] = useState('');
-  const { settings, setSettings, updateInventory } = useAppSettings();
+  const { settings, setSettings, updateInventory, addSaleRecord } = useAppSettings();
   
   const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const isWholesale = billTemplate === 'wholesale';
@@ -90,18 +90,28 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
 
   const handlePayment = () => {
     setPaymentStatus('processing');
-    // Decrement stock
-    const newInventory = settings.inventory.map(p => {
-        const orderItem = order.find(item => item.id === p.id);
-        if (orderItem) {
-            return { ...p, stock: p.stock - orderItem.quantity };
+    const newOrderId = `${settings.orderNumberPrefix || 'FPP'}-${settings.nextOrderNumber}`;
+    setOrderId(newOrderId);
+    
+    // Decrement stock and record sales
+    const newInventory = [...settings.inventory];
+    order.forEach(orderItem => {
+        const productIndex = newInventory.findIndex(p => p.id === orderItem.id);
+        if (productIndex !== -1) {
+            newInventory[productIndex].stock -= orderItem.quantity;
         }
-        return p;
+
+        addSaleRecord({
+            orderId: newOrderId,
+            productId: orderItem.id,
+            productName: orderItem.name,
+            unitsSold: orderItem.quantity,
+            totalPrice: orderItem.price * orderItem.quantity,
+            date: new Date().toISOString().split('T')[0],
+        });
     });
     updateInventory(newInventory);
 
-    const newOrderId = `${settings.orderNumberPrefix || 'FPP'}-${settings.nextOrderNumber}`;
-    setOrderId(newOrderId);
 
     const newSettings: any = { nextOrderNumber: settings.nextOrderNumber + 1 };
     

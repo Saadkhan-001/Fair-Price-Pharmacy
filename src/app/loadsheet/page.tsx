@@ -15,9 +15,6 @@ import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
-import { sales } from '@/lib/sales';
-import { wholesaleRecords } from '@/lib/wholesale';
-import { sehatCardRecords } from '@/lib/sehat-card-records';
 
 export default function LoadsheetPage() {
   const { settings, isLoaded } = useAppSettings();
@@ -37,17 +34,14 @@ export default function LoadsheetPage() {
     window.print();
   };
 
+  const handlePrint = () => {
+    window.print();
+  };
+
 
   // Memoized Data
-  const filteredStock = useMemo(() => {
-    if (!stockSearchTerm) {
-      return settings.inventory;
-    }
-    return settings.inventory.filter(p => p.name.toLowerCase().includes(stockSearchTerm.toLowerCase()));
-  }, [settings.inventory, stockSearchTerm]);
-
   const filteredSales = useMemo(() => {
-    return sales
+    return (settings.sales || [])
       .filter(sale => {
         const saleDate = parseISO(sale.date);
         const from = globalDateRange.from ? new Date(globalDateRange.from.setHours(0, 0, 0, 0)) : null;
@@ -64,10 +58,30 @@ export default function LoadsheetPage() {
               remainingStock: product?.stock ?? 0,
           }
       });
-  }, [globalDateRange, settings.inventory]);
+  }, [globalDateRange, settings.inventory, settings.sales]);
+
+  const salesByProduct = useMemo(() => {
+    const salesMap = new Map<string, number>();
+    filteredSales.forEach(sale => {
+      salesMap.set(sale.productId, (salesMap.get(sale.productId) || 0) + sale.unitsSold);
+    });
+    return salesMap;
+  }, [filteredSales]);
+
+  const filteredStock = useMemo(() => {
+    let inventory = settings.inventory.map(p => ({
+        ...p,
+        unitsSold: salesByProduct.get(p.id) || 0,
+    }));
+
+    if (!stockSearchTerm) {
+      return inventory;
+    }
+    return inventory.filter(p => p.name.toLowerCase().includes(stockSearchTerm.toLowerCase()));
+  }, [settings.inventory, stockSearchTerm, salesByProduct]);
 
   const filteredWholesale = useMemo(() => {
-     return wholesaleRecords.filter(record => {
+     return (settings.wholesaleRecords || []).filter(record => {
         const recordDate = parseISO(record.date);
         const from = globalDateRange.from ? new Date(globalDateRange.from.setHours(0, 0, 0, 0)) : null;
         const to = globalDateRange.to ? new Date(globalDateRange.to.setHours(23, 59, 59, 999)) : null;
@@ -75,10 +89,10 @@ export default function LoadsheetPage() {
         if (to && recordDate > to) return false;
         return true;
       });
-  }, [globalDateRange]);
+  }, [globalDateRange, settings.wholesaleRecords]);
 
   const filteredSehatCardRecords = useMemo(() => {
-    return sehatCardRecords.filter(record => {
+    return (settings.sehatCardRecords || []).filter(record => {
       const recordDate = parseISO(record.billDate);
       const from = globalDateRange.from ? new Date(globalDateRange.from.setHours(0, 0, 0, 0)) : null;
       const to = globalDateRange.to ? new Date(globalDateRange.to.setHours(23, 59, 59, 999)) : null;
@@ -95,7 +109,7 @@ export default function LoadsheetPage() {
       }
       return true;
     });
-  }, [globalDateRange, sehatCardSearchTerm]);
+  }, [globalDateRange, sehatCardSearchTerm, settings.sehatCardRecords]);
 
   const expiryReportItems = useMemo(() => {
     if (!isLoaded) return [];
@@ -125,7 +139,7 @@ export default function LoadsheetPage() {
   const handleExportAll = useCallback(() => {
     const workbook = XLSX.utils.book_new();
 
-    const stockData = filteredStock.map((p, i) => ({'S.No': i + 1, 'Medicine': p.name, 'Total Stock': p.stock, 'Manufacturer': p.manufacturer, 'Remaining after Sale': p.stock}));
+    const stockData = filteredStock.map((p, i) => ({'S.No': i + 1, 'Medicine': p.name, 'Sold': p.unitsSold, 'Manufacturer': p.manufacturer, 'Remaining': p.stock}));
     const salesData = filteredSales.map((s, i) => ({'S.no': i + 1, 'Medicine': s.productName, 'Unit Sold': s.unitsSold, 'Total Sale Price': s.totalPrice, 'Remaining Stock': s.remainingStock, 'Date': format(parseISO(s.date), 'yyyy-MM-dd')}));
     const wholesaleData = filteredWholesale.map((r, i) => ({'S.NO': i + 1, 'Medicines': r.medicines, 'Units': r.units, 'Paid Amount': r.paidAmount, 'Remaining Amount': r.totalAmount - r.paidAmount, 'Bill #': r.billNumber, 'Received by': r.receivedBy, 'Billed to': r.billedTo, 'Date': r.date}));
     const sehatCardData = filteredSehatCardRecords.map((r, i) => ({ 'S.No': i + 1, 'Name': r.name, 'Phone Number': r.phoneNumber, 'CNIC Number': r.cnicNumber, 'Block': r.block, 'Sehat Card #': r.sehatCardNumber, 'Bill #': r.billNumber, 'Bill Amount': r.billAmount, 'Bill Date': r.billDate}));
@@ -161,21 +175,20 @@ export default function LoadsheetPage() {
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-2">
       <style>{`
         @media print {
-            body > div[data-sidebar-wrapper] > div[data-sidebar],
-            body > div[data-sidebar-wrapper] > main > header {
-                display: none;
-            }
-            body > div[data-sidebar-wrapper] > main {
-                padding: 0;
-                margin: 0 !important;
-            }
+            body > div[data-sidebar-wrapper],
+            body > div[data-sidebar-wrapper] > main > header,
             .no-print {
                 display: none !important;
             }
+            body > div[data-sidebar-wrapper] > main,
             .printable-report-card {
-                page-break-before: always;
+                padding: 0;
+                margin: 0 !important;
                 border: none;
                 box-shadow: none;
+            }
+             .printable-report-card {
+                page-break-before: always;
             }
             .printable-report-card:first-child {
                 page-break-before: auto;
@@ -224,11 +237,11 @@ export default function LoadsheetPage() {
                             onChange={(e) => setStockSearchTerm(e.target.value)}
                         />
                     </div>
-                    <Button onClick={() => window.print()} variant="outline" className="w-full md:w-auto">
+                    <Button onClick={handlePrint} variant="outline" className="w-full md:w-auto">
                         <Printer className="mr-2 h-4 w-4" /> Print
                     </Button>
                     <Button onClick={() => handleExport(
-                        filteredStock.map((p, i) => ({'S.No': i + 1, 'Medicine': p.name, 'Total Stock': p.stock, 'Manufacturer': p.manufacturer, 'Remaining after Sale': p.stock})), 
+                        filteredStock.map((p, i) => ({'S.No': i + 1, 'Medicine': p.name, 'Sold': p.unitsSold, 'Manufacturer': p.manufacturer, 'Remaining': p.stock})), 
                         'stock-report', 
                         'Stock Report'
                     )} variant="outline" className="w-full md:w-auto">
@@ -242,9 +255,9 @@ export default function LoadsheetPage() {
                         <TableRow>
                             <TableHead>S.No</TableHead>
                             <TableHead>Medicine</TableHead>
-                            <TableHead>Total Stock</TableHead>
+                            <TableHead>Sold</TableHead>
                             <TableHead>Manufacturer</TableHead>
-                            <TableHead>Remaining after Sale</TableHead>
+                            <TableHead>Remaining</TableHead>
                             <TableHead>Manager Signature</TableHead>
                         </TableRow>
                     </TableHeader>
@@ -254,7 +267,7 @@ export default function LoadsheetPage() {
                                 <TableRow key={product.id}>
                                     <TableCell>{index + 1}</TableCell>
                                     <TableCell className="font-medium">{product.name}</TableCell>
-                                    <TableCell>{product.stock}</TableCell>
+                                    <TableCell>{product.unitsSold}</TableCell>
                                     <TableCell>{product.manufacturer}</TableCell>
                                     <TableCell>{product.stock}</TableCell>
                                     <TableCell></TableCell>
@@ -279,7 +292,7 @@ export default function LoadsheetPage() {
                 <CardDescription>Review sales data for the selected period.</CardDescription>
             </div>
             <div className="flex flex-col md:flex-row items-center gap-2 w-full md:w-auto no-print">
-                <Button onClick={() => window.print()} variant="outline" className="w-full md:w-auto"><Printer className="mr-2 h-4 w-4" /> Print</Button>
+                <Button onClick={handlePrint} variant="outline" className="w-full md:w-auto"><Printer className="mr-2 h-4 w-4" /> Print</Button>
                 <Button onClick={() => handleExport(
                     filteredSales.map((s, i) => ({'S.no': i + 1, 'Medicine': s.productName, 'Unit Sold': s.unitsSold, 'Total Sale Price': s.totalPrice, 'Remaining Stock': s.remainingStock, 'Date': format(parseISO(s.date), 'yyyy-MM-dd')})),
                     `sales-report-${format(globalDateRange.from || new Date(), 'yyyy-MM-dd')}-to-${format(globalDateRange.to || new Date(), 'yyyy-MM-dd')}`,
@@ -332,7 +345,7 @@ export default function LoadsheetPage() {
                 <CardDescription>Review sales data for wholesale customers for the selected period.</CardDescription>
             </div>
             <div className="flex flex-col md:flex-row items-center gap-2 w-full md:w-auto no-print">
-                <Button onClick={() => window.print()} variant="outline" className="w-full md:w-auto"><Printer className="mr-2 h-4 w-4" /> Print</Button>
+                <Button onClick={handlePrint} variant="outline" className="w-full md:w-auto"><Printer className="mr-2 h-4 w-4" /> Print</Button>
                 <Button onClick={() => handleExport(
                     filteredWholesale.map((r, i) => ({'S.NO': i + 1, 'Medicines': r.medicines, 'Units': r.units, 'Paid Amount': r.paidAmount, 'Remaining Amount': r.totalAmount - r.paidAmount, 'Bill #': r.billNumber, 'Received by': r.receivedBy, 'Billed to': r.billedTo, 'Date': r.date})),
                     'wholesale-report', 
@@ -397,7 +410,7 @@ export default function LoadsheetPage() {
                         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input placeholder="Search by name, CNIC, or bill number..." className="pl-8" value={sehatCardSearchTerm} onChange={e => setSehatCardSearchTerm(e.target.value)} />
                     </div>
-                    <Button variant="outline" onClick={() => window.print()}>
+                    <Button variant="outline" onClick={handlePrint}>
                         <Printer className="mr-2 h-4 w-4" /> Print Report
                     </Button>
                     <Button variant="outline" onClick={() => handleExport(
@@ -460,7 +473,7 @@ export default function LoadsheetPage() {
                 </CardDescription>
             </div>
             <div className="flex items-center gap-2 no-print">
-                <Button onClick={() => window.print()} variant="outline"><Printer className="mr-2 h-4 w-4" /> Print Report</Button>
+                <Button onClick={handlePrint} variant="outline"><Printer className="mr-2 h-4 w-4" /> Print Report</Button>
                 <Button onClick={() => handleExport(
                     expiryReportItems.map((item, index) => ({'S.NO': index + 1, 'Product': item.name, 'Stock': item.stock, 'Expiry Date': format(parseISO(item.expiryDate!), 'yyyy-MM-dd'), 'Days Left': differenceInDays(parseISO(item.expiryDate!), new Date())})),
                     'expiry-report',

@@ -25,6 +25,38 @@ export interface BillSettings {
   returnPolicyDays?: number;
 }
 
+export type SalesRecord = {
+    id: string;
+    orderId: string;
+    productId: string;
+    productName: string;
+    unitsSold: number;
+    totalPrice: number;
+    date: string; // YYYY-MM-DD
+};
+
+export type SehatCardRecord = {
+    name: string;
+    phoneNumber: string;
+    cnicNumber: string;
+    block: string;
+    sehatCardNumber: string;
+    billNumber: string;
+    billAmount: number;
+    billDate: string;
+};
+
+export type WholesaleRecord = {
+    medicines: string;
+    units: number;
+    totalAmount: number;
+    paidAmount: number;
+    billNumber: string;
+    receivedBy: string;
+    billedTo: string;
+    date: string; // YYYY-MM-DD
+};
+
 export interface AppSettings {
   general: BillSettings;
   sehatCard: BillSettings;
@@ -37,6 +69,9 @@ export interface AppSettings {
   nextVisitId: number;
   visitIdPrefix: string;
   inventory: Product[];
+  sales: SalesRecord[];
+  sehatCardRecords: SehatCardRecord[];
+  wholesaleRecords: WholesaleRecord[];
 }
 
 const defaultSettings: AppSettings = {
@@ -83,14 +118,40 @@ Contact us for any discrepancies within 24 hours.`,
   nextVisitId: 1,
   visitIdPrefix: 'V',
   inventory: initialProducts,
+  sales: [],
+  sehatCardRecords: [
+    {
+        name: 'Ahmad Wali',
+        phoneNumber: '0300-1112233',
+        cnicNumber: '17301-1234567-1',
+        block: 'A',
+        sehatCardNumber: 'SC-1001',
+        billNumber: 'FPP-101',
+        billAmount: 4500.00,
+        billDate: '2024-05-28',
+    },
+  ],
+  wholesaleRecords: [
+    {
+        medicines: "Panadol, Disprin",
+        units: 200,
+        totalAmount: 15000,
+        paidAmount: 10000,
+        billNumber: "W-001",
+        receivedBy: "Ali Raza",
+        billedTo: "Al-Shifa Medical",
+        date: new Date(new Date().setDate(new Date().getDate() - 2)).toISOString().split('T')[0],
+    },
+  ]
 };
 
 
 interface AppSettingsContextType {
     settings: AppSettings;
-    setSettings: (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard' | 'wholesale'>>) => void;
+    setSettings: (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard' | 'wholesale' | 'inventory' | 'sales'>>) => void;
     updateTemplateSettings: (template: 'general' | 'sehatCard' | 'wholesale', newTemplateSettings: Partial<BillSettings>) => void;
     updateInventory: (updatedProducts: Product[]) => void;
+    addSaleRecord: (sale: Omit<SalesRecord, 'id'>) => void;
     isLoaded: boolean;
     loadAllSettings: (newSettings: AppSettings) => void;
 }
@@ -106,13 +167,16 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
       const storedSettings = localStorage.getItem('appSettings');
       if (storedSettings) {
         const parsedSettings: AppSettings = JSON.parse(storedSettings);
-        const mergedSettings = {
+        const mergedSettings: AppSettings = {
           ...defaultSettings,
           ...parsedSettings,
           general: { ...defaultSettings.general, ...parsedSettings.general },
           sehatCard: { ...defaultSettings.sehatCard, ...parsedSettings.sehatCard },
           wholesale: { ...defaultSettings.wholesale, ...parsedSettings.wholesale },
           inventory: parsedSettings.inventory || defaultSettings.inventory,
+          sales: parsedSettings.sales || defaultSettings.sales,
+          sehatCardRecords: parsedSettings.sehatCardRecords || defaultSettings.sehatCardRecords,
+          wholesaleRecords: parsedSettings.wholesaleRecords || defaultSettings.wholesaleRecords,
         };
         setSettingsState(mergedSettings);
       } else {
@@ -142,11 +206,14 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
         sehatCard: { ...defaultSettings.sehatCard, ...newSettings.sehatCard },
         wholesale: { ...defaultSettings.wholesale, ...newSettings.wholesale },
         inventory: newSettings.inventory || defaultSettings.inventory,
+        sales: newSettings.sales || defaultSettings.sales,
+        sehatCardRecords: newSettings.sehatCardRecords || defaultSettings.sehatCardRecords,
+        wholesaleRecords: newSettings.wholesaleRecords || defaultSettings.wholesaleRecords,
       };
     persistSettings(mergedSettings);
   }
 
-  const setSettings = (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard' | 'wholesale'>>) => {
+  const setSettings = (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard' | 'wholesale' | 'inventory' | 'sales'>>) => {
     setSettingsState(prevSettings => {
         const updatedSettings = { ...prevSettings, ...newSettings };
         persistSettings(updatedSettings);
@@ -175,12 +242,28 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
       return updatedSettings;
     });
   };
+  
+  const addSaleRecord = (sale: Omit<SalesRecord, 'id'>) => {
+    setSettingsState(prevSettings => {
+      const newSaleRecord: SalesRecord = {
+        ...sale,
+        id: `sale_${Date.now()}_${Math.random()}`
+      };
+      const updatedSettings = {
+        ...prevSettings,
+        sales: [...prevSettings.sales, newSaleRecord]
+      };
+      persistSettings(updatedSettings);
+      return updatedSettings;
+    });
+  };
 
   const value = { 
     settings,
     setSettings,
     updateTemplateSettings,
     updateInventory,
+    addSaleRecord,
     isLoaded,
     loadAllSettings
   };
