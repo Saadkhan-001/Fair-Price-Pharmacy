@@ -5,7 +5,7 @@ import { useState, useMemo } from 'react';
 import { useForm, useFieldArray, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { PlusCircle, Printer, Search, Trash2 } from 'lucide-react';
+import { PlusCircle, Printer, Search, Trash2, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -33,6 +33,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
@@ -71,6 +72,7 @@ export default function SehatCardPage() {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [recordToPrint, setRecordToPrint] = useState<SehatCardRecord | null>(null);
+  const [recordToView, setRecordToView] = useState<SehatCardRecord | null>(null);
 
   const form = useForm<z.infer<typeof sehatCardSchema>>({
     resolver: zodResolver(sehatCardSchema),
@@ -159,9 +161,13 @@ export default function SehatCardPage() {
       description: `Sehat Card record ${billNumber} has been successfully deleted.`,
     });
   }
+  
+  const findRecordByBillNumber = (billNumber: string) => {
+    return settings.sehatCardRecords.find(r => r.billNumber === billNumber);
+  }
 
   const handlePrint = (billNumber: string) => {
-    const record = settings.sehatCardRecords.find(r => r.billNumber === billNumber);
+    const record = findRecordByBillNumber(billNumber);
     if(record) {
         setRecordToPrint(record);
         setTimeout(() => {
@@ -170,6 +176,13 @@ export default function SehatCardPage() {
         }, 100);
     }
   };
+  
+  const handleView = (billNumber: string) => {
+    const record = findRecordByBillNumber(billNumber);
+    if(record) {
+        setRecordToView(record);
+    }
+  }
   
   return (
     <>
@@ -304,8 +317,11 @@ export default function SehatCardPage() {
                                             <TableCell><Badge variant="secondary">{bill.billNumber}</Badge></TableCell>
                                             <TableCell>PKR {bill.billAmount.toFixed(2)}</TableCell>
                                             <TableCell>{new Date(bill.billDate).toLocaleDateString()}</TableCell>
-                                            <TableCell className="text-right">
-                                                 <Button variant="outline" size="sm" onClick={() => handlePrint(bill.billNumber)} className="mr-2">
+                                            <TableCell className="text-right space-x-2">
+                                                 <Button variant="ghost" size="sm" onClick={() => handleView(bill.billNumber)}>
+                                                    <Eye className="mr-2 h-4 w-4" /> View
+                                                 </Button>
+                                                 <Button variant="outline" size="sm" onClick={() => handlePrint(bill.billNumber)}>
                                                     <Printer className="mr-2 h-4 w-4" /> Print
                                                  </Button>
                                                  <AlertDialog>
@@ -335,6 +351,20 @@ export default function SehatCardPage() {
           </CardContent>
         </Card>
       </div>
+      
+      {/* View Dialog */}
+      <Dialog open={!!recordToView} onOpenChange={(open) => !open && setRecordToView(null)}>
+        <DialogContent className="max-w-3xl">
+            <DialogHeader>
+                <DialogTitle>Bill Preview</DialogTitle>
+            </DialogHeader>
+            <div className="max-h-[70vh] overflow-y-auto p-1">
+                 {recordToView && <SehatCardBill record={recordToView} />}
+            </div>
+        </DialogContent>
+      </Dialog>
+      
+      {/* Print container */}
       {recordToPrint && (
         <div className="printable-bill-container hidden">
             <SehatCardBill record={recordToPrint} />
