@@ -15,7 +15,7 @@ export function SehatCardBill({ record }: SehatCardBillProps) {
   const { storeName, address, phone, logoUrl, footerMessage } = settings.sehatCard;
 
   return (
-    <div className="bg-white p-6 rounded-lg font-sans text-sm text-black w-full relative min-h-screen">
+    <div className="bg-white p-6 rounded-lg font-sans text-sm text-black w-full relative">
       {/* Watermark */}
       {logoUrl && (
         <div className="absolute inset-0 flex items-center justify-center opacity-10 pointer-events-none z-0">
@@ -35,59 +35,60 @@ export function SehatCardBill({ record }: SehatCardBillProps) {
           <p className="text-xs">{phone}</p>
         </header>
 
-        <h2 className="text-center font-bold text-xl mb-4">SEHAT CARD PATIENT BILL</h2>
-
-        <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm mb-4">
-            <div><span className="font-semibold">Patient Name:</span> {record.name}</div>
-            <div><span className="font-semibold">Phone Number:</span> {record.phoneNumber}</div>
-            <div><span className="font-semibold">CNIC Number:</span> {record.cnicNumber}</div>
-            <div><span className="font-semibold">Block:</span> {record.block}</div>
-            <div><span className="font-semibold">Sehat Card #:</span> {record.sehatCardNumber}</div>
-        </div>
+        <h2 className="text-center font-bold text-xl mb-4 underline">SEHAT CARD PATIENT BILL</h2>
         
-        <Separator className="my-4 bg-black/20" />
+        <div className="py-2 my-2 border-y border-black/20">
+            <h3 className="font-bold text-base mb-2">Patient Information</h3>
+            <div className="grid grid-cols-2 gap-x-8 gap-y-1 text-sm">
+                <div><span className="font-semibold">Patient Name:</span> {record.name}</div>
+                <div><span className="font-semibold">Phone Number:</span> {record.phoneNumber}</div>
+                <div><span className="font-semibold">CNIC Number:</span> {record.cnicNumber}</div>
+                <div><span className="font-semibold">Block:</span> {record.block}</div>
+                <div className="col-span-2"><span className="font-semibold">Sehat Card #:</span> {record.sehatCardNumber}</div>
+            </div>
+        </div>
 
-        <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm mb-6">
+        <div className="grid grid-cols-2 gap-x-8 gap-y-1 text-sm mb-4">
             <div><span className="font-semibold">Bill Number:</span> {record.billNumber}</div>
             <div><span className="font-semibold">Bill Date:</span> {new Date(record.billDate).toLocaleDateString()}</div>
         </div>
         
-        <div className="py-2 my-2">
-           <div className="flex justify-between font-bold border-b border-black pb-2 mb-2">
+        <div className="py-2 my-2 border-y border-black/20">
+           <div className="flex justify-between font-bold pb-2 mb-2">
                 <span>Medicine Name</span>
                 <span>Price</span>
            </div>
             {record.medicines && record.medicines.length > 0 ? (
                 record.medicines.map((med, index) => (
-                    <div key={index} className="flex justify-between">
+                    <div key={index} className="flex justify-between py-1">
                         <span>{med.name}</span>
                         <span>PKR {med.price.toFixed(2)}</span>
                     </div>
                 ))
             ) : (
-                <div className="text-center text-muted-foreground">No medicines recorded for this bill.</div>
+                <div className="text-center text-muted-foreground py-4">No medicines recorded for this bill.</div>
             )}
         </div>
         
-        <Separator className="my-4 bg-black/20" />
-
-        <div className="flex justify-between items-center font-bold text-xl my-6">
-            <span>Total Bill Amount:</span>
-            <span>PKR {record.billAmount.toFixed(2)}</span>
+        <div className="flex justify-end items-center font-bold text-xl my-4">
+            <div className="grid grid-cols-2 gap-x-4 w-1/2">
+              <span>Total Bill Amount:</span>
+              <span className="text-right">PKR {record.billAmount.toFixed(2)}</span>
+            </div>
         </div>
 
         <p className="text-center text-xs my-6">{footerMessage}</p>
 
-        <footer className="absolute bottom-12 left-6 right-6 text-xs">
+        <footer className="pt-12 mt-12 text-xs">
             <div className="flex justify-between items-end">
-                <div className="text-center w-1/3">
-                    <p className="border-t border-black pt-1">Patient Signature</p>
+                <div className="text-center w-1/3 pt-4 border-t border-black">
+                    <p>Patient Signature</p>
                 </div>
-                 <div className="text-center w-1/3">
-                    <p className="border-t border-black pt-1">Cashier Signature</p>
+                 <div className="text-center w-1/3 pt-4 border-t border-black">
+                    <p>Cashier Signature</p>
                 </div>
-                <div className="text-center w-1/3">
-                    <p className="border-t border-black pt-1">Manager Signature</p>
+                <div className="text-center w-1/3 pt-4 border-t border-black">
+                    <p>Manager Signature</p>
                 </div>
             </div>
              <p className="text-center text-gray-500 mt-8 text-[10px]">
