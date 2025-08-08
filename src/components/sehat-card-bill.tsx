@@ -1,0 +1,85 @@
+
+'use client';
+
+import type { SehatCardRecord } from '@/context/app-settings-context';
+import { useAppSettings } from '@/context/app-settings-context';
+import { Separator } from './ui/separator';
+import Image from 'next/image';
+
+interface SehatCardBillProps {
+  record: SehatCardRecord;
+}
+
+export function SehatCardBill({ record }: SehatCardBillProps) {
+  const { settings } = useAppSettings();
+  const { storeName, address, phone, logoUrl, footerMessage } = settings.sehatCard;
+
+  return (
+    <div className="bg-white p-6 rounded-lg font-sans text-sm text-black w-full relative min-h-screen">
+      {/* Watermark */}
+      {logoUrl && (
+        <div className="absolute inset-0 flex items-center justify-center opacity-10 pointer-events-none z-0">
+          <Image src={logoUrl} alt="Watermark" width={400} height={400} className="object-contain" />
+        </div>
+      )}
+
+      <div className="relative z-10">
+        <header className="text-center mb-6">
+          {logoUrl && (
+            <div className="flex justify-center mb-2">
+              <Image src={logoUrl} alt={`${storeName} Logo`} width={100} height={100} className="object-contain" />
+            </div>
+          )}
+          <h1 className="font-bold text-2xl uppercase">{storeName}</h1>
+          <p className="text-xs">{address}</p>
+          <p className="text-xs">{phone}</p>
+        </header>
+
+        <Separator className="my-4 bg-black/20" />
+        
+        <h2 className="text-center font-bold text-xl mb-4">SEHAT CARD PATIENT BILL</h2>
+
+        <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm mb-4">
+            <div><span className="font-semibold">Patient Name:</span> {record.name}</div>
+            <div><span className="font-semibold">Phone Number:</span> {record.phoneNumber}</div>
+            <div><span className="font-semibold">CNIC Number:</span> {record.cnicNumber}</div>
+            <div><span className="font-semibold">Block:</span> {record.block}</div>
+            <div><span className="font-semibold">Sehat Card #:</span> {record.sehatCardNumber}</div>
+        </div>
+
+        <Separator className="my-4 bg-black/20" />
+
+        <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-sm mb-6">
+            <div><span className="font-semibold">Bill Number:</span> {record.billNumber}</div>
+            <div><span className="font-semibold">Bill Date:</span> {new Date(record.billDate).toLocaleDateString()}</div>
+        </div>
+
+        <div className="border-t border-b border-black py-4 my-6">
+            <div className="flex justify-between items-center font-bold text-xl">
+                <span>Total Bill Amount:</span>
+                <span>PKR {record.billAmount.toFixed(2)}</span>
+            </div>
+        </div>
+
+        <p className="text-center text-xs my-6">{footerMessage}</p>
+
+        <footer className="absolute bottom-12 left-6 right-6 text-xs">
+            <div className="flex justify-between items-end">
+                <div className="text-center w-1/3">
+                    <p className="border-t border-black pt-1">Patient Signature</p>
+                </div>
+                 <div className="text-center w-1/3">
+                    <p className="border-t border-black pt-1">Cashier Signature</p>
+                </div>
+                <div className="text-center w-1/3">
+                    <p className="border-t border-black pt-1">Manager Signature</p>
+                </div>
+            </div>
+             <p className="text-center text-gray-500 mt-8 text-[10px]">
+                Developed by Saadkhan +923165794442
+            </p>
+        </footer>
+      </div>
+    </div>
+  );
+}
