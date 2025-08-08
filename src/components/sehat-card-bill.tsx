@@ -53,6 +53,19 @@ export function SehatCardBill({ record }: SehatCardBillProps) {
             <div><span className="font-semibold">Bill Number:</span> {record.billNumber}</div>
             <div><span className="font-semibold">Bill Date:</span> {new Date(record.billDate).toLocaleDateString()}</div>
         </div>
+        
+        <div className="border-y border-black py-2 my-2">
+           <div className="flex justify-between font-bold">
+                <span>Medicine Name</span>
+                <span>Price</span>
+           </div>
+            {record.medicines.map((med, index) => (
+                <div key={index} className="flex justify-between">
+                    <span>{med.name}</span>
+                    <span>PKR {med.price.toFixed(2)}</span>
+                </div>
+            ))}
+        </div>
 
         <div className="border-t border-b border-black py-4 my-6">
             <div className="flex justify-between items-center font-bold text-xl">

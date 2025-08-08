@@ -1,11 +1,11 @@
 
 'use client';
 
-import { useState, useRef, useMemo } from 'react';
-import { useForm, FormProvider } from 'react-hook-form';
+import { useState, useMemo } from 'react';
+import { useForm, useFieldArray, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { PlusCircle, Printer, Search, Trash2, ChevronDown } from 'lucide-react';
+import { PlusCircle, Printer, Search, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -20,7 +20,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
 import { useAppSettings } from '@/context/app-settings-context';
-import type { SehatCardRecord } from '@/context/app-settings-context';
+import type { SehatCardRecord, MedicineItem } from '@/context/app-settings-context';
 import { SehatCardBill } from '@/components/sehat-card-bill';
 import {
   AlertDialog,
@@ -36,6 +36,10 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
+const medicineSchema = z.object({
+    name: z.string().min(1, 'Medicine name is required'),
+    price: z.coerce.number().min(0, 'Price must be a positive number'),
+});
 
 const sehatCardSchema = z.object({
   name: z.string().min(3, 'Name is required'),
@@ -44,18 +48,20 @@ const sehatCardSchema = z.object({
   block: z.string().min(1, 'Block is required'),
   sehatCardNumber: z.string().min(5, 'Sehat Card number is required'),
   billNumber: z.string().min(1, 'Bill number is required'),
-  billAmount: z.coerce.number().min(1, 'Bill amount must be greater than 0'),
   billDate: z.string().refine((val) => !isNaN(Date.parse(val)), {
     message: "A valid bill date is required",
   }),
+  medicines: z.array(medicineSchema).min(1, 'At least one medicine is required'),
 });
 
+
 interface GroupedRecord {
-  patientInfo: Omit<SehatCardRecord, 'billNumber' | 'billAmount' | 'billDate'>;
+  patientInfo: Omit<SehatCardRecord, 'billNumber' | 'billAmount' | 'billDate' | 'medicines'>;
   bills: {
     billNumber: string;
     billAmount: number;
     billDate: string;
+    medicines: MedicineItem[];
   }[];
   totalBilled: number;
 }
@@ -71,12 +77,26 @@ export default function SehatCardPage() {
     defaultValues: {
       billDate: new Date().toISOString().split('T')[0],
       billNumber: `${settings.orderNumberPrefix}-${settings.nextOrderNumber}`,
+      medicines: [{ name: '', price: 0 }],
+      name: '',
+      phoneNumber: '',
+      cnicNumber: '',
+      block: '',
+      sehatCardNumber: '',
     },
   });
+
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "medicines"
+  });
+
+  const watchMedicines = form.watch('medicines');
+  const totalBillAmount = watchMedicines.reduce((sum, med) => sum + (med.price || 0), 0);
   
   const groupedAndFilteredRecords = useMemo(() => {
     const grouped = settings.sehatCardRecords.reduce((acc, record) => {
-      const { billNumber, billAmount, billDate, ...patientInfo } = record;
+      const { billNumber, billAmount, billDate, medicines, ...patientInfo } = record;
       
       if (!acc[patientInfo.cnicNumber]) {
         acc[patientInfo.cnicNumber] = {
@@ -86,7 +106,7 @@ export default function SehatCardPage() {
         };
       }
       
-      acc[patientInfo.cnicNumber].bills.push({ billNumber, billAmount, billDate });
+      acc[patientInfo.cnicNumber].bills.push({ billNumber, billAmount, billDate, medicines });
       acc[patientInfo.cnicNumber].totalBilled += billAmount;
       
       return acc;
@@ -107,7 +127,10 @@ export default function SehatCardPage() {
   }, [settings.sehatCardRecords, searchTerm]);
 
   const onSubmit = (values: z.infer<typeof sehatCardSchema>) => {
-    const newRecords = [...settings.sehatCardRecords, values];
+    const billAmount = values.medicines.reduce((sum, med) => sum + med.price, 0);
+    const newRecord: SehatCardRecord = { ...values, billAmount };
+
+    const newRecords = [...settings.sehatCardRecords, newRecord];
     setSettings({ 
       sehatCardRecords: newRecords,
       nextOrderNumber: settings.nextOrderNumber + 1
@@ -119,12 +142,12 @@ export default function SehatCardPage() {
     form.reset({
       billDate: new Date().toISOString().split('T')[0],
       billNumber: `${settings.orderNumberPrefix}-${settings.nextOrderNumber + 1}`,
+      medicines: [{ name: '', price: 0 }],
       name: '',
       phoneNumber: '',
       cnicNumber: '',
       block: '',
       sehatCardNumber: '',
-      billAmount: 0,
     });
   };
 
@@ -184,63 +207,48 @@ export default function SehatCardPage() {
                   Enter the details for a new Sehat Card transaction.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                 <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                        <FormItem><FormLabel>Patient Name</FormLabel><FormControl><Input placeholder="John Doe" {...field} /></FormControl><FormMessage /></FormItem>
-                    )}
-                 />
-                 <FormField
-                    control={form.control}
-                    name="phoneNumber"
-                    render={({ field }) => (
-                        <FormItem><FormLabel>Phone Number</FormLabel><FormControl><Input placeholder="03001234567" {...field} /></FormControl><FormMessage /></FormItem>
-                    )}
-                 />
-                 <FormField
-                    control={form.control}
-                    name="cnicNumber"
-                    render={({ field }) => (
-                        <FormItem><FormLabel>CNIC Number</FormLabel><FormControl><Input placeholder="17301-xxxxxxx-x" {...field} /></FormControl><FormMessage /></FormItem>
-                    )}
-                 />
-                 <FormField
-                    control={form.control}
-                    name="block"
-                    render={({ field }) => (
-                        <FormItem><FormLabel>Block</FormLabel><FormControl><Input placeholder="A" {...field} /></FormControl><FormMessage /></FormItem>
-                    )}
-                 />
-                 <FormField
-                    control={form.control}
-                    name="sehatCardNumber"
-                    render={({ field }) => (
-                        <FormItem><FormLabel>Sehat Card #</FormLabel><FormControl><Input placeholder="SC-12345" {...field} /></FormControl><FormMessage /></FormItem>
-                    )}
-                 />
-                  <FormField
-                    control={form.control}
-                    name="billNumber"
-                    render={({ field }) => (
-                        <FormItem><FormLabel>Bill Number</FormLabel><FormControl><Input {...field} readOnly /></FormControl><FormMessage /></FormItem>
-                    )}
-                 />
-                 <FormField
-                    control={form.control}
-                    name="billAmount"
-                    render={({ field }) => (
-                        <FormItem><FormLabel>Bill Amount (PKR)</FormLabel><FormControl><Input type="number" placeholder="5000" {...field} /></FormControl><FormMessage /></FormItem>
-                    )}
-                 />
-                  <FormField
-                    control={form.control}
-                    name="billDate"
-                    render={({ field }) => (
-                        <FormItem><FormLabel>Bill Date</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>
-                    )}
-                 />
+              <CardContent className="space-y-6">
+                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel>Patient Name</FormLabel><FormControl><Input placeholder="John Doe" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="phoneNumber" render={({ field }) => (<FormItem><FormLabel>Phone Number</FormLabel><FormControl><Input placeholder="03001234567" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="cnicNumber" render={({ field }) => (<FormItem><FormLabel>CNIC Number</FormLabel><FormControl><Input placeholder="17301-xxxxxxx-x" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="block" render={({ field }) => (<FormItem><FormLabel>Block</FormLabel><FormControl><Input placeholder="A" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="sehatCardNumber" render={({ field }) => (<FormItem><FormLabel>Sehat Card #</FormLabel><FormControl><Input placeholder="SC-12345" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="billNumber" render={({ field }) => (<FormItem><FormLabel>Bill Number</FormLabel><FormControl><Input {...field} readOnly /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={form.control} name="billDate" render={({ field }) => (<FormItem><FormLabel>Bill Date</FormLabel><FormControl><Input type="date" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                 </div>
+                 <div className="space-y-4 rounded-lg border p-4">
+                    <div className="flex justify-between items-center">
+                        <h3 className="font-semibold">Medicines</h3>
+                        <Button type="button" size="sm" variant="outline" onClick={() => append({ name: '', price: 0 })}>
+                            <PlusCircle className="mr-2 h-4 w-4"/> Add Medicine
+                        </Button>
+                    </div>
+                    {fields.map((field, index) => (
+                        <div key={field.id} className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+                            <FormField
+                                control={form.control}
+                                name={`medicines.${index}.name`}
+                                render={({ field }) => (
+                                    <FormItem className="md:col-span-2"><FormLabel className="sr-only">Medicine</FormLabel><FormControl><Input {...field} placeholder="Medicine Name" /></FormControl><FormMessage/></FormItem>
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name={`medicines.${index}.price`}
+                                render={({ field }) => (
+                                    <FormItem><FormLabel className="sr-only">Price</FormLabel><FormControl>
+                                       <div className="flex items-center gap-2">
+                                         <Input {...field} type="number" placeholder="Price"/>
+                                         <Button type="button" variant="ghost" size="icon" onClick={() => remove(index)}><Trash2 className="h-4 w-4 text-destructive"/></Button>
+                                       </div>
+                                    </FormControl><FormMessage/></FormItem>
+                                )}
+                            />
+                        </div>
+                    ))}
+                    <div className="text-right font-bold text-lg">Total: PKR {totalBillAmount.toFixed(2)}</div>
+                 </div>
               </CardContent>
               <CardFooter>
                 <Button type="submit">

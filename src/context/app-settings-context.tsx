@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
@@ -35,6 +34,11 @@ export type SalesRecord = {
     date: string; // YYYY-MM-DD
 };
 
+export type MedicineItem = {
+    name: string;
+    price: number;
+};
+
 export type SehatCardRecord = {
     name: string;
     phoneNumber: string;
@@ -44,6 +48,7 @@ export type SehatCardRecord = {
     billNumber: string;
     billAmount: number;
     billDate: string;
+    medicines: MedicineItem[];
 };
 
 export type WholesaleRecord = {
@@ -129,6 +134,7 @@ Contact us for any discrepancies within 24 hours.`,
         billNumber: 'FPP-101',
         billAmount: 4500.00,
         billDate: '2024-05-28',
+        medicines: [{ name: 'Panadol 500mg', price: 2500 }, { name: 'Cofcol Syrup', price: 2000 }]
     },
   ],
   wholesaleRecords: [
@@ -148,7 +154,7 @@ Contact us for any discrepancies within 24 hours.`,
 
 interface AppSettingsContextType {
     settings: AppSettings;
-    setSettings: (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard' | 'wholesale' | 'inventory' | 'sales'>>) => void;
+    setSettings: (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard' | 'wholesale' | 'inventory' | 'sales' | 'sehatCardRecords'>>) => void;
     updateTemplateSettings: (template: 'general' | 'sehatCard' | 'wholesale', newTemplateSettings: Partial<BillSettings>) => void;
     updateInventory: (updatedProducts: Product[]) => void;
     addSaleRecord: (sale: Omit<SalesRecord, 'id'>) => void;
@@ -213,7 +219,7 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
     persistSettings(mergedSettings);
   }
 
-  const setSettings = (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard' | 'wholesale' | 'inventory' | 'sales'>>) => {
+  const setSettings = (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard' | 'wholesale' | 'inventory' | 'sales' | 'sehatCardRecords'>>) => {
     setSettingsState(prevSettings => {
         const updatedSettings = { ...prevSettings, ...newSettings };
         persistSettings(updatedSettings);
