@@ -74,98 +74,20 @@ export default function SehatCardPage() {
   const [recordToPrint, setRecordToPrint] = useState<SehatCardRecord | null>(null);
   const [recordToView, setRecordToView] = useState<SehatCardRecord | null>(null);
 
-  const form = useForm<z.infer<typeof sehatCardSchema>>({
-    resolver: zodResolver(sehatCardSchema),
-    defaultValues: {
-      billDate: new Date().toISOString().split('T')[0],
-      billNumber: `${settings.orderNumberPrefix}-${settings.nextOrderNumber}`,
-      medicines: [{ name: '', price: 0 }],
-      name: '',
-      phoneNumber: '',
-      cnicNumber: '',
-      block: '',
-      sehatCardNumber: '',
-    },
-  });
-  
-  const cnicValue = form.watch('cnicNumber');
-
-  useEffect(() => {
-      if (cnicValue && cnicValue.length >= 13) {
-          const existingRecord = settings.sehatCardRecords.find(r => r.cnicNumber === cnicValue);
-          if (existingRecord) {
-              form.setValue('name', existingRecord.name);
-              form.setValue('phoneNumber', existingRecord.phoneNumber);
-              form.setValue('block', existingRecord.block);
-              form.setValue('sehatCardNumber', existingRecord.sehatCardNumber);
-          }
-      }
-  }, [cnicValue, settings.sehatCardRecords, form]);
-
-  const { fields, append, remove } = useFieldArray({
-    control: form.control,
-    name: "medicines"
-  });
-
-  const watchMedicines = form.watch('medicines');
-  const totalBillAmount = watchMedicines.reduce((sum, med) => sum + (med.price || 0), 0);
-  
-  const groupedAndFilteredRecords = useMemo(() => {
-    const grouped = settings.sehatCardRecords.reduce((acc, record) => {
-      const { billNumber, billAmount, billDate, medicines, ...patientInfo } = record;
-      
-      if (!acc[patientInfo.cnicNumber]) {
-        acc[patientInfo.cnicNumber] = {
-          patientInfo,
-          bills: [],
-          totalBilled: 0
-        };
-      }
-      
-      acc[patientInfo.cnicNumber].bills.push({ billNumber, billAmount, billDate, medicines });
-      acc[patientInfo.cnicNumber].totalBilled += billAmount;
-      
-      return acc;
-    }, {} as Record<string, GroupedRecord>);
-
-    let recordsArray = Object.values(grouped);
+  const filteredRecords = useMemo(() => {
+    let records = settings.sehatCardRecords;
 
     if (searchTerm) {
-        recordsArray = recordsArray.filter(group =>
-            group.patientInfo.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            group.patientInfo.cnicNumber.includes(searchTerm) ||
-            group.bills.some(bill => bill.billNumber.toLowerCase().includes(searchTerm.toLowerCase()))
+        records = records.filter(record =>
+            record.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            record.cnicNumber.includes(searchTerm) ||
+            record.billNumber.toLowerCase().includes(searchTerm.toLowerCase())
         );
     }
     
-    return recordsArray.sort((a,b) => new Date(b.bills[b.bills.length - 1].billDate).getTime() - new Date(a.bills[a.bills.length - 1].billDate).getTime());
+    return records.sort((a,b) => new Date(b.billDate).getTime() - new Date(a.billDate).getTime());
 
   }, [settings.sehatCardRecords, searchTerm]);
-
-  const onSubmit = (values: z.infer<typeof sehatCardSchema>) => {
-    const billAmount = values.medicines.reduce((sum, med) => sum + med.price, 0);
-    const newRecord: SehatCardRecord = { ...values, billAmount };
-
-    const newRecords = [...settings.sehatCardRecords, newRecord];
-    setSettings({ 
-      sehatCardRecords: newRecords,
-      nextOrderNumber: settings.nextOrderNumber + 1
-    });
-    toast({
-      title: 'Record Added',
-      description: `Sehat Card record for ${values.name} has been successfully added.`,
-    });
-    form.reset({
-      billDate: new Date().toISOString().split('T')[0],
-      billNumber: `${settings.orderNumberPrefix}-${settings.nextOrderNumber + 1}`,
-      medicines: [{ name: '', price: 0 }],
-      name: '',
-      phoneNumber: '',
-      cnicNumber: '',
-      block: '',
-      sehatCardNumber: '',
-    });
-  };
 
   const handleDeleteRecord = (billNumber: string) => {
     const newRecords = settings.sehatCardRecords.filter(r => r.billNumber !== billNumber);
@@ -222,13 +144,14 @@ export default function SehatCardPage() {
       `}</style>
       <div className="flex-1 space-y-4 p-4 md:p-8 pt-6 no-print">
         <div className="flex items-center justify-between">
-          <h2 className="text-3xl font-bold tracking-tight">Sehat Card Management</h2>
+          <h2 className="text-3xl font-bold tracking-tight">Sehat Card Records</h2>
         </div>
 
         <Card>
           <CardHeader>
-            <CardTitle>Patient Records</CardTitle>
-             <div className="relative w-full max-w-sm mt-2">
+            <CardTitle>Patient Bills</CardTitle>
+            <CardDescription>A complete log of all bills processed under the Sehat Card program.</CardDescription>
+             <div className="relative w-full max-w-sm mt-4">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                     placeholder="Search by name, CNIC, or bill number..."
@@ -239,68 +162,57 @@ export default function SehatCardPage() {
             </div>
           </CardHeader>
           <CardContent>
-             <Accordion type="multiple" className="w-full">
-                {groupedAndFilteredRecords.map((group) => (
-                    <AccordionItem value={group.patientInfo.cnicNumber} key={group.patientInfo.cnicNumber}>
-                        <AccordionTrigger className="hover:bg-muted/50 px-4 rounded-md">
-                           <div className="flex justify-between items-center w-full">
-                                <div className="text-left">
-                                    <p className="font-semibold">{group.patientInfo.name}</p>
-                                    <p className="text-sm text-muted-foreground">{group.patientInfo.cnicNumber}</p>
-                                </div>
-                                <div className="text-right">
-                                    <p className="text-sm text-muted-foreground">Total Billed</p>
-                                    <p className="font-semibold">PKR {group.totalBilled.toFixed(2)}</p>
-                                </div>
-                           </div>
-                        </AccordionTrigger>
-                        <AccordionContent className="p-2">
-                           <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                    <TableHead>Bill #</TableHead>
-                                    <TableHead>Bill Amount</TableHead>
-                                    <TableHead>Bill Date</TableHead>
-                                    <TableHead className="text-right">Actions</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {group.bills.map(bill => (
-                                        <TableRow key={bill.billNumber}>
-                                            <TableCell><Badge variant="secondary">{bill.billNumber}</Badge></TableCell>
-                                            <TableCell>PKR {bill.billAmount.toFixed(2)}</TableCell>
-                                            <TableCell>{new Date(bill.billDate).toLocaleDateString()}</TableCell>
-                                            <TableCell className="text-right space-x-2">
-                                                 <Button variant="ghost" size="sm" onClick={() => handleView(bill.billNumber)}>
-                                                    <Eye className="mr-2 h-4 w-4" /> View
-                                                 </Button>
-                                                 <Button variant="outline" size="sm" onClick={() => handlePrint(bill.billNumber)}>
-                                                    <Printer className="mr-2 h-4 w-4" /> Print
-                                                 </Button>
-                                                 <AlertDialog>
-                                                    <AlertDialogTrigger asChild>
-                                                        <Button variant="destructive" size="sm"><Trash2 className="mr-2 h-4 w-4"/>Delete</Button>
-                                                    </AlertDialogTrigger>
-                                                    <AlertDialogContent>
-                                                        <AlertDialogHeader>
-                                                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                                            <AlertDialogDescription>This will permanently delete the bill {bill.billNumber}.</AlertDialogDescription>
-                                                        </AlertDialogHeader>
-                                                        <AlertDialogFooter>
-                                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                            <AlertDialogAction onClick={() => handleDeleteRecord(bill.billNumber)}>Delete</AlertDialogAction>
-                                                        </AlertDialogFooter>
-                                                    </AlertDialogContent>
-                                                </AlertDialog>
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        </AccordionContent>
-                    </AccordionItem>
-                ))}
-             </Accordion>
+             <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Patient Name</TableHead>
+                        <TableHead>CNIC</TableHead>
+                        <TableHead>Bill #</TableHead>
+                        <TableHead>Bill Amount</TableHead>
+                        <TableHead>Bill Date</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {filteredRecords.map(record => (
+                        <TableRow key={record.billNumber}>
+                            <TableCell className="font-medium">{record.name}</TableCell>
+                            <TableCell>{record.cnicNumber}</TableCell>
+                            <TableCell><Badge variant="secondary">{record.billNumber}</Badge></TableCell>
+                            <TableCell>PKR {record.billAmount.toFixed(2)}</TableCell>
+                            <TableCell>{new Date(record.billDate).toLocaleDateString()}</TableCell>
+                            <TableCell className="text-right space-x-2">
+                                    <Button variant="ghost" size="sm" onClick={() => handleView(record.billNumber)}>
+                                    <Eye className="mr-2 h-4 w-4" /> View
+                                    </Button>
+                                    <Button variant="outline" size="sm" onClick={() => handlePrint(record.billNumber)}>
+                                    <Printer className="mr-2 h-4 w-4" /> Print
+                                    </Button>
+                                    <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="destructive" size="sm"><Trash2 className="mr-2 h-4 w-4"/>Delete</Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                            <AlertDialogDescription>This will permanently delete the bill {record.billNumber}.</AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                            <AlertDialogAction onClick={() => handleDeleteRecord(record.billNumber)}>Delete</AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
+                            </TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+             {filteredRecords.length === 0 && (
+                <div className="text-center p-8 text-muted-foreground">
+                    No records found for the current search term.
+                </div>
+             )}
           </CardContent>
         </Card>
       </div>
@@ -326,3 +238,5 @@ export default function SehatCardPage() {
     </>
   );
 }
+
+    
