@@ -50,13 +50,6 @@ export function AppHeader() {
             </SidebarTrigger>
         )}
         <div className="flex-1 flex justify-center items-center gap-2">
-            <Link href="/" className="flex items-center gap-2">
-                {settings.general.logoUrl ? (
-                  <Image src={settings.general.logoUrl} alt="Logo" width={24} height={24} className="rounded-sm dark:invert" />
-                ) : (
-                  <Pill />
-                )}
-              </Link>
             <h1 className="text-2xl font-semibold">{settings.general.storeName}</h1>
         </div>
         <DropdownMenu>
