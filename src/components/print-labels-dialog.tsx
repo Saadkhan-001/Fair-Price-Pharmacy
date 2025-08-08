@@ -8,7 +8,6 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogD
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { useReactToPrint } from 'react-to-print';
 import type { Product } from '@/lib/products';
 
 const Barcode = dynamic(() => import('react-barcode'), { ssr: false });
@@ -41,10 +40,9 @@ export function PrintLabelsDialog({ isOpen, onOpenChange, products }: PrintLabel
     }
   }, [products]);
 
-  const handlePrint = useReactToPrint({
-    content: () => printRef.current,
-    documentTitle: 'Product-Labels',
-  });
+  const handlePrint = () => {
+    window.print();
+  };
   
   const handleSelectAll = (checked: boolean) => {
     const newSelected: Record<string, boolean> = {};
@@ -58,7 +56,26 @@ export function PrintLabelsDialog({ isOpen, onOpenChange, products }: PrintLabel
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl">
+      <DialogContent className="max-w-4xl no-print">
+         <style>{`
+            @media print {
+                body > div:not(.printable-labels-container) {
+                    display: none;
+                }
+                .printable-labels-container {
+                    display: block;
+                    position: absolute;
+                    top: 0;
+                    left: 0;
+                    width: 100%;
+                    height: 100%;
+                    padding: 1rem;
+                }
+                .no-print {
+                    display: none !important;
+                }
+            }
+        `}</style>
         <DialogHeader>
           <DialogTitle>Print Product Labels</DialogTitle>
           <DialogDescription>
@@ -99,8 +116,8 @@ export function PrintLabelsDialog({ isOpen, onOpenChange, products }: PrintLabel
           
             <div className="flex flex-col gap-4">
                  <h3 className="font-semibold text-center">Print Preview</h3>
-                <div ref={printRef} className="p-4 bg-white rounded-md border max-h-full overflow-auto">
-                    <div className="grid grid-cols-3 gap-2">
+                <div className="p-4 bg-white rounded-md border max-h-full overflow-auto">
+                    <div ref={printRef} className="grid grid-cols-3 gap-2">
                         {productsToPrint.length > 0 ? (
                              productsToPrint.map(product => <ProductLabel key={product.id} product={product} />)
                         ) : (
@@ -116,6 +133,12 @@ export function PrintLabelsDialog({ isOpen, onOpenChange, products }: PrintLabel
           <Button onClick={handlePrint} disabled={productsToPrint.length === 0}>Print {productsToPrint.length} Label(s)</Button>
         </DialogFooter>
       </DialogContent>
+      {/* This div is for printing only */}
+      <div className="printable-labels-container hidden">
+         <div className="grid grid-cols-3 gap-2">
+            {productsToPrint.map(product => <ProductLabel key={`print-${product.id}`} product={product} />)}
+        </div>
+      </div>
     </Dialog>
   );
 }
