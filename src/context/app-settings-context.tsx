@@ -22,6 +22,7 @@ export interface BillSettings {
   address: string;
   phone: string;
   showBarcode: boolean;
+  returnPolicyDays?: number;
 }
 
 export interface AppSettings {
@@ -50,6 +51,7 @@ Store below 25°C, dry & away from sunlight.`,
     address: 'Women & Childern Hospital Rajjar Charsadda.',
     phone: '0346-5679009',
     showBarcode: true,
+    returnPolicyDays: 7,
   },
   sehatCard: {
     storeName: 'Fair Price Pharmacy - Sehat Card',

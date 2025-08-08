@@ -28,6 +28,7 @@ const billSettingsSchema = z.object({
   logoUrl: z.string().optional(),
   policies: z.string().optional(),
   showBarcode: z.boolean().optional(),
+  returnPolicyDays: z.coerce.number().min(0).optional(),
 });
 
 const appSettingsFormSchema = z.object({
@@ -39,8 +40,8 @@ const appSettingsFormSchema = z.object({
   nextVisitId: z.coerce.number().min(1),
   visitIdPrefix: z.string().optional(),
   general: billSettingsSchema,
-  sehatCard: billSettingsSchema,
-  wholesale: billSettingsSchema,
+  sehatCard: billSettingsSchema.omit({ returnPolicyDays: true }),
+  wholesale: billSettingsSchema.omit({ returnPolicyDays: true }),
 });
 
 
@@ -129,6 +130,20 @@ const BillSettingsForm = ({ templateType }: { templateType: 'general' | 'sehatCa
                 </FormItem>
                 )}
             />
+            {templateType === 'general' && (
+                 <FormField
+                    control={control}
+                    name={`${templateType}.returnPolicyDays`}
+                    render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Return Policy (Days)</FormLabel>
+                        <FormControl><Input type="number" placeholder="e.g., 7" {...field} /></FormControl>
+                        <FormDescription>Number of days a customer has to return a product. Set to 0 to disable returns.</FormDescription>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+            )}
             <FormField
                 control={control}
                 name={`${templateType}.policies`}
