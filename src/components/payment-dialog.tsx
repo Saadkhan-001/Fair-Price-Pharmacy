@@ -2,7 +2,7 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { CheckCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -13,6 +13,7 @@ import type { OrderItem } from '@/app/page';
 import { useAppSettings, type SehatCardPatientInfo } from '@/context/app-settings-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { ScrollArea } from './ui/scroll-area';
+import html2canvas from 'html2canvas';
 
 interface PaymentDialogProps {
   isOpen: boolean;
@@ -34,7 +35,7 @@ const initialSehatCardInfo: Omit<SehatCardPatientInfo, 'visitNumber'> = {
 };
 
 export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, discount, order, onPaymentSuccess }: PaymentDialogProps) {
-  const [paymentStatus, setPaymentStatus] = useState<'pending' | 'success'>('pending');
+  const [paymentStatus, setPaymentStatus] = useState<'pending' | 'processing' | 'success'>('pending');
   const [paymentMethod, setPaymentMethod] = useState<string>('');
   const [cashierName, setCashierName] = useState<string>('');
   const [billTemplate, setBillTemplate] = useState<BillTemplateType>('general');
@@ -63,7 +64,32 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     }
   }, [isOpen, settings.paymentMethods, settings.cashiers, paymentMethod, cashierName]);
 
+  const downloadInvoiceAsPng = useCallback(async (invoiceId: string) => {
+    const element = document.getElementById('bill-to-print');
+    if (element) {
+        const canvas = await html2canvas(element, {
+            scale: 2, // Higher scale for better quality
+            backgroundColor: 'white',
+        });
+        const data = canvas.toDataURL('image/png');
+        const link = document.createElement('a');
+        link.href = data;
+        link.download = `${invoiceId}.png`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (paymentStatus === 'success' && orderId) {
+        downloadInvoiceAsPng(orderId);
+        onPaymentSuccess();
+    }
+  }, [paymentStatus, orderId, downloadInvoiceAsPng, onPaymentSuccess]);
+
   const handlePayment = () => {
+    setPaymentStatus('processing');
     // Decrement stock
     const newInventory = settings.inventory.map(p => {
         const orderItem = order.find(item => item.id === p.id);
@@ -90,8 +116,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     
     setTimeout(() => {
       setPaymentStatus('success');
-      onPaymentSuccess();
-    }, 1000);
+    }, 1000); // Allow state to update and bill to render before download
   };
 
   const handleNewSale = () => {
@@ -117,13 +142,13 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   const handlePrintReceipt = () => {
     const printContent = document.getElementById('bill-to-print');
     if (printContent) {
-      const originalContents = document.body.innerHTML;
       const styles = Array.from(document.styleSheets)
         .map(s => (s.href ? `@import url(${s.href});` : Array.from(s.cssRules).map(r => r.cssText).join('\n')))
         .join('\n');
 
       const printWindow = window.open('', '', 'height=600,width=800');
       printWindow?.document.write('<html><head><title>Print Bill</title>');
+      printWindow?.document.write('<style>body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }</style>');
       printWindow?.document.write(`<style>${styles}</style>`);
       printWindow?.document.write('</head><body>');
       printWindow?.document.write(printContent.innerHTML);
@@ -148,10 +173,18 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   const isCashPayment = paymentMethod?.toLowerCase() === 'cash' && !isWholesale;
   const selectedBillSettings = settings[billTemplate];
   
+  const isActionDisabled = () => {
+    if (paymentStatus !== 'pending') return true;
+    if (isCashPayment && (cashReceived === null || cashReceived < total)) return true;
+    if (isSehatCard && (!sehatCardInfo.name || !sehatCardInfo.cnic || !sehatCardInfo.sehatCardNumber)) return true;
+    if (isWholesale && !billTo) return true;
+    return false;
+  }
+  
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px]">
-        {paymentStatus === 'pending' ? (
+      <DialogContent className="max-w-xl">
+        {paymentStatus === 'pending' || paymentStatus === 'processing' ? (
           <>
             <DialogHeader>
               <DialogTitle className="text-center text-2xl">Payment</DialogTitle>
@@ -270,8 +303,8 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                     )
                 )}
             </ScrollArea>
-            <Button className="w-full text-lg py-6 mt-4" onClick={handlePayment} disabled={isCashPayment && (cashReceived === null || cashReceived < total)}>
-                {isCashPayment ? 'Finalize Payment' : `Pay PKR ${total.toFixed(2)}`}
+            <Button className="w-full text-lg py-6 mt-4" onClick={handlePayment} disabled={isActionDisabled()}>
+                 {paymentStatus === 'processing' ? 'Processing...' : (isCashPayment ? 'Finalize Payment' : `Pay PKR ${total.toFixed(2)}`)}
             </Button>
           </>
         ) : (
@@ -279,19 +312,19 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
             <CheckCircle className="h-16 w-16 text-green-500 mb-4" />
             <h2 className="text-2xl font-bold mb-2">Payment Successful!</h2>
             {isCashPayment && <p className="text-muted-foreground mb-6">Change due: PKR {change > 0 ? change.toFixed(2) : '0.00'}</p>}
-            <div id="bill-to-print" className="w-full max-w-sm mx-auto bg-background/50 p-4 rounded-lg border-dashed border mb-6">
+            <div id="bill-to-print" className="w-full max-w-sm mx-auto bg-white p-4 rounded-lg border mb-6">
                 <BillView 
                   order={order} 
                   total={total}
-                  discount={discount}
+                  discount={isSehatCard ? 0 : discount}
                   billSettings={selectedBillSettings}
                   orderId={orderId}
-                  paymentMethod={paymentMethod}
+                  paymentMethod={isSehatCard ? 'Sehat Card' : paymentMethod}
                   cashierName={cashierName}
                   sehatCardInfo={isSehatCard ? finalSehatCardInfo : undefined}
                   receivedBy={isWholesale ? receivedBy : undefined}
                   billTo={isWholesale ? billTo : undefined}
-                  receivedAmount={isWholesale ? cashReceived : undefined}
+                  receivedAmount={isWholesale ? cashReceived ?? undefined : undefined}
                   remainingAmount={isWholesale ? remainingAmount : undefined}
                   templateType={billTemplate}
                 />

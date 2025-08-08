@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -69,7 +70,7 @@ export function BillView({
   const shouldShowDiscount = discount > 0 && templateType !== 'sehatCard';
 
   return (
-    <div className="bg-background p-4 rounded-lg font-mono text-sm text-foreground w-full relative">
+    <div className="bg-white p-4 rounded-lg font-mono text-sm text-black w-full relative">
       {logoUrl && (
         <div className="absolute inset-0 flex items-center justify-center opacity-5 pointer-events-none">
           <Image src={logoUrl} alt="Watermark" layout="fill" objectFit="contain" />
@@ -85,7 +86,7 @@ export function BillView({
           <h2 className="font-bold text-xl uppercase">{storeName}</h2>
           <p className="text-xs">{address}</p>
           <p className="text-xs">{phone}</p>
-          <Separator className="my-2 bg-foreground h-px font-bold" />
+          <Separator className="my-2 bg-black h-px font-bold" />
           <h3 className="font-bold text-lg">BILL</h3>
           <div className="text-xs grid grid-cols-2 text-left">
               <span>Order #: {finalOrderId}</span>
@@ -97,7 +98,7 @@ export function BillView({
 
         {sehatCardInfo && (
             <>
-                <Separator className="my-2 bg-foreground h-px font-bold" />
+                <Separator className="my-2 bg-black h-px font-bold" />
                 <div className="text-xs text-left space-y-0.5">
                     <h4 className="font-bold mb-1">Patient Information</h4>
                     <div className="grid grid-cols-2">
@@ -114,7 +115,7 @@ export function BillView({
         
         {templateType === 'wholesale' && billTo && (
             <>
-                <Separator className="my-2 bg-foreground h-px font-bold" />
+                <Separator className="my-2 bg-black h-px font-bold" />
                  <div className="text-xs text-left">
                     <span className="font-bold">Bill To:</span> {billTo}
                 </div>
@@ -122,7 +123,7 @@ export function BillView({
         )}
 
 
-        <Separator className="my-2 bg-foreground h-px font-bold" />
+        <Separator className="my-2 bg-black h-px font-bold" />
         <ul>
           {order.map((item) => (
             <li key={item.id} className="flex justify-between my-1">
@@ -133,7 +134,7 @@ export function BillView({
             </li>
           ))}
         </ul>
-        <Separator className="my-2 bg-foreground h-px font-bold" />
+        <Separator className="my-2 bg-black h-px font-bold" />
         <div className="space-y-1">
           <div className="flex justify-between">
             <span>Subtotal</span>
@@ -145,7 +146,7 @@ export function BillView({
                   <span>-PKR {discount.toFixed(2)}</span>
               </div>
           )}
-          <Separator className="my-1 bg-foreground h-px font-bold" />
+          <Separator className="my-1 bg-black h-px font-bold" />
           <div className="flex justify-between font-bold text-base">
             <span>Total</span>
             <span>PKR {total.toFixed(2)}</span>
@@ -165,10 +166,10 @@ export function BillView({
         </div>
         {policyItems && policyItems.length > 0 && (
           <>
-              <Separator className="my-2 bg-foreground h-px font-bold" />
-              <div className="text-left p-2 border-t border-b border-foreground/50">
+              <Separator className="my-2 bg-black h-px font-bold" />
+              <div className="text-left p-2 border-t border-b border-black/50">
                   <p className="font-bold mb-1 text-xs text-left">Policies</p>
-                   <div className="text-foreground/80 text-[11px] space-y-0 text-left">
+                   <div className="text-black/80 text-[11px] space-y-0 text-left">
                       {policyItems.map((policy, index) => (
                           <div key={index}>
                               <span>{policy}</span>
@@ -200,8 +201,8 @@ export function BillView({
           </div>
         )}
         <p className="text-center text-xs mt-4">{footerMessage}</p>
-        <Separator className="my-2 bg-foreground h-px font-bold" />
-        <p className="text-center text-[10px] mt-2 text-muted-foreground">Developed by Saadkhan +923165794442</p>
+        <Separator className="my-2 bg-black h-px font-bold" />
+        <p className="text-center text-[10px] mt-2 text-gray-500">Developed by Saadkhan +923165794442</p>
       </div>
     </div>
   );
