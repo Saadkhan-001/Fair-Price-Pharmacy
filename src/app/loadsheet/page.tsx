@@ -18,6 +18,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { sales, type SalesRecord } from '@/lib/sales';
+import { wholesaleRecords, type WholesaleRecord } from '@/lib/wholesale';
 
 const sehatCardRecords = [
     {
@@ -150,6 +151,27 @@ export default function LoadsheetPage() {
       description: 'Sales report has been exported.',
     });
   }, [filteredSales, dateRange, toast]);
+
+  const handleExportWholesale = useCallback(() => {
+    const worksheet = XLSX.utils.json_to_sheet(wholesaleRecords.map((r, i) => ({
+        'S.NO': i + 1,
+        'Medicines': r.medicines,
+        'Units': r.units,
+        'Paid Amount': r.paidAmount,
+        'Remaining Amount': r.totalAmount - r.paidAmount,
+        'Bill #': r.billNumber,
+        'Received by': r.receivedBy,
+        'Billed to': r.billedTo,
+        'Date': r.date,
+    })));
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Wholesale Report');
+    XLSX.writeFile(workbook, `wholesale-report-${new Date().toISOString().split('T')[0]}.xlsx`);
+    toast({
+      title: 'Success',
+      description: 'Wholesale report has been exported.',
+    });
+  }, [toast]);
 
   const handleGenerateLoadsheet = async () => {
     setIsGenerating(true);
@@ -373,6 +395,61 @@ export default function LoadsheetPage() {
           </Table>
         </CardContent>
       </Card>
+      
+      <Card>
+        <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div>
+            <CardTitle>Wholesale Loadsheet</CardTitle>
+            <CardDescription>Review sales data for wholesale customers.</CardDescription>
+          </div>
+          <Button onClick={handleExportWholesale} variant="outline" className="w-full md:w-auto">
+            <Download className="mr-2 h-4 w-4" /> Export
+          </Button>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>S.NO</TableHead>
+                <TableHead>Medicines</TableHead>
+                <TableHead>Units</TableHead>
+                <TableHead>Paid Amount</TableHead>
+                <TableHead>Remaining Amount</TableHead>
+                <TableHead>Bill #</TableHead>
+                <TableHead>Received by</TableHead>
+                <TableHead>Billed to</TableHead>
+                <TableHead>Manager Signature</TableHead>
+                <TableHead>Date</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {wholesaleRecords.length > 0 ? (
+                wholesaleRecords.map((record, index) => (
+                  <TableRow key={record.billNumber}>
+                    <TableCell>{index + 1}</TableCell>
+                    <TableCell className="font-medium">{record.medicines}</TableCell>
+                    <TableCell>{record.units}</TableCell>
+                    <TableCell>PKR {record.paidAmount.toFixed(2)}</TableCell>
+                    <TableCell>PKR {(record.totalAmount - record.paidAmount).toFixed(2)}</TableCell>
+                    <TableCell>{record.billNumber}</TableCell>
+                    <TableCell>{record.receivedBy}</TableCell>
+                    <TableCell>{record.billedTo}</TableCell>
+                    <TableCell></TableCell>
+                    <TableCell>{record.date}</TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={10} className="h-24 text-center">
+                    No wholesale data found.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
