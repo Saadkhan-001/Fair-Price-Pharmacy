@@ -6,7 +6,7 @@ import { differenceInDays, parseISO } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { useAppSettings } from '@/context/app-settings-context';
-import { generateLoadsheet, type GenerateLoadsheetInput, type GenerateLoadsheetOutput } from '@/ai/flows/generate-loadsheet-flow';
+import { generateLoadsheet, type GenerateLoadsheetOutput } from '@/ai/flows/generate-loadsheet-flow';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 import { Lightbulb, ListChecks, FileText } from 'lucide-react';
 import { Skeleton } from './ui/skeleton';
@@ -36,17 +36,6 @@ export function LoadsheetDialog({ isOpen, onOpenChange }: LoadsheetDialogProps) 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (isOpen) {
-      handleGenerateLoadsheet();
-    } else {
-      // Reset state when dialog is closed
-      setLoadsheetData(null);
-      setIsLoading(false);
-      setError(null);
-    }
-  }, [isOpen]);
-
   const handleGenerateLoadsheet = async () => {
     setIsLoading(true);
     setError(null);
@@ -65,7 +54,12 @@ export function LoadsheetDialog({ isOpen, onOpenChange }: LoadsheetDialogProps) 
     }
 
     try {
-      const result = await generateLoadsheet(productsForAnalysis as GenerateLoadsheetInput);
+      const result = await generateLoadsheet(productsForAnalysis.map(p => ({
+          id: p.id,
+          name: p.name,
+          stock: p.stock,
+          expiryDate: p.expiryDate,
+      })));
       setLoadsheetData(result);
     } catch (e) {
       console.error(e);
@@ -74,6 +68,17 @@ export function LoadsheetDialog({ isOpen, onOpenChange }: LoadsheetDialogProps) 
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (isOpen) {
+      handleGenerateLoadsheet();
+    } else {
+      // Reset state when dialog is closed
+      setLoadsheetData(null);
+      setIsLoading(false);
+      setError(null);
+    }
+  }, [isOpen]);
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>

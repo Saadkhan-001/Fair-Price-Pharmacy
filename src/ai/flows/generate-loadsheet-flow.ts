@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview An AI flow to generate a daily loadsheet from inventory data.
@@ -9,16 +10,18 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
-import type { Product } from '@/lib/products';
 
-const GenerateLoadsheetInputSchema = z.array(
-    z.object({
-        id: z.string(),
-        name: z.string(),
-        stock: z.number(),
-        expiryDate: z.string().optional(),
-    })
-);
+const ProductForAnalysisSchema = z.object({
+    id: z.string(),
+    name: z.string(),
+    stock: z.number(),
+    expiryDate: z.string().optional(),
+});
+
+const GenerateLoadsheetInputSchema = z.object({
+  products: z.array(ProductForAnalysisSchema)
+});
+
 export type GenerateLoadsheetInput = z.infer<typeof GenerateLoadsheetInputSchema>;
 
 const GenerateLoadsheetOutputSchema = z.object({
@@ -29,22 +32,20 @@ const GenerateLoadsheetOutputSchema = z.object({
 export type GenerateLoadsheetOutput = z.infer<typeof GenerateLoadsheetOutputSchema>;
 
 
-export async function generateLoadsheet(input: GenerateLoadsheetInput): Promise<GenerateLoadsheetOutput> {
-  return generateLoadsheetFlow(input);
+export async function generateLoadsheet(input: z.infer<typeof ProductForAnalysisSchema>[]): Promise<GenerateLoadsheetOutput> {
+  return generateLoadsheetFlow({ products: input });
 }
 
 const prompt = ai.definePrompt({
   name: 'generateLoadsheetPrompt',
-  input: { schema: GenerateLoadsheetInputSchema },
+  input: { schema: z.object({ productData: z.string() }) },
   output: { schema: GenerateLoadsheetOutputSchema },
   prompt: `You are an expert pharmacy operations manager. Your task is to analyze a list of products that are either low in stock or expiring soon and generate a concise, actionable daily loadsheet.
 
 Today's date is ${new Date().toDateString()}.
 
 Here is the list of products requiring attention:
-{{#each this}}
-- {{name}}: Stock: {{stock}}, Expiry: {{#if expiryDate}}{{expiryDate}}{{else}}N/A{{/if}}
-{{/each}}
+{{{productData}}}
 
 Based on this data, please provide:
 1.  A one-sentence summary of the situation.
@@ -60,10 +61,13 @@ const generateLoadsheetFlow = ai.defineFlow(
     inputSchema: GenerateLoadsheetInputSchema,
     outputSchema: GenerateLoadsheetOutputSchema,
   },
-  async (input) => {
-    const { output } = await prompt(input);
+  async ({ products }) => {
+    // Format the product data into a string to pass to the prompt
+    const productData = products.map(p => 
+      `- ${p.name}: Stock: ${p.stock}, Expiry: ${p.expiryDate || 'N/A'}`
+    ).join('\n');
+
+    const { output } = await prompt({ productData });
     return output!;
   }
 );
-
-    
