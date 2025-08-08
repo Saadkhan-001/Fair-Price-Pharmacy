@@ -5,6 +5,7 @@ import type { SehatCardRecord } from '@/context/app-settings-context';
 import { useAppSettings } from '@/context/app-settings-context';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
+import { Separator } from './ui/separator';
 
 const Barcode = dynamic(() => import('react-barcode'), { ssr: false });
 
@@ -26,7 +27,7 @@ export function SehatCardBill({ record }: SehatCardBillProps) {
       )}
 
       <div className="relative z-10">
-        <header className="text-center mb-6">
+        <header className="text-center mb-4">
           {logoUrl && (
             <div className="flex justify-center mb-2">
               <Image src={logoUrl} alt={`${storeName} Logo`} width={100} height={100} className="object-contain" />
@@ -36,10 +37,12 @@ export function SehatCardBill({ record }: SehatCardBillProps) {
           <p className="text-xs">{address}</p>
           <p className="text-xs">{phone}</p>
         </header>
-
-        <h2 className="text-center font-bold text-xl mb-4 underline">SEHAT CARD PATIENT BILL</h2>
         
-        <div className="py-2 my-2 border-y border-black/20">
+        <Separator className="bg-black/20 my-2" />
+        <h2 className="text-center font-bold text-xl my-2 underline">SEHAT CARD PATIENT BILL</h2>
+        <Separator className="bg-black/20 my-2" />
+        
+        <div className="py-2">
             <h3 className="font-bold text-base mb-2">Patient Information</h3>
             <div className="grid grid-cols-2 gap-x-8 gap-y-1 text-sm">
                 <div><span className="font-semibold">Patient Name:</span> {record.name}</div>
@@ -49,13 +52,16 @@ export function SehatCardBill({ record }: SehatCardBillProps) {
                 <div className="col-span-2"><span className="font-semibold">Sehat Card #:</span> {record.sehatCardNumber}</div>
             </div>
         </div>
+        <Separator className="bg-black/20 my-2" />
 
-        <div className="grid grid-cols-2 gap-x-8 gap-y-1 text-sm mb-4">
+        <div className="grid grid-cols-2 gap-x-8 gap-y-1 text-sm my-2">
             <div><span className="font-semibold">Bill Number:</span> {record.billNumber}</div>
             <div><span className="font-semibold">Bill Date:</span> {new Date(record.billDate).toLocaleDateString()}</div>
         </div>
         
-        <div className="py-2 my-2 border-y border-black/20">
+        <Separator className="bg-black/20 my-2" />
+        
+        <div className="py-2">
            <div className="flex justify-between font-bold pb-2 mb-2">
                 <span>Medicine Name</span>
                 <span>Price</span>
@@ -71,6 +77,7 @@ export function SehatCardBill({ record }: SehatCardBillProps) {
                 <div className="text-center text-muted-foreground py-4">No medicines recorded for this bill.</div>
             )}
         </div>
+        <Separator className="bg-black/20 my-2" />
         
         <div className="flex justify-end items-center font-bold text-xl my-4">
             <div className="grid grid-cols-2 gap-x-4 w-1/2">
@@ -78,7 +85,7 @@ export function SehatCardBill({ record }: SehatCardBillProps) {
               <span className="text-right">PKR {record.billAmount.toFixed(2)}</span>
             </div>
         </div>
-
+        
         <p className="text-center text-xs my-6">{footerMessage}</p>
 
         {showBarcode && record.billNumber && (
