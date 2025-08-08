@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
-import { Download, Sparkles, Search, Printer, Calendar as CalendarIcon, AlertCircle } from 'lucide-react';
+import { Download, Search, Printer, Calendar as CalendarIcon, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -11,8 +11,6 @@ import { useAppSettings } from '@/context/app-settings-context';
 import { differenceInDays, format, parseISO, startOfMonth } from 'date-fns';
 import * as XLSX from 'xlsx';
 import { useToast } from '@/hooks/use-toast';
-import type { Product } from '@/lib/products';
-import { generateLoadsheet, type GenerateLoadsheetOutput } from '@/ai/flows/generate-loadsheet-flow';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
@@ -66,8 +64,6 @@ const sehatCardRecords = [
 export default function LoadsheetPage() {
   const { settings, isLoaded } = useAppSettings();
   const { toast } = useToast();
-  const [generatedLoadsheet, setGeneratedLoadsheet] = useState<GenerateLoadsheetOutput | null>(null);
-  const [isGenerating, setIsGenerating] = useState(false);
   const [dateRange, setDateRange] = useState<{ from: Date | undefined, to: Date | undefined }>({
     from: startOfMonth(new Date()),
     to: new Date(),
@@ -196,44 +192,6 @@ export default function LoadsheetPage() {
     });
   }, [expiryReportItems, toast]);
 
-  const handleGenerateLoadsheet = async () => {
-    setIsGenerating(true);
-    setGeneratedLoadsheet(null);
-    try {
-      const relevantInventory = settings.inventory.filter((p: Product) => {
-        const isLowStock = p.stock < 10;
-        const daysUntilExpiry = p.expiryDate ? differenceInDays(parseISO(p.expiryDate), new Date()) : Infinity;
-        const isShortExpiry = daysUntilExpiry <= 30;
-        return isLowStock || isShortExpiry;
-      });
-
-      if (relevantInventory.length === 0) {
-        toast({
-          variant: 'default',
-          title: 'No Items to Process',
-          description: 'Your inventory is in good shape! Nothing to generate a loadsheet for.'
-        });
-        setIsGenerating(false);
-        return;
-      }
-      
-      const result = await generateLoadsheet(relevantInventory);
-      setGeneratedLoadsheet(result);
-      toast({
-          title: 'Loadsheet Generated',
-          description: 'AI has analyzed your inventory and created a loadsheet.'
-      });
-    } catch (error) {
-      console.error('Error generating loadsheet:', error);
-      toast({
-        variant: 'destructive',
-        title: 'Generation Failed',
-        description: 'Could not generate the AI loadsheet. Please try again.'
-      });
-    }
-    setIsGenerating(false);
-  }
-
   if (!isLoaded) {
     return (
       <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -245,49 +203,6 @@ export default function LoadsheetPage() {
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-2">
-       <Card>
-        <CardHeader className="flex flex-row items-start md:items-center justify-between gap-4">
-            <div>
-                <CardTitle>AI-Powered Loadsheet</CardTitle>
-                <CardDescription>Generate an intelligent summary of items needing your attention.</CardDescription>
-            </div>
-            <Button onClick={handleGenerateLoadsheet} disabled={isGenerating}>
-                <Sparkles className="mr-2 h-4 w-4" /> {isGenerating ? 'Generating...' : 'Generate Loadsheet'}
-            </Button>
-        </CardHeader>
-        {isGenerating && <CardContent><p>Generating your loadsheet...</p></CardContent>}
-        {generatedLoadsheet && (
-            <CardContent>
-                <Card className="bg-primary/5 border-primary/20">
-                    <CardHeader>
-                        <CardTitle className="flex items-center gap-2 text-primary">AI Generated Summary</CardTitle>
-                        <CardDescription>{generatedLoadsheet.summary}</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="grid md:grid-cols-2 gap-6">
-                        <div>
-                            <h3 className="font-semibold mb-2 text-destructive">🔥 Critical Items</h3>
-                            <ul className="list-disc list-inside space-y-1 text-sm">
-                            {generatedLoadsheet.criticalItems.map((item, index) => (
-                                <li key={index}>{item}</li>
-                            ))}
-                            </ul>
-                        </div>
-                        <div>
-                            <h3 className="font-semibold mb-2 text-green-700">✅ Recommendations</h3>
-                            <ul className="list-disc list-inside space-y-1 text-sm">
-                            {generatedLoadsheet.recommendations.map((item, index) => (
-                                <li key={index}>{item}</li>
-                            ))}
-                            </ul>
-                        </div>
-                        </div>
-                    </CardContent>
-                </Card>
-            </CardContent>
-        )}
-      </Card>
-
       <Card>
         <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div>
@@ -605,5 +520,3 @@ export default function LoadsheetPage() {
     </div>
   );
 }
-
-    
