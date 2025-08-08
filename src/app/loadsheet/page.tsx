@@ -42,20 +42,16 @@ export default function LoadsheetPage() {
     const element = printRef.current;
     if (element) {
         const parent = allReportsPrintRef.current;
-        if (parent) {
-            parent.classList.add('printing-all');
-            element.classList.add('printable-area');
-        }
+        if(parent) parent.classList.add('is-printing');
+        element.classList.add('printable-area');
         
         window.print();
         
-        if (parent) {
-            // Delay cleanup to allow print dialog to process
-            setTimeout(() => {
-                parent.classList.remove('printing-all');
-                element.classList.remove('printable-area');
-            }, 500);
-        }
+        // Delay cleanup to allow print dialog to process
+        setTimeout(() => {
+            if(parent) parent.classList.remove('is-printing');
+            element.classList.remove('printable-area');
+        }, 500);
     }
   };
 
@@ -195,21 +191,26 @@ export default function LoadsheetPage() {
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-2">
       <style>{`
         @media print {
-            body > *:not(.printing-all) {
-                display: none !important;
+            body * {
+                visibility: hidden;
             }
-            .printing-all {
-                display: block !important;
-                position: absolute;
-                top: 0;
-                left: 0;
-                width: 100%;
+            .printable-area, .printable-area * {
+                visibility: visible;
             }
-            .printing-all > *:not(.printable-area) {
-                display: none !important;
+            .printing-all, .printing-all * {
+                visibility: visible;
             }
             .printable-area {
-                display: block !important;
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+            }
+            .printing-all {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
             }
              .no-print {
                 display: none !important;
