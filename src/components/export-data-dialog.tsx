@@ -53,7 +53,7 @@ export function ExportDataDialog({ isOpen, onOpenChange }: ExportDataDialogProps
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `aura-pos-backup-${format(new Date(), 'yyyy-MM-dd')}.json`;
+      a.download = `${settings.orderNumberPrefix}-${format(new Date(), 'yyyy-MM-dd')}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
