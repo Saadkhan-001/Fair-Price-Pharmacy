@@ -54,8 +54,12 @@ export default function InventoryPage() {
     } else if (activeFilter === 'shortExpiry') {
       inventory = inventory.filter(product => {
         if (!product.expiryDate) return false;
-        const daysUntilExpiry = differenceInDays(parseISO(product.expiryDate), new Date());
-        return daysUntilExpiry <= 30 && daysUntilExpiry >= 0;
+        try {
+          const daysUntilExpiry = differenceInDays(parseISO(product.expiryDate), new Date());
+          return daysUntilExpiry <= 30 && daysUntilExpiry >= 0;
+        } catch (e) {
+          return false;
+        }
       });
     }
 
@@ -108,10 +112,15 @@ export default function InventoryPage() {
 
   const getExpiryStatus = (expiryDate: string) => {
     if (!expiryDate) return { variant: 'outline', text: 'N/A' };
-    const daysUntilExpiry = differenceInDays(parseISO(expiryDate), new Date());
-    if (daysUntilExpiry < 0) return { variant: 'destructive', text: `Expired` };
-    if (daysUntilExpiry <= 30) return { variant: 'destructive', text: `Expires in ${daysUntilExpiry}d` };
-    return { variant: 'default', text: format(parseISO(expiryDate), 'MMM yyyy') };
+    try {
+      const parsedDate = parseISO(expiryDate);
+      const daysUntilExpiry = differenceInDays(parsedDate, new Date());
+      if (daysUntilExpiry < 0) return { variant: 'destructive', text: `Expired` };
+      if (daysUntilExpiry <= 30) return { variant: 'destructive', text: `Expires in ${daysUntilExpiry}d` };
+      return { variant: 'default', text: format(parsedDate, 'MMM yyyy') };
+    } catch (e) {
+      return { variant: 'outline', text: 'Invalid Date' };
+    }
   };
 
   const handleExport = useCallback(() => {
@@ -276,10 +285,12 @@ export default function InventoryPage() {
                         
                         let rowClass = '';
                         if (product.expiryDate) {
-                          const daysUntilExpiry = differenceInDays(parseISO(product.expiryDate), new Date());
-                          if (daysUntilExpiry <= 30 && daysUntilExpiry >= 0) {
-                            rowClass = 'bg-yellow-100 hover:bg-yellow-200 dark:bg-yellow-900/50 dark:hover:bg-yellow-900/70';
-                          }
+                          try {
+                            const daysUntilExpiry = differenceInDays(parseISO(product.expiryDate), new Date());
+                            if (daysUntilExpiry <= 30 && daysUntilExpiry >= 0) {
+                              rowClass = 'bg-yellow-100 hover:bg-yellow-200 dark:bg-yellow-900/50 dark:hover:bg-yellow-900/70';
+                            }
+                          } catch (e) { /* Do nothing, invalid date */ }
                         }
                         
                         if (!rowClass && product.stock <= 5) {
@@ -322,7 +333,9 @@ export default function InventoryPage() {
                                             </Badge>
                                         </TooltipTrigger>
                                         <TooltipContent>
-                                            {expiryStatus.text.startsWith('Expired') ? 'This product has passed its expiry date.' : `Expires on ${format(parseISO(product.expiryDate), 'PPP')}`}
+                                            {product.expiryDate ? (
+                                              expiryStatus.text.startsWith('Expired') ? 'This product has passed its expiry date.' : `Expires on ${format(parseISO(product.expiryDate), 'PPP')}`
+                                            ) : 'No expiry date set.'}
                                         </TooltipContent>
                                     </Tooltip>
                                 </TooltipProvider>
