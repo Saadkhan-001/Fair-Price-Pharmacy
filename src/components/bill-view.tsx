@@ -12,7 +12,7 @@ import Image from 'next/image';
 const Barcode = dynamic(() => import('react-barcode'), { ssr: false });
 
 interface BillViewProps {
-  order: OrderItem[];
+  order?: OrderItem[];
   total: number;
   discount?: number;
   billSettings?: BillSettings,
@@ -29,7 +29,7 @@ interface BillViewProps {
 
 export function BillView({
   order = [],
-  total,
+  total = 0,
   discount = 0,
   billSettings,
   orderId,
