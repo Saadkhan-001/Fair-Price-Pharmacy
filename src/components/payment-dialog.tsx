@@ -125,6 +125,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     
     setTimeout(() => {
       setPaymentStatus('success');
+      onPaymentSuccess();
     }, 200);
   };
 
@@ -209,7 +210,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <Label htmlFor="cashier">Cashier</Label>
-                            <Select defaultValue={cashierName} onValueChange={setCashierName}>
+                            <Select value={cashierName} onValueChange={setCashierName}>
                             <SelectTrigger id="cashier"><SelectValue placeholder="Select cashier" /></SelectTrigger>
                             <SelectContent>
                                 {(settings.cashiers || []).map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
@@ -218,7 +219,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="payment-method">Payment Method</Label>
-                            <Select defaultValue={paymentMethod} onValueChange={setPaymentMethod}>
+                            <Select value={paymentMethod} onValueChange={setPaymentMethod}>
                             <SelectTrigger id="payment-method"><SelectValue placeholder="Select method" /></SelectTrigger>
                             <SelectContent>
                                 {(settings.paymentMethods || []).map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
@@ -228,7 +229,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="bill-template">Bill Template</Label>
-                        <Select defaultValue={billTemplate} onValueChange={(v) => setBillTemplate(v as BillTemplateType)}>
+                        <Select value={billTemplate} onValueChange={(v) => setBillTemplate(v as BillTemplateType)}>
                             <SelectTrigger id="bill-template"><SelectValue placeholder="Select template" /></SelectTrigger>
                             <SelectContent>
                             <SelectItem value="general">General</SelectItem>
@@ -242,20 +243,20 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                         <div className="border-t pt-4 mt-4 space-y-4">
                             <h3 className="text-lg font-semibold">Sehat Card Patient Details</h3>
                             <div className="grid grid-cols-2 gap-4">
-                                <Input id="name" placeholder="Patient Name" defaultValue={sehatCardInfo.name} onChange={handleSehatCardInfoChange} />
-                                <Input id="phone" placeholder="Phone Number" defaultValue={sehatCardInfo.phone} onChange={handleSehatCardInfoChange} />
-                                <Input id="cnic" placeholder="CNIC" defaultValue={sehatCardInfo.cnic} onChange={handleSehatCardInfoChange} />
-                                <Input id="block" placeholder="Block" defaultValue={sehatCardInfo.block} onChange={handleSehatCardInfoChange} />
-                                <Input className="col-span-2" id="sehatCardNumber" placeholder="Sehat Card Number" defaultValue={sehatCardInfo.sehatCardNumber} onChange={handleSehatCardInfoChange} />
+                                <Input id="name" placeholder="Patient Name" value={sehatCardInfo.name} onChange={handleSehatCardInfoChange} />
+                                <Input id="phone" placeholder="Phone Number" value={sehatCardInfo.phone} onChange={handleSehatCardInfoChange} />
+                                <Input id="cnic" placeholder="CNIC" value={sehatCardInfo.cnic} onChange={handleSehatCardInfoChange} />
+                                <Input id="block" placeholder="Block" value={sehatCardInfo.block} onChange={handleSehatCardInfoChange} />
+                                <Input className="col-span-2" id="sehatCardNumber" placeholder="Sehat Card Number" value={sehatCardInfo.sehatCardNumber} onChange={handleSehatCardInfoChange} />
                             </div>
                         </div>
                     )}
                     {isWholesale && (
                         <div className="border-t pt-4 mt-4 space-y-4">
                             <h3 className="text-lg font-semibold">Wholesale Details</h3>
-                            <Input id="bill-to" placeholder="Bill To (Customer Name)" defaultValue={billTo} onChange={(e) => setBillTo(e.target.value)} />
-                            <Input id="received-by" placeholder="Received By" defaultValue={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} />
-                            <Input id="amount-received" type="number" placeholder="Amount Received" defaultValue={cashReceived ?? ''} onChange={(e) => setCashReceived(parseFloat(e.target.value) || null)} />
+                            <Input id="bill-to" placeholder="Bill To (Customer Name)" value={billTo} onChange={(e) => setBillTo(e.target.value)} />
+                            <Input id="received-by" placeholder="Received By" value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} />
+                            <Input id="amount-received" type="number" placeholder="Amount Received" value={cashReceived ?? ''} onChange={(e) => setCashReceived(parseFloat(e.target.value) || null)} />
                             {cashReceived !== null && (
                             <div className="text-center text-lg">
                                 <p>Remaining Amount: <span className="font-bold">PKR {remainingAmount > 0 ? remainingAmount.toFixed(2) : '0.00'}</span></p>
@@ -266,7 +267,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                     {isCashPayment && (
                         <div className="border-t pt-4 mt-4 space-y-2">
                             <Label htmlFor="cash-received">Cash Received</Label>
-                            <Input id="cash-received" type="number" placeholder="e.g., 5000.00" defaultValue={cashReceived ?? ''} onChange={(e) => setCashReceived(parseFloat(e.target.value) || null)} />
+                            <Input id="cash-received" type="number" placeholder="e.g., 5000.00" value={cashReceived ?? ''} onChange={(e) => setCashReceived(parseFloat(e.target.value) || null)} />
                             {cashReceived !== null && (
                             <div className="text-center text-lg">
                                 <p>Change Due: <span className="font-bold">PKR {change > 0 ? change.toFixed(2) : '0.00'}</span></p>
