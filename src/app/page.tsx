@@ -165,17 +165,6 @@ export default function POSPage() {
             </div>
           </header>
           <Tabs value={activeCategory} onValueChange={setActiveCategory} className="flex flex-col flex-1">
-              <TabsList className="mb-2 self-start">
-                 <ScrollArea orientation="horizontal" className="pb-2">
-                    <div className="flex gap-2">
-                        {categories.map((category) => (
-                        <TabsTrigger key={category} value={category} className="capitalize">
-                            {category}
-                        </TabsTrigger>
-                        ))}
-                    </div>
-                </ScrollArea>
-              </TabsList>
               <TabsContent value={activeCategory} className="flex-1">
                  <ScrollArea className="h-full">
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-4">
