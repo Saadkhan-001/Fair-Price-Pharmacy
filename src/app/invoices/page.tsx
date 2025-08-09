@@ -48,7 +48,7 @@ export default function SalesPage() {
     }
 
     const dataToExport = filteredSales.flatMap(sale => 
-        sale.items.map(item => ({
+        (sale.items || []).map(item => ({
             'Order ID': sale.orderId,
             'Date': format(parseISO(sale.date), 'yyyy-MM-dd HH:mm'),
             'Customer': sale.customerName,
@@ -131,7 +131,7 @@ export default function SalesPage() {
                         </TableCell>
                         <TableCell className="font-medium">{sale.orderId}</TableCell>
                         <TableCell>{sale.customerName}</TableCell>
-                        <TableCell>{sale.items.reduce((acc, item) => acc + item.quantity, 0)}</TableCell>
+                        <TableCell>{Array.isArray(sale.items) ? sale.items.reduce((acc, item) => acc + item.quantity, 0) : 0}</TableCell>
                         <TableCell><Badge variant="secondary">{sale.paymentMethod}</Badge></TableCell>
                         <TableCell className="text-right">PKR {sale.totalAmount.toFixed(2)}</TableCell>
                         <TableCell>{format(parseISO(sale.date), 'PPpp')}</TableCell>
