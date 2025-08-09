@@ -31,7 +31,7 @@ export type SalesRecord = {
     productName: string;
     unitsSold: number;
     totalPrice: number;
-    date: string; // YYYY-MM-DD
+    date: string; // ISO 8601 format
 };
 
 export type MedicineItem = {
@@ -170,7 +170,7 @@ interface AppSettingsContextType {
     updateTemplateSettings: (template: 'general' | 'sehatCard' | 'wholesale', newTemplateSettings: Partial<BillSettings>) => void;
     updateInventory: (updatedProducts: Product[]) => void;
     addSaleRecord: (sale: Omit<SalesRecord, 'id'>) => void;
-    addInvoice: (invoice: InvoiceRecord) => void;
+    addInvoice: (invoice: Omit<InvoiceRecord, 'id'>) => void;
     isLoaded: boolean;
     loadAllSettings: (newSettings: AppSettings) => void;
 }
@@ -279,11 +279,15 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
     });
   };
 
-  const addInvoice = (invoice: InvoiceRecord) => {
+  const addInvoice = (invoice: Omit<InvoiceRecord, 'id'>) => {
     setSettingsState(prevSettings => {
+        const newInvoice: InvoiceRecord = {
+            ...invoice,
+            id: `inv_${Date.now()}`
+        };
         const updatedSettings = {
             ...prevSettings,
-            invoices: [...prevSettings.invoices, invoice]
+            invoices: [...prevSettings.invoices, newInvoice]
         };
         persistSettings(updatedSettings);
         return updatedSettings;
