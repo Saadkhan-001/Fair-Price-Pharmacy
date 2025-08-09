@@ -15,6 +15,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAppSettings } from '@/context/app-settings-context';
 import { LoadsheetDialog } from '@/components/loadsheet-dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { AddProductDialog } from '@/components/add-product-dialog';
 
 export type OrderItem = Product & {
   quantity: number;
@@ -25,7 +27,9 @@ export default function POSPage() {
   const [discountPercentage, setDiscountPercentage] = useState(0);
   const [isPaymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const [isLoadsheetDialogOpen, setLoadsheetDialogOpen] = useState(false);
+  const [isAddProductDialogOpen, setAddProductDialogOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [activeCategory, setActiveCategory] = useState('all');
   const { toast } = useToast();
   const { settings, isLoaded } = useAppSettings();
 
@@ -35,14 +39,23 @@ export default function POSPage() {
     }
   }, [isLoaded, settings.defaultDiscountPercentage]);
 
+  const categories = useMemo(() => {
+    const allCategories = ['all', ...Array.from(new Set(settings.inventory.map(p => p.category)))];
+    return allCategories;
+  }, [settings.inventory]);
+
   const filteredProducts = useMemo(() => {
-    if (!searchTerm) {
-      return settings.inventory;
+    let products = settings.inventory;
+    if (activeCategory !== 'all') {
+      products = products.filter(p => p.category === activeCategory);
     }
-    return settings.inventory.filter(product =>
-      product.name.toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  }, [searchTerm, settings.inventory]);
+    if (searchTerm) {
+      products = products.filter(product =>
+        product.name.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+    return products;
+  }, [searchTerm, settings.inventory, activeCategory]);
 
 
   const addToOrder = (product: Product) => {
@@ -143,42 +156,60 @@ export default function POSPage() {
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
                 </div>
+                 <Button variant="outline" onClick={() => setAddProductDialogOpen(true)}>
+                    <PlusCircle className="mr-2 h-4 w-4" /> Add Product
+                </Button>
                 <Button variant="outline" onClick={() => setLoadsheetDialogOpen(true)}>
                     <FileText className="mr-2" /> Daily Loadsheet
                 </Button>
             </div>
           </header>
-          <ScrollArea className="flex-1">
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-              {filteredProducts.map((product) => (
-                <Card
-                  key={product.id}
-                  className={`overflow-hidden transition-all ${product.stock > 0 ? 'cursor-pointer hover:shadow-lg hover:-translate-y-1' : 'opacity-50'}`}
-                  onClick={() => addToOrder(product)}
-                >
-                  <CardContent className="p-0 relative">
-                    <Image
-                      src={product.image}
-                      alt={product.name}
-                      width={300}
-                      height={300}
-                      className="aspect-square object-cover"
-                      data-ai-hint={product.hint}
-                    />
-                    {product.stock === 0 && (
-                       <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                          <p className="text-white font-bold bg-destructive px-2 py-1 rounded">Out of Stock</p>
-                      </div>
-                    )}
-                  </CardContent>
-                  <CardFooter className="p-3 flex-col items-start bg-transparent">
-                    <p className="font-semibold text-sm">{product.name}</p>
-                    <p className="text-xs text-muted-foreground">PKR {product.price.toFixed(2)}</p>
-                  </CardFooter>
-                </Card>
-              ))}
-            </div>
-          </ScrollArea>
+          <Tabs value={activeCategory} onValueChange={setActiveCategory} className="flex flex-col flex-1">
+              <TabsList className="mb-2 self-start">
+                 <ScrollArea orientation="horizontal" className="pb-2">
+                    <div className="flex gap-2">
+                        {categories.map((category) => (
+                        <TabsTrigger key={category} value={category} className="capitalize">
+                            {category}
+                        </TabsTrigger>
+                        ))}
+                    </div>
+                </ScrollArea>
+              </TabsList>
+              <TabsContent value={activeCategory} className="flex-1">
+                 <ScrollArea className="h-full">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                    {filteredProducts.map((product) => (
+                        <Card
+                        key={product.id}
+                        className={`overflow-hidden transition-all ${product.stock > 0 ? 'cursor-pointer hover:shadow-lg hover:-translate-y-1' : 'opacity-50'}`}
+                        onClick={() => addToOrder(product)}
+                        >
+                        <CardContent className="p-0 relative">
+                            <Image
+                            src={product.image}
+                            alt={product.name}
+                            width={300}
+                            height={300}
+                            className="aspect-square object-cover"
+                            data-ai-hint={product.hint}
+                            />
+                            {product.stock === 0 && (
+                            <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                                <p className="text-white font-bold bg-destructive px-2 py-1 rounded">Out of Stock</p>
+                            </div>
+                            )}
+                        </CardContent>
+                        <CardFooter className="p-3 flex-col items-start bg-transparent">
+                            <p className="font-semibold text-sm">{product.name}</p>
+                            <p className="text-xs text-muted-foreground">PKR {product.price.toFixed(2)}</p>
+                        </CardFooter>
+                        </Card>
+                    ))}
+                    </div>
+                </ScrollArea>
+              </TabsContent>
+          </Tabs>
         </div>
 
         <Card className="lg:col-span-1 m-4 rounded-xl shadow-lg flex flex-col bg-transparent">
@@ -270,6 +301,7 @@ export default function POSPage() {
       </div>
       
       <LoadsheetDialog isOpen={isLoadsheetDialogOpen} onOpenChange={setLoadsheetDialogOpen} />
+      <AddProductDialog isOpen={isAddProductDialogOpen} onOpenChange={setAddProductDialogOpen} />
 
       <PaymentDialog
         isOpen={isPaymentDialogOpen}

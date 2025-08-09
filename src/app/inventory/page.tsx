@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { PlusCircle, Printer, Download, Upload, Search, Trash2, Pencil } from 'lucide-react';
+import { PlusCircle, Printer, Download, Upload, Search, Trash2, Pencil, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -18,7 +18,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { EditProductDialog } from '@/components/edit-product-dialog';
-
+import { AddProductDialog } from '@/components/add-product-dialog';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 type FilterType = 'all' | 'lowStock' | 'shortExpiry';
 
@@ -26,6 +27,7 @@ export default function InventoryPage() {
   const { settings, isLoaded, updateInventory } = useAppSettings();
   const [clientLoaded, setClientLoaded] = useState(false);
   const [isPrintDialogOpen, setPrintDialogOpen] = useState(false);
+  const [isAddDialogOpen, setAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [productToEdit, setProductToEdit] = useState<Product | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -59,7 +61,10 @@ export default function InventoryPage() {
 
     if (searchTerm) {
        inventory = inventory.filter(product =>
-        product.name.toLowerCase().includes(searchTerm.toLowerCase())
+        product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        product.category.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        product.manufacturer.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        product.batchNumber?.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
 
@@ -177,10 +182,10 @@ export default function InventoryPage() {
                 <input type="file" id="import-file" className="hidden" accept=".xlsx, .xls" onChange={handleImport} />
               </label>
             </Button>
-            <Button onClick={() => setPrintDialogOpen(true)}>
+            <Button onClick={() => setPrintDialogOpen(true)} disabled={numSelected === 0}>
               <Printer className="mr-2 h-4 w-4" /> Print Labels
             </Button>
-            <Button>
+            <Button onClick={() => setAddDialogOpen(true)}>
               <PlusCircle className="mr-2 h-4 w-4" /> Add Product
             </Button>
           </div>
@@ -203,7 +208,7 @@ export default function InventoryPage() {
                 <div className="relative w-full md:w-auto">
                   <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
-                    placeholder="Search by product name..."
+                    placeholder="Search by name, category, etc..."
                     className="pl-8"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
@@ -256,6 +261,7 @@ export default function InventoryPage() {
                         <TableHead>Manufacturer</TableHead>
                         <TableHead>Batch #</TableHead>
                         <TableHead className="text-right">Price (PKR)</TableHead>
+                        <TableHead className="text-right">Profit Margin</TableHead>
                         <TableHead className="text-center">Stock</TableHead>
                         <TableHead>Stock Status</TableHead>
                         <TableHead>Expiry</TableHead>
@@ -266,6 +272,7 @@ export default function InventoryPage() {
                       {filteredInventory.map((product) => {
                         const stockStatus = getStockStatus(product.stock);
                         const expiryStatus = getExpiryStatus(product.expiryDate);
+                        const profitMargin = product.price && product.costPrice ? ((product.price - product.costPrice) / product.price) * 100 : 0;
                         
                         let rowClass = '';
                         if (product.expiryDate) {
@@ -297,6 +304,9 @@ export default function InventoryPage() {
                             <TableCell>{product.manufacturer}</TableCell>
                             <TableCell>{product.batchNumber}</TableCell>
                             <TableCell className="text-right">{product.price.toFixed(2)}</TableCell>
+                            <TableCell className={`text-right font-medium ${profitMargin < 10 ? 'text-destructive' : 'text-green-600'}`}>
+                                {profitMargin > 0 ? `${profitMargin.toFixed(1)}%` : 'N/A'}
+                            </TableCell>
                             <TableCell className="text-center">{product.stock}</TableCell>
                             <TableCell>
                               <Badge variant={stockStatus.text === 'Critically Low' ? 'destructive' : stockStatus.variant}>
@@ -304,9 +314,18 @@ export default function InventoryPage() {
                               </Badge>
                             </TableCell>
                             <TableCell>
-                              <Badge variant={expiryStatus.variant}>
-                                {expiryStatus.text}
-                              </Badge>
+                                <TooltipProvider>
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <Badge variant={expiryStatus.variant}>
+                                                {expiryStatus.text}
+                                            </Badge>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            {expiryStatus.text.startsWith('Expired') ? 'This product has passed its expiry date.' : `Expires on ${format(parseISO(product.expiryDate), 'PPP')}`}
+                                        </TooltipContent>
+                                    </Tooltip>
+                                </TooltipProvider>
                             </TableCell>
                             <TableCell className="text-right">
                                 <Button variant="ghost" size="icon" onClick={() => handleEditProduct(product)}>
@@ -336,6 +355,10 @@ export default function InventoryPage() {
             product={productToEdit}
         />
       )}
+      <AddProductDialog
+        isOpen={isAddDialogOpen}
+        onOpenChange={setAddDialogOpen}
+      />
     </>
   );
 }
