@@ -118,27 +118,29 @@ export function AppSidebar() {
         </SidebarContent>
         <SidebarFooter>
            <SidebarMenu>
-               <SidebarMenuItem>
-                <SidebarMenuButton
-                  onClick={handleImportData}
-                  tooltip={{ children: 'Import Data' }}
-                  className="justify-start"
-                >
-                    <Upload className="size-5" />
-                    <span>Import Data</span>
-                </SidebarMenuButton>
+               <SidebarMenuItem className="p-0">
+                  <div className="flex items-center justify-center gap-2 w-full p-2 group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:flex-col">
+                      <SidebarMenuButton
+                        onClick={handleImportData}
+                        tooltip={{ children: 'Import Data' }}
+                        className="flex-1 justify-center !p-2"
+                        size="sm"
+                      >
+                          <Upload className="size-4" />
+                          <span className="group-data-[collapsible=icon]:hidden">Import</span>
+                      </SidebarMenuButton>
+                      <SidebarMenuButton
+                        onClick={() => setExportDialogOpen(true)}
+                        tooltip={{ children: 'Export Data' }}
+                        className="flex-1 justify-center !p-2"
+                        size="sm"
+                      >
+                          <Download className="size-4" />
+                          <span className="group-data-[collapsible=icon]:hidden">Export</span>
+                      </SidebarMenuButton>
+                  </div>
               </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  onClick={() => setExportDialogOpen(true)}
-                  tooltip={{ children: 'Export Data' }}
-                  className="justify-start"
-                >
-                    <Download className="size-5" />
-                    <span>Export Data</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarSeparator className="my-1" />
+              <SidebarSeparator className="my-2" />
               <SidebarMenuItem>
                 <SidebarMenuButton
                   onClick={handleSettingsClick}
