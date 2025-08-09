@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { CheckCircle } from 'lucide-react';
+import { CheckCircle, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from './ui/input';
@@ -100,11 +100,11 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     
     setTimeout(() => {
       setPaymentStatus('success');
-      onPaymentSuccess();
     }, 200);
   };
 
   const handleNewSale = () => {
+    onPaymentSuccess();
     onOpenChange(false);
     setTimeout(() => {
       setPaymentStatus('pending');
@@ -169,8 +169,39 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl p-0">
-        {paymentStatus === 'pending' || paymentStatus === 'processing' ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 max-h-[80vh]">
+        {paymentStatus === 'success' ? (
+            <div className="flex flex-col items-center justify-center text-center p-8">
+                <CheckCircle className="h-16 w-16 text-green-500 mb-4" />
+                <h2 className="text-2xl font-bold mb-2">Payment Successful!</h2>
+                {isCashPayment && <p className="text-muted-foreground mb-6">Change due: PKR {change > 0 ? change.toFixed(2) : '0.00'}</p>}
+                <div className="w-full max-w-sm mx-auto mb-6 p-2 border rounded-lg bg-background">
+                    <div id="bill-to-print">
+                        <BillView 
+                          order={order} 
+                          total={total}
+                          discount={isSehatCard ? 0 : discount}
+                          billSettings={selectedBillSettings}
+                          orderId={orderId}
+                          paymentMethod={isSehatCard ? 'Sehat Card' : paymentMethod}
+                          cashierName={cashierName}
+                          sehatCardInfo={isSehatCard ? finalSehatCardInfo : undefined}
+                          receivedBy={isWholesale ? receivedBy : undefined}
+                          billTo={isWholesale ? billTo : undefined}
+                          receivedAmount={isWholesale ? cashReceived ?? undefined : undefined}
+                          remainingAmount={isWholesale ? remainingAmount : undefined}
+                          templateType={billTemplate}
+                        />
+                    </div>
+                </div>
+                <div className="flex w-full max-w-sm mx-auto space-x-4">
+                  <Button variant="outline" className="w-full" onClick={handlePrintReceipt}>
+                    <Printer className="mr-2 h-4 w-4" /> Print Bill
+                  </Button>
+                  <Button className="w-full" onClick={handleNewSale}>New Sale</Button>
+                </div>
+              </div>
+        ) : (
+          <div className="grid grid-cols-2 max-h-[80vh]">
             {/* Left Panel: Payment Form */}
             <div className="flex flex-col">
               <DialogHeader className="p-6 pb-2">
@@ -284,35 +315,6 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                     />
                 </div>
               </ScrollArea>
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center text-center p-8">
-            <CheckCircle className="h-16 w-16 text-green-500 mb-4" />
-            <h2 className="text-2xl font-bold mb-2">Payment Successful!</h2>
-            {isCashPayment && <p className="text-muted-foreground mb-6">Change due: PKR {change > 0 ? change.toFixed(2) : '0.00'}</p>}
-            <div className="w-full max-w-sm mx-auto mb-6 p-2 border rounded-lg bg-background">
-                <div id="bill-to-print">
-                    <BillView 
-                      order={order} 
-                      total={total}
-                      discount={isSehatCard ? 0 : discount}
-                      billSettings={selectedBillSettings}
-                      orderId={orderId}
-                      paymentMethod={isSehatCard ? 'Sehat Card' : paymentMethod}
-                      cashierName={cashierName}
-                      sehatCardInfo={isSehatCard ? finalSehatCardInfo : undefined}
-                      receivedBy={isWholesale ? receivedBy : undefined}
-                      billTo={isWholesale ? billTo : undefined}
-                      receivedAmount={isWholesale ? cashReceived ?? undefined : undefined}
-                      remainingAmount={isWholesale ? remainingAmount : undefined}
-                      templateType={billTemplate}
-                    />
-                </div>
-            </div>
-            <div className="flex w-full max-w-sm mx-auto space-x-4">
-              <Button variant="outline" className="w-full" onClick={handlePrintReceipt}>Print Bill</Button>
-              <Button className="w-full" onClick={handleNewSale}>New Sale</Button>
             </div>
           </div>
         )}
