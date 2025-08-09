@@ -293,3 +293,5 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     </Dialog>
   );
 }
+
+    
