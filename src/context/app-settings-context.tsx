@@ -3,6 +3,7 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { products as initialProducts, type Product } from '@/lib/products';
+import type { OrderItem } from '@/app/page';
 
 export interface SehatCardPatientInfo {
   name: string;
@@ -27,11 +28,14 @@ export interface BillSettings {
 export type SalesRecord = {
     id: string;
     orderId: string;
-    productId: string;
-    productName: string;
-    unitsSold: number;
-    totalPrice: number;
     date: string; // ISO 8601 format
+    items: OrderItem[];
+    subtotal: number;
+    discount: number;
+    totalAmount: number;
+    paymentMethod: string;
+    cashier: string;
+    customerName: string;
 };
 
 export type MedicineItem = {
@@ -170,7 +174,6 @@ interface AppSettingsContextType {
     updateTemplateSettings: (template: 'general' | 'sehatCard' | 'wholesale', newTemplateSettings: Partial<BillSettings>) => void;
     updateInventory: (updatedProducts: Product[]) => void;
     addSaleRecord: (sale: Omit<SalesRecord, 'id'>) => void;
-    addInvoice: (invoice: Omit<InvoiceRecord, 'id'>) => void;
     isLoaded: boolean;
     loadAllSettings: (newSettings: AppSettings) => void;
 }
@@ -279,28 +282,12 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
     });
   };
 
-  const addInvoice = (invoice: Omit<InvoiceRecord, 'id'>) => {
-    setSettingsState(prevSettings => {
-        const newInvoice: InvoiceRecord = {
-            ...invoice,
-            id: `inv_${Date.now()}`
-        };
-        const updatedSettings = {
-            ...prevSettings,
-            invoices: [...prevSettings.invoices, newInvoice]
-        };
-        persistSettings(updatedSettings);
-        return updatedSettings;
-    });
-  };
-
   const value = { 
     settings,
     setSettings,
     updateTemplateSettings,
     updateInventory,
     addSaleRecord,
-    addInvoice,
     isLoaded,
     loadAllSettings
   };

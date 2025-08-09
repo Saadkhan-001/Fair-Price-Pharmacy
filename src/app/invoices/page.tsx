@@ -1,8 +1,8 @@
 
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
-import { Download, Calendar as CalendarIcon } from 'lucide-react';
+import React, { useState, useMemo, useCallback } from 'react';
+import { Download, Calendar as CalendarIcon, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -14,6 +14,8 @@ import { useToast } from '@/hooks/use-toast';
 import { useAppSettings } from '@/context/app-settings-context';
 import type { SalesRecord } from '@/context/app-settings-context';
 import * as XLSX from 'xlsx';
+import { Badge } from '@/components/ui/badge';
+import Image from 'next/image';
 
 export default function SalesPage() {
   const { settings } = useAppSettings();
@@ -21,6 +23,7 @@ export default function SalesPage() {
     from: startOfMonth(new Date()),
     to: new Date(),
   });
+  const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
   const { toast } = useToast();
 
   const filteredSales = useMemo(() => {
@@ -43,7 +46,27 @@ export default function SalesPage() {
       });
       return;
     }
-    const worksheet = XLSX.utils.json_to_sheet(filteredSales);
+
+    const dataToExport = filteredSales.flatMap(sale => 
+        sale.items.map(item => ({
+            'Order ID': sale.orderId,
+            'Date': format(parseISO(sale.date), 'yyyy-MM-dd HH:mm'),
+            'Customer': sale.customerName,
+            'Cashier': sale.cashier,
+            'Payment Method': sale.paymentMethod,
+            'Product ID': item.id,
+            'Product Name': item.name,
+            'Category': item.category,
+            'Quantity': item.quantity,
+            'Price per Unit': item.price,
+            'Item Subtotal': item.price * item.quantity,
+            'Order Subtotal': sale.subtotal,
+            'Order Discount': sale.discount,
+            'Order Total': sale.totalAmount,
+        }))
+    );
+
+    const worksheet = XLSX.utils.json_to_sheet(dataToExport);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Sales Data');
     XLSX.writeFile(workbook, `sales-report-${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
@@ -53,6 +76,10 @@ export default function SalesPage() {
     });
   }, [filteredSales, toast]);
   
+  const toggleRow = (orderId: string) => {
+    setExpandedRows(prev => ({ ...prev, [orderId]: !prev[orderId] }));
+  };
+
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
       <div className="flex items-center justify-between">
@@ -76,7 +103,7 @@ export default function SalesPage() {
                   </PopoverContent>
                 </Popover>
                 <Button onClick={handleExport}>
-                    <Download className="mr-2 h-4 w-4" /> Export to CSV
+                    <Download className="mr-2 h-4 w-4" /> Export to Excel
                 </Button>
             </div>
         </CardHeader>
@@ -84,26 +111,69 @@ export default function SalesPage() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-[50px]"></TableHead>
                 <TableHead>Order ID</TableHead>
-                <TableHead>Product Name</TableHead>
-                <TableHead>Units Sold</TableHead>
-                <TableHead>Total Price</TableHead>
+                <TableHead>Customer</TableHead>
+                <TableHead>Items</TableHead>
+                <TableHead>Payment Method</TableHead>
+                <TableHead className="text-right">Total</TableHead>
                 <TableHead>Date</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredSales.map((sale) => (
-                <TableRow key={sale.id}>
-                  <TableCell className="font-medium">{sale.orderId}</TableCell>
-                  <TableCell>{sale.productName}</TableCell>
-                  <TableCell>{sale.unitsSold}</TableCell>
-                  <TableCell className="text-right">PKR {sale.totalPrice.toFixed(2)}</TableCell>
-                  <TableCell>{format(parseISO(sale.date), 'PPpp')}</TableCell>
-                </TableRow>
+                <React.Fragment key={sale.id}>
+                    <TableRow className="cursor-pointer" onClick={() => toggleRow(sale.orderId)}>
+                        <TableCell>
+                            <Button variant="ghost" size="icon">
+                                <ChevronDown className={`h-4 w-4 transition-transform ${expandedRows[sale.orderId] ? 'rotate-180' : ''}`} />
+                            </Button>
+                        </TableCell>
+                        <TableCell className="font-medium">{sale.orderId}</TableCell>
+                        <TableCell>{sale.customerName}</TableCell>
+                        <TableCell>{sale.items.reduce((acc, item) => acc + item.quantity, 0)}</TableCell>
+                        <TableCell><Badge variant="secondary">{sale.paymentMethod}</Badge></TableCell>
+                        <TableCell className="text-right">PKR {sale.totalAmount.toFixed(2)}</TableCell>
+                        <TableCell>{format(parseISO(sale.date), 'PPpp')}</TableCell>
+                    </TableRow>
+                    {expandedRows[sale.orderId] && (
+                        <TableRow className="bg-muted/50 hover:bg-muted/50">
+                            <TableCell colSpan={7} className="p-0">
+                                <div className="p-4">
+                                    <h4 className="font-semibold mb-2 ml-4">Items for Order #{sale.orderId}</h4>
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead className="w-[64px]"></TableHead>
+                                                <TableHead>Product</TableHead>
+                                                <TableHead className="text-center">Quantity</TableHead>
+                                                <TableHead className="text-right">Unit Price</TableHead>
+                                                <TableHead className="text-right">Subtotal</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {sale.items.map(item => (
+                                                <TableRow key={item.id}>
+                                                    <TableCell>
+                                                        <Image src={item.image} alt={item.name} width={40} height={40} className="rounded-md" />
+                                                    </TableCell>
+                                                    <TableCell>{item.name}</TableCell>
+                                                    <TableCell className="text-center">{item.quantity}</TableCell>
+                                                    <TableCell className="text-right">PKR {item.price.toFixed(2)}</TableCell>
+                                                    <TableCell className="text-right">PKR {(item.price * item.quantity).toFixed(2)}</TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </div>
+                            </TableCell>
+                        </TableRow>
+                    )}
+                </React.Fragment>
               ))}
                 {filteredSales.length === 0 && (
                     <TableRow>
-                        <TableCell colSpan={5} className="h-24 text-center">
+                        <TableCell colSpan={7} className="h-24 text-center">
                             No sales records found for the selected period.
                         </TableCell>
                     </TableRow>

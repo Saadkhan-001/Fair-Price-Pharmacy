@@ -49,7 +49,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   const [receivedBy, setReceivedBy] = useState('');
   const [billTo, setBillTo] = useState('');
 
-  const { settings, setSettings, updateInventory, addSaleRecord, addInvoice } = useAppSettings();
+  const { settings, setSettings, updateInventory, addSaleRecord } = useAppSettings();
   const { toast } = useToast();
   
   const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
@@ -94,38 +94,34 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     setPaymentStatus('processing');
     setOrderId(finalOrderId);
     
-    // Decrement stock and record sales
+    // Decrement stock
     const newInventory = [...settings.inventory];
     order.forEach(orderItem => {
         const productIndex = newInventory.findIndex(p => p.id === orderItem.id);
         if (productIndex !== -1) {
             newInventory[productIndex].stock -= orderItem.quantity;
         }
-
-        addSaleRecord({
-            orderId: finalOrderId,
-            productId: orderItem.id,
-            productName: orderItem.name,
-            unitsSold: orderItem.quantity,
-            totalPrice: orderItem.price * orderItem.quantity,
-            date: new Date().toISOString(),
-        });
     });
     updateInventory(newInventory);
 
-    const newSettings: any = { nextOrderNumber: settings.nextOrderNumber + 1 };
-    
-    // Add to invoices
-    addInvoice({
-        id: finalOrderId,
-        customerName: isSehatCard ? sehatCardInfo.name : isWholesale ? billTo : 'Walk-in Customer',
-        customerEmail: '',
+    const customerName = isSehatCard ? sehatCardInfo.name : isWholesale ? billTo : 'Walk-in Customer';
+
+    // Record Sale
+    addSaleRecord({
+        orderId: finalOrderId,
         date: new Date().toISOString(),
-        dueDate: new Date().toISOString(),
-        amount: total,
-        status: (isWholesale && remainingAmount > 0) ? 'Pending' : 'Paid',
+        items: order,
+        subtotal: subtotal,
+        discount: isSehatCard ? 0 : discount,
+        totalAmount: total,
+        paymentMethod: isSehatCard ? 'Sehat Card' : paymentMethod,
+        cashier: cashierName,
+        customerName: customerName,
     });
 
+
+    const newSettings: any = { nextOrderNumber: settings.nextOrderNumber + 1 };
+    
     if (isSehatCard) {
         const newVisitId = `${settings.visitIdPrefix || 'V'}-${settings.nextVisitId}`;
         const finalInfo = { ...sehatCardInfo, visitNumber: newVisitId };
