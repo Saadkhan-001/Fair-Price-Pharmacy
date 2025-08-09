@@ -45,6 +45,7 @@ export function AppSidebar() {
     { href: '/returns', label: 'Returns', icon: Undo2 },
     { href: '/loadsheet', label: 'Loadsheet', icon: FileSpreadsheet },
     { href: '/distributors', label: 'Distributors', icon: Truck },
+    { href: '/team', label: 'Team', icon: Users },
   ];
 
   const handleSettingsClick = () => {
