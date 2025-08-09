@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
@@ -130,13 +129,13 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     const printContent = document.getElementById('bill-to-print');
     if (printContent) {
       const styles = Array.from(document.styleSheets)
-        .map(s => (s.href ? `@import url(${s.href});` : Array.from(s.cssRules).map(r => r.cssText).join('\n')))
-        .join('\n');
+        .map(s => (s.href ? `<link rel="stylesheet" href="${s.href}">` : `<style>${Array.from(s.cssRules).map(r => r.cssText).join('\\n')}</style>`))
+        .join('\\n');
 
       const printWindow = window.open('', '', 'height=600,width=800');
       printWindow?.document.write('<html><head><title>Print Bill</title>');
+      printWindow?.document.write(styles);
       printWindow?.document.write('<style>body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }</style>');
-      printWindow?.document.write(`<style>${styles}</style>`);
       printWindow?.document.write('</head><body>');
       printWindow?.document.write(printContent.innerHTML);
       printWindow?.document.write('</body></html>');
