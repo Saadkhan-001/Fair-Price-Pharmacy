@@ -388,7 +388,7 @@ const SidebarSeparator = React.forwardRef<
     <Separator
       ref={ref}
       data-sidebar="separator"
-      className={cn("my-0 bg-sidebar-border group-data-[collapsible=icon]:mx-2", className)}
+      className={cn("my-0 bg-sidebar-border", className)}
       {...props}
     />
   )
