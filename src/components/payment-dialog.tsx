@@ -4,7 +4,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { CheckCircle, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { BillView } from './bill-view';
@@ -12,6 +12,7 @@ import type { OrderItem } from '@/app/page';
 import { useAppSettings, type SehatCardPatientInfo } from '@/context/app-settings-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { ScrollArea } from './ui/scroll-area';
+import { Separator } from './ui/separator';
 
 interface PaymentDialogProps {
   isOpen: boolean;
@@ -94,6 +95,30 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
         const finalInfo = { ...sehatCardInfo, visitNumber: newVisitId };
         setFinalSehatCardInfo(finalInfo);
         newSettings.nextVisitId = settings.nextVisitId + 1;
+        newSettings.sehatCardRecords = [...settings.sehatCardRecords, {
+            name: finalInfo.name,
+            phoneNumber: finalInfo.phone,
+            cnicNumber: finalInfo.cnic,
+            block: finalInfo.block,
+            sehatCardNumber: finalInfo.sehatCardNumber,
+            billNumber: finalOrderId,
+            billAmount: total,
+            billDate: new Date().toISOString(),
+            medicines: order.map(item => ({ name: item.name, price: item.price * item.quantity })),
+        }];
+    }
+
+    if (isWholesale) {
+        newSettings.wholesaleRecords = [...settings.wholesaleRecords, {
+            medicines: order.map(item => item.name).join(', '),
+            units: order.reduce((acc, item) => acc + item.quantity, 0),
+            totalAmount: total,
+            paidAmount: cashReceived || 0,
+            billNumber: finalOrderId,
+            receivedBy: receivedBy,
+            billedTo: billTo,
+            date: new Date().toISOString().split('T')[0],
+        }];
     }
     
     setSettings(newSettings);
@@ -169,8 +194,96 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
-        {paymentStatus === 'success' ? (
-            <div className="flex flex-col items-center justify-center text-center p-4">
+        {paymentStatus === 'pending' ? (
+          <>
+            <DialogHeader>
+              <DialogTitle className="text-2xl">Payment</DialogTitle>
+            </DialogHeader>
+            <div className="py-4 space-y-4 max-h-[70vh] overflow-y-auto px-1">
+                <div className="text-center px-6">
+                    <p className="text-muted-foreground">Total Amount Due</p>
+                    <p className="text-4xl font-bold">PKR {total.toFixed(2)}</p>
+                </div>
+                
+                <div className="px-6 space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="cashier">Cashier</Label>
+                            <Select defaultValue={cashierName} onValueChange={setCashierName}>
+                            <SelectTrigger id="cashier"><SelectValue placeholder="Select cashier" /></SelectTrigger>
+                            <SelectContent>
+                                {(settings.cashiers || []).map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                            </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="payment-method">Payment Method</Label>
+                            <Select defaultValue={paymentMethod} onValueChange={setPaymentMethod}>
+                            <SelectTrigger id="payment-method"><SelectValue placeholder="Select method" /></SelectTrigger>
+                            <SelectContent>
+                                {(settings.paymentMethods || []).map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                            </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="bill-template">Bill Template</Label>
+                        <Select defaultValue={billTemplate} onValueChange={(v) => setBillTemplate(v as BillTemplateType)}>
+                            <SelectTrigger id="bill-template"><SelectValue placeholder="Select template" /></SelectTrigger>
+                            <SelectContent>
+                            <SelectItem value="general">General</SelectItem>
+                            <SelectItem value="sehatCard">Sehat Card</SelectItem>
+                            <SelectItem value="wholesale">Wholesale</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+
+                    {isSehatCard && (
+                        <div className="border-t pt-4 mt-4 space-y-4">
+                            <h3 className="text-lg font-semibold">Sehat Card Patient Details</h3>
+                            <div className="grid grid-cols-2 gap-4">
+                                <Input id="name" placeholder="Patient Name" defaultValue={sehatCardInfo.name} onChange={handleSehatCardInfoChange} />
+                                <Input id="phone" placeholder="Phone Number" defaultValue={sehatCardInfo.phone} onChange={handleSehatCardInfoChange} />
+                                <Input id="cnic" placeholder="CNIC" defaultValue={sehatCardInfo.cnic} onChange={handleSehatCardInfoChange} />
+                                <Input id="block" placeholder="Block" defaultValue={sehatCardInfo.block} onChange={handleSehatCardInfoChange} />
+                                <Input className="col-span-2" id="sehatCardNumber" placeholder="Sehat Card Number" defaultValue={sehatCardInfo.sehatCardNumber} onChange={handleSehatCardInfoChange} />
+                            </div>
+                        </div>
+                    )}
+                    {isWholesale && (
+                        <div className="border-t pt-4 mt-4 space-y-4">
+                            <h3 className="text-lg font-semibold">Wholesale Details</h3>
+                            <Input id="bill-to" placeholder="Bill To (Customer Name)" defaultValue={billTo} onChange={(e) => setBillTo(e.target.value)} />
+                            <Input id="received-by" placeholder="Received By" defaultValue={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} />
+                            <Input id="amount-received" type="number" placeholder="Amount Received" defaultValue={cashReceived ?? ''} onChange={(e) => setCashReceived(parseFloat(e.target.value) || null)} />
+                            {cashReceived !== null && (
+                            <div className="text-center text-lg">
+                                <p>Remaining Amount: <span className="font-bold">PKR {remainingAmount > 0 ? remainingAmount.toFixed(2) : '0.00'}</span></p>
+                            </div>
+                            )}
+                        </div>
+                    )}
+                    {isCashPayment && (
+                        <div className="border-t pt-4 mt-4 space-y-2">
+                            <Label htmlFor="cash-received">Cash Received</Label>
+                            <Input id="cash-received" type="number" placeholder="e.g., 5000.00" defaultValue={cashReceived ?? ''} onChange={(e) => setCashReceived(parseFloat(e.target.value) || null)} />
+                            {cashReceived !== null && (
+                            <div className="text-center text-lg">
+                                <p>Change Due: <span className="font-bold">PKR {change > 0 ? change.toFixed(2) : '0.00'}</span></p>
+                            </div>
+                            )}
+                        </div>
+                    )}
+                </div>
+            </div>
+            <DialogFooter>
+                <Button className="w-full text-lg py-6" onClick={handlePayment} disabled={isActionDisabled()}>
+                  {paymentStatus === 'processing' ? 'Processing...' : `Finalize Payment`}
+                </Button>
+            </DialogFooter>
+          </>
+        ) : (
+             <div className="flex flex-col items-center justify-center text-center p-4">
                 <CheckCircle className="h-16 w-16 text-green-500 mb-4" />
                 <h2 className="text-2xl font-bold mb-2">Payment Successful!</h2>
                 {isCashPayment && <p className="text-muted-foreground mb-6">Change due: PKR {change > 0 ? change.toFixed(2) : '0.00'}</p>}
@@ -200,98 +313,8 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                   <Button className="w-full" onClick={handleNewSale}>New Sale</Button>
                 </div>
               </div>
-        ) : (
-          <>
-            <DialogHeader>
-                <DialogTitle className="text-2xl">Payment</DialogTitle>
-            </DialogHeader>
-            <div className="py-4 space-y-4 max-h-[70vh] overflow-y-auto px-1">
-                <div className="text-center px-6">
-                    <p className="text-muted-foreground">Total Amount Due</p>
-                    <p className="text-4xl font-bold">PKR {total.toFixed(2)}</p>
-                </div>
-                
-                <div className="px-6 space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="cashier">Cashier</Label>
-                            <Select value={cashierName} onValueChange={setCashierName}>
-                            <SelectTrigger id="cashier"><SelectValue placeholder="Select cashier" /></SelectTrigger>
-                            <SelectContent>
-                                {(settings.cashiers || []).map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                            </SelectContent>
-                            </Select>
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="payment-method">Payment Method</Label>
-                            <Select value={paymentMethod} onValueChange={setPaymentMethod}>
-                            <SelectTrigger id="payment-method"><SelectValue placeholder="Select method" /></SelectTrigger>
-                            <SelectContent>
-                                {(settings.paymentMethods || []).map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
-                            </SelectContent>
-                            </Select>
-                        </div>
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="bill-template">Bill Template</Label>
-                        <Select value={billTemplate} onValueChange={(v) => setBillTemplate(v as BillTemplateType)}>
-                            <SelectTrigger id="bill-template"><SelectValue placeholder="Select template" /></SelectTrigger>
-                            <SelectContent>
-                            <SelectItem value="general">General</SelectItem>
-                            <SelectItem value="sehatCard">Sehat Card</SelectItem>
-                            <SelectItem value="wholesale">Wholesale</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-
-                    {isSehatCard && (
-                        <div className="border-t pt-4 mt-4 space-y-4">
-                            <h3 className="text-lg font-semibold">Sehat Card Patient Details</h3>
-                            <div className="grid grid-cols-2 gap-4">
-                                <Input id="name" placeholder="Patient Name" value={sehatCardInfo.name} onChange={handleSehatCardInfoChange} />
-                                <Input id="phone" placeholder="Phone Number" value={sehatCardInfo.phone} onChange={handleSehatCardInfoChange} />
-                                <Input id="cnic" placeholder="CNIC" value={sehatCardInfo.cnic} onChange={handleSehatCardInfoChange} />
-                                <Input id="block" placeholder="Block" value={sehatCardInfo.block} onChange={handleSehatCardInfoChange} />
-                                <Input className="col-span-2" id="sehatCardNumber" placeholder="Sehat Card Number" value={sehatCardInfo.sehatCardNumber} />
-                            </div>
-                        </div>
-                    )}
-                    {isWholesale && (
-                        <div className="border-t pt-4 mt-4 space-y-4">
-                            <h3 className="text-lg font-semibold">Wholesale Details</h3>
-                            <Input id="bill-to" placeholder="Bill To (Customer Name)" value={billTo} onChange={(e) => setBillTo(e.target.value)} />
-                            <Input id="received-by" placeholder="Received By" value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} />
-                            <Input id="amount-received" type="number" placeholder="Amount Received" value={cashReceived ?? ''} onChange={(e) => setCashReceived(parseFloat(e.target.value) || null)} />
-                            {cashReceived !== null && (
-                            <div className="text-center text-lg">
-                                <p>Remaining Amount: <span className="font-bold">PKR {remainingAmount > 0 ? remainingAmount.toFixed(2) : '0.00'}</span></p>
-                            </div>
-                            )}
-                        </div>
-                    )}
-                    {isCashPayment && (
-                        <div className="border-t pt-4 mt-4 space-y-2">
-                            <Label htmlFor="cash-received">Cash Received</Label>
-                            <Input id="cash-received" type="number" placeholder="e.g., 5000.00" value={cashReceived ?? ''} onChange={(e) => setCashReceived(parseFloat(e.target.value) || null)} />
-                            {cashReceived !== null && (
-                            <div className="text-center text-lg">
-                                <p>Change Due: <span className="font-bold">PKR {change > 0 ? change.toFixed(2) : '0.00'}</span></p>
-                            </div>
-                            )}
-                        </div>
-                    )}
-                </div>
-            </div>
-            <DialogFooter>
-                <Button className="w-full text-lg py-6" onClick={handlePayment} disabled={isActionDisabled()}>
-                  {paymentStatus === 'processing' ? 'Processing...' : `Finalize Payment`}
-                </Button>
-            </DialogFooter>
-          </>
         )}
       </DialogContent>
     </Dialog>
   );
 }
-
-    
