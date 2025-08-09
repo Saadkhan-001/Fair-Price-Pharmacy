@@ -12,7 +12,7 @@ import type { OrderItem } from '@/app/page';
 import { useAppSettings, type SehatCardPatientInfo } from '@/context/app-settings-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { ScrollArea } from './ui/scroll-area';
-import html2canvas from 'html2canvas';
+import { useToast } from '@/hooks/use-toast';
 
 interface PaymentDialogProps {
   isOpen: boolean;
@@ -49,7 +49,8 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   const [receivedBy, setReceivedBy] = useState('');
   const [billTo, setBillTo] = useState('');
 
-  const { settings, setSettings, updateInventory, addSaleRecord } = useAppSettings();
+  const { settings, setSettings, updateInventory, addSaleRecord, addInvoice } = useAppSettings();
+  const { toast } = useToast();
   
   const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const isWholesale = billTemplate === 'wholesale';
@@ -107,13 +108,24 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
             productName: orderItem.name,
             unitsSold: orderItem.quantity,
             totalPrice: orderItem.price * orderItem.quantity,
-            date: new Date().toISOString().split('T')[0],
+            date: new Date().toISOString(),
         });
     });
     updateInventory(newInventory);
 
     const newSettings: any = { nextOrderNumber: settings.nextOrderNumber + 1 };
     
+    // Add to invoices
+    addInvoice({
+        id: finalOrderId,
+        customerName: isSehatCard ? sehatCardInfo.name : isWholesale ? billTo : 'Walk-in Customer',
+        customerEmail: '',
+        date: new Date().toISOString(),
+        dueDate: new Date().toISOString(),
+        amount: total,
+        status: (isWholesale && remainingAmount > 0) ? 'Pending' : 'Paid',
+    });
+
     if (isSehatCard) {
         const newVisitId = `${settings.visitIdPrefix || 'V'}-${settings.nextVisitId}`;
         const finalInfo = { ...sehatCardInfo, visitNumber: newVisitId };
@@ -141,7 +153,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
             billNumber: finalOrderId,
             receivedBy: receivedBy,
             billedTo: billTo,
-            date: new Date().toISOString().split('T')[0],
+            date: new Date().toISOString(),
         }];
     }
     
@@ -157,17 +169,72 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     onOpenChange(false);
   };
   
-  const handleDownloadReceipt = async () => {
-    const billElement = document.getElementById('bill-to-print-dialog');
-    if (billElement) {
-        const canvas = await html2canvas(billElement, { scale: 3 });
-        const dataUrl = canvas.toDataURL('image/png');
-        const link = document.createElement('a');
-        link.href = dataUrl;
-        link.download = `${orderId}.png`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+  const handlePrintReceipt = () => {
+    const billContent = document.getElementById('bill-to-print-dialog');
+    if (billContent) {
+        const printWindow = window.open('', '_blank', 'height=800,width=800');
+        if (printWindow) {
+            printWindow.document.write('<html><head><title>Print Bill</title>');
+            // Copy styles
+            Array.from(document.styleSheets).forEach(styleSheet => {
+                if (styleSheet.href) {
+                    const link = printWindow.document.createElement('link');
+                    link.rel = 'stylesheet';
+                    link.href = styleSheet.href;
+                    printWindow.document.head.appendChild(link);
+                } else if (styleSheet.cssRules) {
+                    const style = printWindow.document.createElement('style');
+                    style.textContent = Array.from(styleSheet.cssRules).map(rule => rule.cssText).join('');
+                    printWindow.document.head.appendChild(style);
+                }
+            });
+            printWindow.document.write('<style>body { -webkit-print-color-adjust: exact; print-color-adjust: exact; margin: 20px; }</style>');
+            printWindow.document.write('</head><body>');
+            printWindow.document.write(billContent.innerHTML);
+            printWindow.document.write('</body></html>');
+            printWindow.document.close();
+
+            const doPrint = () => {
+                printWindow.focus();
+                printWindow.print();
+                printWindow.close();
+            };
+
+            // Use onload for external stylesheets, with a timeout fallback
+            let loadedStyles = 0;
+            const styleSheets = Array.from(document.styleSheets).filter(s => s.href);
+            if(styleSheets.length === 0) {
+                doPrint();
+                return;
+            }
+
+            const links = printWindow.document.head.getElementsByTagName('link');
+            Array.from(links).forEach(link => {
+                link.onload = () => {
+                    loadedStyles++;
+                    if (loadedStyles === styleSheets.length) {
+                        doPrint();
+                    }
+                };
+                 link.onerror = () => { // Handle potential loading errors
+                    loadedStyles++;
+                    if (loadedStyles === styleSheets.length) {
+                        doPrint();
+                    }
+                };
+            });
+
+             // Fallback timeout in case onload events don't fire
+            setTimeout(() => {
+                if (!printWindow.closed) {
+                   doPrint();
+                }
+            }, 1000);
+        } else {
+            toast({ variant: 'destructive', title: 'Print Error', description: 'Could not open print window. Please check your browser settings.' });
+        }
+    } else {
+        toast({ variant: 'destructive', title: 'Print Error', description: 'Could not find bill content to print.' });
     }
   };
 
@@ -293,8 +360,8 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                     </Button>
                 ) : paymentStatus === 'success' ? (
                     <div className="flex w-full space-x-4">
-                        <Button variant="outline" className="w-full" onClick={handleDownloadReceipt}>
-                            <Printer className="mr-2 h-4 w-4" /> Download Bill
+                        <Button variant="outline" className="w-full" onClick={handlePrintReceipt}>
+                            <Printer className="mr-2 h-4 w-4" /> Print Bill
                         </Button>
                         <Button className="w-full" onClick={handleNewSale}>New Sale</Button>
                     </div>
