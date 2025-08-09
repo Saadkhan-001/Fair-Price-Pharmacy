@@ -316,9 +316,9 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                         <Select value={billTemplate} onValueChange={(v) => setBillTemplate(v as BillTemplateType)} disabled={paymentStatus !== 'pending' || paymentMethod === 'Sehat Card'}>
                             <SelectTrigger id="bill-template"><SelectValue placeholder="Select template" /></SelectTrigger>
                             <SelectContent>
-                            <SelectItem value="general">General</SelectItem>
-                            <SelectItem value="sehatCard">Sehat Card</SelectItem>
-                            <SelectItem value="wholesale">Wholesale</SelectItem>
+                                <SelectItem value="general">General</SelectItem>
+                                {paymentMethod === 'Sehat Card' && <SelectItem value="sehatCard">Sehat Card</SelectItem>}
+                                <SelectItem value="wholesale">Wholesale</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
@@ -402,3 +402,5 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     </Dialog>
   );
 }
+
+    
