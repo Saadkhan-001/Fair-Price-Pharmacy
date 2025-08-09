@@ -190,7 +190,7 @@ Contact us for any discrepancies within 24 hours.`,
 
 interface AppSettingsContextType {
     settings: AppSettings;
-    setSettings: (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard' | 'wholesale' | 'inventory' | 'sales' | 'sehatCardRecords'>>) => void;
+    setSettings: (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard' | 'wholesale' | 'inventory' | 'sales' | 'sehatCardRecords' | 'returns'>>) => void;
     updateTemplateSettings: (template: 'general' | 'sehatCard' | 'wholesale', newTemplateSettings: Partial<BillSettings>) => void;
     updateInventory: (updatedProducts: Product[]) => void;
     addSaleRecord: (sale: Omit<SalesRecord, 'id'>) => void;
@@ -262,7 +262,7 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
     persistSettings(mergedSettings);
   }
 
-  const setSettings = (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard' | 'wholesale' | 'inventory' | 'sales' | 'sehatCardRecords'>>) => {
+  const setSettings = (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard' | 'wholesale' | 'inventory' | 'sales' | 'sehatCardRecords' | 'returns'>>) => {
     setSettingsState(prevSettings => {
         const updatedSettings = { ...prevSettings, ...newSettings };
         persistSettings(updatedSettings);

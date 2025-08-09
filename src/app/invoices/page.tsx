@@ -238,7 +238,7 @@ export default function SalesPage() {
                 printWindow.print();
                 printWindow.close();
             }
-        }, 500);
+        }, 1000);
     }
   }
 
