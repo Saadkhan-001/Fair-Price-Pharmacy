@@ -159,9 +159,6 @@ export default function POSPage() {
                  <Button variant="outline" onClick={() => setAddProductDialogOpen(true)}>
                     <PlusCircle className="mr-2 h-4 w-4" /> Add Product
                 </Button>
-                <Button variant="outline" onClick={() => setLoadsheetDialogOpen(true)}>
-                    <FileText className="mr-2" /> Daily Loadsheet
-                </Button>
             </div>
           </header>
           <Tabs value={activeCategory} onValueChange={setActiveCategory} className="flex flex-col flex-1">
