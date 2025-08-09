@@ -5,7 +5,7 @@
 import { useState, useEffect } from 'react';
 import type { OrderItem } from '@/app/page';
 import { Separator } from './ui/separator';
-import { useAppSettings, type BillSettings, type SehatCardPatientInfo } from '@/context/app-settings-context';
+import { useAppSettings, type BillSettings, type SehatCardPatientInfo, type SehatCardRecord } from '@/context/app-settings-context';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 
@@ -19,7 +19,7 @@ interface BillViewProps {
   orderId?: string;
   paymentMethod?: string;
   cashierName?: string;
-  sehatCardInfo?: SehatCardPatientInfo;
+  sehatCardInfo?: SehatCardRecord | SehatCardPatientInfo;
   receivedBy?: string;
   billTo?: string;
   receivedAmount?: number;
@@ -103,10 +103,10 @@ export function BillView({
                     <h4 className="font-bold mb-1">Patient Information</h4>
                     <div className="grid grid-cols-2">
                         <span>Name: {sehatCardInfo.name}</span>
-                        <span className="text-right">Phone: {sehatCardInfo.phone}</span>
-                        <span>CNIC: {sehatCardInfo.cnic}</span>
+                        <span className="text-right">Phone: {'phoneNumber' in sehatCardInfo ? sehatCardInfo.phoneNumber : sehatCardInfo.phone}</span>
+                        <span>CNIC: {'cnicNumber' in sehatCardInfo ? sehatCardInfo.cnicNumber : sehatCardInfo.cnic}</span>
                         <span className="text-right">Block: {sehatCardInfo.block}</span>
-                        <span>Visit #: {sehatCardInfo.visitNumber}</span>
+                        <span>Visit #: {'visitNumber' in sehatCardInfo ? sehatCardInfo.visitNumber : ''}</span>
                         <span className="text-right">Card #: {sehatCardInfo.sehatCardNumber}</span>
                     </div>
                 </div>

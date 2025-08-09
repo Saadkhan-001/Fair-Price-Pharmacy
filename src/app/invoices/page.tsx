@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState, useMemo, useCallback } from 'react';
-import { Download, Calendar as CalendarIcon, ChevronDown } from 'lucide-react';
+import { Download, Calendar as CalendarIcon, ChevronDown, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -16,6 +16,9 @@ import type { SalesRecord } from '@/context/app-settings-context';
 import * as XLSX from 'xlsx';
 import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { BillView } from '@/components/bill-view';
+
 
 export default function SalesPage() {
   const { settings } = useAppSettings();
@@ -24,6 +27,7 @@ export default function SalesPage() {
     to: new Date(),
   });
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
+  const [recordToView, setRecordToView] = useState<SalesRecord | null>(null);
   const { toast } = useToast();
 
   const filteredSales = useMemo(() => {
@@ -81,7 +85,23 @@ export default function SalesPage() {
     setExpandedRows(prev => ({ ...prev, [orderId]: !prev[orderId] }));
   };
 
+  const handleViewBill = (sale: SalesRecord) => {
+    setRecordToView(sale);
+  };
+
+  const getBillSettingsForSale = (sale: SalesRecord) => {
+    if (sale.paymentMethod === 'Sehat Card') {
+      const sehatCardRecord = settings.sehatCardRecords.find(r => r.billNumber === sale.orderId);
+      if (sehatCardRecord) {
+        return { settings: settings.sehatCard, info: sehatCardRecord, type: 'sehatCard' as const };
+      }
+    }
+    // TODO: Add wholesale logic if needed
+    return { settings: settings.general, info: undefined, type: 'general' as const };
+  }
+
   return (
+    <>
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
       <div className="flex items-center justify-between">
         <h2 className="text-3xl font-bold tracking-tight">Sales History</h2>
@@ -119,6 +139,7 @@ export default function SalesPage() {
                 <TableHead>Payment Method</TableHead>
                 <TableHead className="text-right">Total</TableHead>
                 <TableHead>Date</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -136,10 +157,15 @@ export default function SalesPage() {
                         <TableCell><Badge variant="secondary">{sale.paymentMethod}</Badge></TableCell>
                         <TableCell className="text-right">PKR {typeof sale.totalAmount === 'number' ? sale.totalAmount.toFixed(2) : '0.00'}</TableCell>
                         <TableCell>{format(parseISO(sale.date), 'PPpp')}</TableCell>
+                        <TableCell className="text-right">
+                           <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); handleViewBill(sale); }}>
+                                <Eye className="h-4 w-4" />
+                            </Button>
+                        </TableCell>
                     </TableRow>
                     {expandedRows[sale.orderId] && (
                         <TableRow className="bg-muted/50 hover:bg-muted/50">
-                            <TableCell colSpan={7} className="p-0">
+                            <TableCell colSpan={8} className="p-0">
                                 <div className="p-4">
                                     <h4 className="font-semibold mb-2 ml-4">Items for Order #{sale.orderId}</h4>
                                     <Table>
@@ -174,7 +200,7 @@ export default function SalesPage() {
               ))}
                 {filteredSales.length === 0 && (
                     <TableRow>
-                        <TableCell colSpan={7} className="h-24 text-center">
+                        <TableCell colSpan={8} className="h-24 text-center">
                             No sales records found for the selected period.
                         </TableCell>
                     </TableRow>
@@ -184,5 +210,31 @@ export default function SalesPage() {
         </CardContent>
       </Card>
     </div>
+    <Dialog open={!!recordToView} onOpenChange={(open) => !open && setRecordToView(null)}>
+        <DialogContent className="max-w-xs p-2">
+            <DialogHeader>
+                <DialogTitle>Bill Preview</DialogTitle>
+            </DialogHeader>
+            <div className="max-h-[70vh] overflow-y-auto">
+                {recordToView && (() => {
+                    const { settings, info, type } = getBillSettingsForSale(recordToView);
+                    return (
+                        <BillView
+                            order={recordToView.items}
+                            total={recordToView.totalAmount}
+                            discount={recordToView.discount}
+                            billSettings={settings}
+                            orderId={recordToView.orderId}
+                            paymentMethod={recordToView.paymentMethod}
+                            cashierName={recordToView.cashier}
+                            sehatCardInfo={type === 'sehatCard' ? info : undefined}
+                            templateType={type}
+                        />
+                    );
+                })()}
+            </div>
+        </DialogContent>
+    </Dialog>
+    </>
   );
 }

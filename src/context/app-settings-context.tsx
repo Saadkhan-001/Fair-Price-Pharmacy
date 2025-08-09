@@ -176,6 +176,7 @@ interface AppSettingsContextType {
     addSaleRecord: (sale: Omit<SalesRecord, 'id'>) => void;
     isLoaded: boolean;
     loadAllSettings: (newSettings: AppSettings) => void;
+    addInvoice: (invoice: InvoiceRecord) => void;
 }
 
 const AppSettingsContext = createContext<AppSettingsContextType | undefined>(undefined);
@@ -281,6 +282,17 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
       return updatedSettings;
     });
   };
+  
+   const addInvoice = (invoice: InvoiceRecord) => {
+    setSettingsState(prevSettings => {
+        const updatedSettings = {
+            ...prevSettings,
+            invoices: [...(prevSettings.invoices || []), invoice],
+        };
+        persistSettings(updatedSettings);
+        return updatedSettings;
+    });
+  };
 
   const value = { 
     settings,
@@ -289,7 +301,8 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
     updateInventory,
     addSaleRecord,
     isLoaded,
-    loadAllSettings
+    loadAllSettings,
+    addInvoice
   };
 
   return (
