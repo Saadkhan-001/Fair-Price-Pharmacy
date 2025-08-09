@@ -28,6 +28,7 @@ export default function SalesPage() {
 
   const filteredSales = useMemo(() => {
     return (settings.sales || []).filter(sale => {
+      if (!sale?.date) return false;
       const saleDate = parseISO(sale.date);
       const from = dateRange.from ? new Date(dateRange.from.setHours(0, 0, 0, 0)) : null;
       const to = dateRange.to ? new Date(dateRange.to.setHours(23, 59, 59, 999)) : null;
@@ -133,7 +134,7 @@ export default function SalesPage() {
                         <TableCell>{sale.customerName}</TableCell>
                         <TableCell>{Array.isArray(sale.items) ? sale.items.reduce((acc, item) => acc + item.quantity, 0) : 0}</TableCell>
                         <TableCell><Badge variant="secondary">{sale.paymentMethod}</Badge></TableCell>
-                        <TableCell className="text-right">PKR {sale.totalAmount.toFixed(2)}</TableCell>
+                        <TableCell className="text-right">PKR {typeof sale.totalAmount === 'number' ? sale.totalAmount.toFixed(2) : '0.00'}</TableCell>
                         <TableCell>{format(parseISO(sale.date), 'PPpp')}</TableCell>
                     </TableRow>
                     {expandedRows[sale.orderId] && (
