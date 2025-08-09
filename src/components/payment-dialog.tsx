@@ -247,10 +247,23 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     }
   };
 
-
   const handleSehatCardInfoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-      const { id, value } = e.target;
-      setSehatCardInfo(prev => ({...prev, [id]: value }));
+    const { id, value } = e.target;
+    setSehatCardInfo(prev => ({...prev, [id]: value }));
+
+    if (id === 'name' && value) {
+        const foundRecord = settings.sehatCardRecords.find(r => r.name.toLowerCase() === value.toLowerCase());
+        if (foundRecord) {
+            setSehatCardInfo(prev => ({
+                ...prev,
+                name: foundRecord.name,
+                phone: foundRecord.phoneNumber,
+                cnic: foundRecord.cnicNumber,
+                block: foundRecord.block,
+                sehatCardNumber: foundRecord.sehatCardNumber
+            }));
+        }
+    }
   }
   
   const handleWholesaleInfoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -387,5 +400,3 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     </Dialog>
   );
 }
-
-    
