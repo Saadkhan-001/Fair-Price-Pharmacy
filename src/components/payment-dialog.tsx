@@ -170,14 +170,14 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl">
+      <DialogContent className="max-w-5xl">
         {paymentStatus === 'pending' || paymentStatus === 'processing' ? (
           <>
             <DialogHeader>
               <DialogTitle className="text-2xl">Payment</DialogTitle>
             </DialogHeader>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-h-[70vh]">
-                <ScrollArea className="pr-6">
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-8 max-h-[70vh]">
+                <ScrollArea className="md:col-span-2 pr-6">
                     <div className="text-center mb-4">
                         <p className="text-muted-foreground">Total Amount Due</p>
                         <p className="text-4xl font-bold">PKR {total.toFixed(2)}</p>
@@ -224,7 +224,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                                     <Input id="phone" placeholder="Phone Number" value={sehatCardInfo.phone} onChange={handleSehatCardInfoChange} />
                                     <Input id="cnic" placeholder="CNIC" value={sehatCardInfo.cnic} onChange={handleSehatCardInfoChange} />
                                     <Input id="block" placeholder="Block" value={sehatCardInfo.block} onChange={handleSehatCardInfoChange} />
-                                    <Input id="sehatCardNumber" placeholder="Sehat Card Number" value={sehatCardInfo.sehatCardNumber} onChange={handleSehatCardInfoChange} />
+                                    <Input id="sehatCardNumber" placeholder="Sehat Card Number" value={sehatCardInfo.sehatCardNumber} />
                                 </div>
                             </div>
                         )}
@@ -290,24 +290,26 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                         )}
                     </div>
                 </ScrollArea>
-                <div className="flex flex-col">
+                <div className="md:col-span-3 flex flex-col">
                     <h3 className="text-lg font-semibold text-center mb-2">Bill Preview</h3>
-                    <div className="bg-muted/50 p-2 rounded-lg overflow-auto flex-1">
-                        <BillView 
-                            order={order} 
-                            total={total}
-                            discount={isSehatCard ? 0 : discount}
-                            billSettings={selectedBillSettings}
-                            orderId={finalOrderId}
-                            paymentMethod={isSehatCard ? 'Sehat Card' : paymentMethod}
-                            cashierName={cashierName}
-                            sehatCardInfo={isSehatCard ? {...sehatCardInfo, visitNumber: `${settings.visitIdPrefix || 'V'}-${settings.nextVisitId}`} : undefined}
-                            receivedBy={isWholesale ? receivedBy : undefined}
-                            billTo={isWholesale ? billTo : undefined}
-                            receivedAmount={isWholesale ? cashReceived ?? undefined : undefined}
-                            remainingAmount={isWholesale ? remainingAmount : undefined}
-                            templateType={billTemplate}
-                        />
+                    <div className="bg-muted/50 p-4 rounded-lg overflow-auto flex-1 flex items-center justify-center">
+                        <div className="w-full max-w-sm">
+                           <BillView 
+                                order={order} 
+                                total={total}
+                                discount={isSehatCard ? 0 : discount}
+                                billSettings={selectedBillSettings}
+                                orderId={finalOrderId}
+                                paymentMethod={isSehatCard ? 'Sehat Card' : paymentMethod}
+                                cashierName={cashierName}
+                                sehatCardInfo={isSehatCard ? {...sehatCardInfo, visitNumber: `${settings.visitIdPrefix || 'V'}-${settings.nextVisitId}`} : undefined}
+                                receivedBy={isWholesale ? receivedBy : undefined}
+                                billTo={isWholesale ? billTo : undefined}
+                                receivedAmount={isWholesale ? cashReceived ?? undefined : undefined}
+                                remainingAmount={isWholesale ? remainingAmount : undefined}
+                                templateType={billTemplate}
+                            />
+                        </div>
                     </div>
                 </div>
             </div>
