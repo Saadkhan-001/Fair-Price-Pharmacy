@@ -1,19 +1,16 @@
 
-
 'use client';
 
 import { useState, useEffect } from 'react';
 import type { OrderItem } from '@/app/page';
 import { Separator } from './ui/separator';
 import { useAppSettings, type BillSettings, type SehatCardPatientInfo, type SehatCardRecord } from '@/context/app-settings-context';
-import dynamic from 'next/dynamic';
 import Image from 'next/image';
-
-const Barcode = dynamic(() => import('react-barcode'), { ssr: false });
+import { BarcodeComponent } from './barcode-component';
 
 interface BillViewProps {
   order?: OrderItem[];
-  total: number;
+  total?: number;
   discount?: number;
   billSettings?: BillSettings,
   orderId?: string;
@@ -197,7 +194,7 @@ export function BillView({
 
         {showBarcode && finalOrderId && (
           <div className='flex justify-center mt-4'>
-              <Barcode value={finalOrderId} height={50} displayValue={false} />
+              <BarcodeComponent value={finalOrderId} height={50} displayValue={false} />
           </div>
         )}
         <p className="text-center text-xs mt-4">{footerMessage}</p>
