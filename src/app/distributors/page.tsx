@@ -224,6 +224,9 @@ export default function ReceivingPage() {
                 resize: none;
                 outline: none;
             }
+             .no-print-input .pl-3 {
+                display: none;
+            }
         }
         .print-only { display: none; }
         @media print { .print-only { display: block; } }
