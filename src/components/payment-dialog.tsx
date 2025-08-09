@@ -168,9 +168,9 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl p-0">
+      <DialogContent className="sm:max-w-md">
         {paymentStatus === 'success' ? (
-            <div className="flex flex-col items-center justify-center text-center p-8">
+            <div className="flex flex-col items-center justify-center text-center p-4">
                 <CheckCircle className="h-16 w-16 text-green-500 mb-4" />
                 <h2 className="text-2xl font-bold mb-2">Payment Successful!</h2>
                 {isCashPayment && <p className="text-muted-foreground mb-6">Change due: PKR {change > 0 ? change.toFixed(2) : '0.00'}</p>}
@@ -201,19 +201,17 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                 </div>
               </div>
         ) : (
-          <div className="grid grid-cols-2 max-h-[80vh]">
-            {/* Left Panel: Payment Form */}
-            <div className="flex flex-col">
-              <DialogHeader className="p-6 pb-2">
+          <>
+            <DialogHeader>
                 <DialogTitle className="text-2xl">Payment</DialogTitle>
-              </DialogHeader>
-              <ScrollArea className="flex-1">
-                  <div className="px-6 py-4 space-y-4">
-                    <div className="text-center">
-                        <p className="text-muted-foreground">Total Amount Due</p>
-                        <p className="text-4xl font-bold">PKR {total.toFixed(2)}</p>
-                    </div>
-                    
+            </DialogHeader>
+            <div className="py-4 space-y-4 max-h-[70vh] overflow-y-auto px-1">
+                <div className="text-center px-6">
+                    <p className="text-muted-foreground">Total Amount Due</p>
+                    <p className="text-4xl font-bold">PKR {total.toFixed(2)}</p>
+                </div>
+                
+                <div className="px-6 space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <Label htmlFor="cashier">Cashier</Label>
@@ -282,41 +280,14 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                             )}
                         </div>
                     )}
-                  </div>
-              </ScrollArea>
-              <DialogFooter className="p-6 pt-2 border-t mt-auto">
+                </div>
+            </div>
+            <DialogFooter>
                 <Button className="w-full text-lg py-6" onClick={handlePayment} disabled={isActionDisabled()}>
                   {paymentStatus === 'processing' ? 'Processing...' : `Finalize Payment`}
                 </Button>
-              </DialogFooter>
-            </div>
-            
-            {/* Right Panel: Bill Preview */}
-            <div className="flex flex-col bg-muted/50">
-              <DialogHeader className="p-6 pb-2 text-center">
-                 <h3 className="text-lg font-semibold">Bill Preview</h3>
-              </DialogHeader>
-              <ScrollArea className="flex-1 p-6 pt-0">
-                <div className="w-full max-w-sm mx-auto bg-background rounded-lg shadow-sm">
-                   <BillView 
-                        order={order} 
-                        total={total}
-                        discount={isSehatCard ? 0 : discount}
-                        billSettings={selectedBillSettings}
-                        orderId={finalOrderId}
-                        paymentMethod={isSehatCard ? 'Sehat Card' : paymentMethod}
-                        cashierName={cashierName}
-                        sehatCardInfo={isSehatCard ? {...sehatCardInfo, visitNumber: `${settings.visitIdPrefix || 'V'}-${settings.nextVisitId}`} : undefined}
-                        receivedBy={isWholesale ? receivedBy : undefined}
-                        billTo={isWholesale ? billTo : undefined}
-                        receivedAmount={isWholesale ? cashReceived ?? undefined : undefined}
-                        remainingAmount={isWholesale ? remainingAmount : undefined}
-                        templateType={billTemplate}
-                    />
-                </div>
-              </ScrollArea>
-            </div>
-          </div>
+            </DialogFooter>
+          </>
         )}
       </DialogContent>
     </Dialog>
