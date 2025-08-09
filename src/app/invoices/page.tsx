@@ -29,8 +29,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { AccessKeyDialog } from '@/components/access-key-dialog';
 
 
 export default function SalesPage() {
@@ -43,6 +43,8 @@ export default function SalesPage() {
   const [recordToView, setRecordToView] = useState<SalesRecord | null>(null);
   const [selectedRows, setSelectedRows] = useState<Record<string, boolean>>({});
   const { toast } = useToast();
+  const [isAccessDialogOpen, setAccessDialogOpen] = useState(false);
+  const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = useState(false);
 
   const filteredSales = useMemo(() => {
     return (settings.sales || []).filter(sale => {
@@ -171,6 +173,7 @@ export default function SalesPage() {
         title: 'Sales Records Deleted',
         description: `${idsToDelete.length} record(s) have been deleted.`
     });
+    setConfirmDeleteDialogOpen(false);
   }
 
   const handleBulkPrint = () => {
@@ -233,6 +236,11 @@ export default function SalesPage() {
     }
   }
 
+  const handleAccessSuccess = () => {
+    setAccessDialogOpen(false);
+    setConfirmDeleteDialogOpen(true);
+  }
+
   return (
     <>
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -266,25 +274,9 @@ export default function SalesPage() {
                    <Button variant="outline" size="sm" onClick={handleBulkPrint}>
                         <Printer className="mr-2 h-4 w-4" /> Bulk Print
                    </Button>
-                   <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button variant="destructive" size="sm">
-                            <Trash2 className="mr-2 h-4 w-4" /> Delete Selected
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                          <AlertDialogHeader>
-                              <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                This action cannot be undone. This will permanently delete the selected {numSelected} sales record(s).
-                              </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction onClick={handleDeleteSelected}>Delete</AlertDialogAction>
-                          </AlertDialogFooter>
-                      </AlertDialogContent>
-                  </AlertDialog>
+                   <Button variant="destructive" size="sm" onClick={() => setAccessDialogOpen(true)}>
+                        <Trash2 className="mr-2 h-4 w-4" /> Delete Selected
+                   </Button>
                 </div>
               )}
         </CardHeader>
@@ -413,6 +405,25 @@ export default function SalesPage() {
             </div>
         </DialogContent>
     </Dialog>
+     <AccessKeyDialog
+        isOpen={isAccessDialogOpen}
+        onOpenChange={setAccessDialogOpen}
+        onSuccess={handleAccessSuccess}
+      />
+      <AlertDialog open={isConfirmDeleteDialogOpen} onOpenChange={setConfirmDeleteDialogOpen}>
+          <AlertDialogContent>
+              <AlertDialogHeader>
+                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This action cannot be undone. This will permanently delete the selected {numSelected} sales record(s).
+                  </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleDeleteSelected}>Delete</AlertDialogAction>
+              </AlertDialogFooter>
+          </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }
