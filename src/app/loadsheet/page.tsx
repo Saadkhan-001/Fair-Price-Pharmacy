@@ -40,7 +40,7 @@ export default function LoadsheetPage() {
 
 
   // Memoized Data
-  const filteredSales = useMemo(() => {
+  const filteredSalesData = useMemo(() => {
     return (settings.sales || [])
       .filter(sale => {
         const saleDate = parseISO(sale.date);
@@ -50,23 +50,28 @@ export default function LoadsheetPage() {
         if (to && saleDate > to) return false;
         return true;
       })
-      .map(sale => {
-          const product = settings.inventory.find(p => p.id === sale.productId);
-          return {
-              ...sale,
-              productName: product?.name || 'Unknown',
-              remainingStock: product?.stock ?? 0,
-          }
-      });
+      .flatMap(sale => sale.items.map(item => {
+        const product = settings.inventory.find(p => p.id === item.id);
+        return {
+          id: `${sale.id}-${item.id}`,
+          productId: item.id,
+          productName: item.name,
+          unitsSold: item.quantity,
+          totalPrice: item.price * item.quantity,
+          remainingStock: product?.stock ?? 0,
+          date: sale.date,
+        };
+      }));
   }, [globalDateRange, settings.inventory, settings.sales]);
+
 
   const salesByProduct = useMemo(() => {
     const salesMap = new Map<string, number>();
-    filteredSales.forEach(sale => {
+    filteredSalesData.forEach(sale => {
       salesMap.set(sale.productId, (salesMap.get(sale.productId) || 0) + sale.unitsSold);
     });
     return salesMap;
-  }, [filteredSales]);
+  }, [filteredSalesData]);
 
   const filteredStock = useMemo(() => {
     let inventory = settings.inventory.map(p => ({
@@ -140,7 +145,7 @@ export default function LoadsheetPage() {
     const workbook = XLSX.utils.book_new();
 
     const stockData = filteredStock.map((p, i) => ({'S.No': i + 1, 'Medicine': p.name, 'Sold': p.unitsSold, 'Manufacturer': p.manufacturer, 'Remaining': p.stock}));
-    const salesData = filteredSales.map((s, i) => ({'S.no': i + 1, 'Medicine': s.productName, 'Unit Sold': s.unitsSold, 'Total Sale Price': s.totalPrice, 'Remaining Stock': s.remainingStock, 'Date': format(parseISO(s.date), 'yyyy-MM-dd')}));
+    const salesData = filteredSalesData.map((s, i) => ({'S.no': i + 1, 'Medicine': s.productName, 'Unit Sold': s.unitsSold, 'Total Sale Price': s.totalPrice, 'Remaining Stock': s.remainingStock, 'Date': format(parseISO(s.date), 'yyyy-MM-dd')}));
     const wholesaleData = filteredWholesale.map((r, i) => ({'S.NO': i + 1, 'Medicines': r.medicines, 'Units': r.units, 'Paid Amount': r.paidAmount, 'Remaining Amount': r.totalAmount - r.paidAmount, 'Bill #': r.billNumber, 'Received by': r.receivedBy, 'Billed to': r.billedTo, 'Date': r.date}));
     const sehatCardData = filteredSehatCardRecords.map((r, i) => ({ 'S.No': i + 1, 'Name': r.name, 'Phone Number': r.phoneNumber, 'CNIC Number': r.cnicNumber, 'Block': r.block, 'Sehat Card #': r.sehatCardNumber, 'Bill #': r.billNumber, 'Bill Amount': r.billAmount, 'Bill Date': r.billDate}));
     const expiryData = expiryReportItems.map((item, index) => ({'S.NO': index + 1, 'Product': item.name, 'Stock': item.stock, 'Expiry Date': format(parseISO(item.expiryDate!), 'yyyy-MM-dd'), 'Days Left': differenceInDays(parseISO(item.expiryDate!), new Date())}));
@@ -159,7 +164,7 @@ export default function LoadsheetPage() {
     XLSX.writeFile(workbook, 'all-reports.xlsx');
     toast({ title: 'Success', description: `All reports have been exported.` });
 
-  }, [filteredStock, filteredSales, filteredWholesale, filteredSehatCardRecords, expiryReportItems, toast]);
+  }, [filteredStock, filteredSalesData, filteredWholesale, filteredSehatCardRecords, expiryReportItems, toast]);
 
 
   if (!isLoaded) {
@@ -294,7 +299,7 @@ export default function LoadsheetPage() {
             <div className="flex flex-col md:flex-row items-center gap-2 w-full md:w-auto no-print">
                 <Button onClick={handlePrint} variant="outline" className="w-full md:w-auto"><Printer className="mr-2 h-4 w-4" /> Print</Button>
                 <Button onClick={() => handleExport(
-                    filteredSales.map((s, i) => ({'S.no': i + 1, 'Medicine': s.productName, 'Unit Sold': s.unitsSold, 'Total Sale Price': s.totalPrice, 'Remaining Stock': s.remainingStock, 'Date': format(parseISO(s.date), 'yyyy-MM-dd')})),
+                    filteredSalesData.map((s, i) => ({'S.no': i + 1, 'Medicine': s.productName, 'Unit Sold': s.unitsSold, 'Total Sale Price': s.totalPrice, 'Remaining Stock': s.remainingStock, 'Date': format(parseISO(s.date), 'yyyy-MM-dd')})),
                     `sales-report-${format(globalDateRange.from || new Date(), 'yyyy-MM-dd')}-to-${format(globalDateRange.to || new Date(), 'yyyy-MM-dd')}`,
                     'Sales Report'
                 )} variant="outline" className="w-full md:w-auto">
@@ -315,8 +320,8 @@ export default function LoadsheetPage() {
                 </TableRow>
                 </TableHeader>
                 <TableBody>
-                {filteredSales.length > 0 ? (
-                    filteredSales.map((sale, index) => (
+                {filteredSalesData.length > 0 ? (
+                    filteredSalesData.map((sale, index) => (
                     <TableRow key={sale.id}>
                         <TableCell>{index + 1}</TableCell>
                         <TableCell className="font-medium">{sale.productName}</TableCell>
