@@ -62,6 +62,16 @@ export type WholesaleRecord = {
     date: string; // YYYY-MM-DD
 };
 
+export type InvoiceRecord = {
+    id: string;
+    customerName: string;
+    customerEmail: string;
+    date: string;
+    dueDate: string;
+    amount: number;
+    status: 'Paid' | 'Pending' | 'Overdue';
+}
+
 export interface AppSettings {
   general: BillSettings;
   sehatCard: BillSettings;
@@ -77,6 +87,7 @@ export interface AppSettings {
   sales: SalesRecord[];
   sehatCardRecords: SehatCardRecord[];
   wholesaleRecords: WholesaleRecord[];
+  invoices: InvoiceRecord[];
 }
 
 const defaultSettings: AppSettings = {
@@ -148,7 +159,8 @@ Contact us for any discrepancies within 24 hours.`,
         billedTo: "Al-Shifa Medical",
         date: new Date(new Date().setDate(new Date().getDate() - 2)).toISOString().split('T')[0],
     },
-  ]
+  ],
+  invoices: []
 };
 
 
@@ -158,6 +170,7 @@ interface AppSettingsContextType {
     updateTemplateSettings: (template: 'general' | 'sehatCard' | 'wholesale', newTemplateSettings: Partial<BillSettings>) => void;
     updateInventory: (updatedProducts: Product[]) => void;
     addSaleRecord: (sale: Omit<SalesRecord, 'id'>) => void;
+    addInvoice: (invoice: InvoiceRecord) => void;
     isLoaded: boolean;
     loadAllSettings: (newSettings: AppSettings) => void;
 }
@@ -183,6 +196,7 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
           sales: parsedSettings.sales || defaultSettings.sales,
           sehatCardRecords: parsedSettings.sehatCardRecords || defaultSettings.sehatCardRecords,
           wholesaleRecords: parsedSettings.wholesaleRecords || defaultSettings.wholesaleRecords,
+          invoices: parsedSettings.invoices || defaultSettings.invoices
         };
         setSettingsState(mergedSettings);
       } else {
@@ -215,6 +229,7 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
         sales: newSettings.sales || defaultSettings.sales,
         sehatCardRecords: newSettings.sehatCardRecords || defaultSettings.sehatCardRecords,
         wholesaleRecords: newSettings.wholesaleRecords || defaultSettings.wholesaleRecords,
+        invoices: newSettings.invoices || defaultSettings.invoices,
       };
     persistSettings(mergedSettings);
   }
@@ -264,12 +279,24 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
     });
   };
 
+  const addInvoice = (invoice: InvoiceRecord) => {
+    setSettingsState(prevSettings => {
+        const updatedSettings = {
+            ...prevSettings,
+            invoices: [...prevSettings.invoices, invoice]
+        };
+        persistSettings(updatedSettings);
+        return updatedSettings;
+    });
+  };
+
   const value = { 
     settings,
     setSettings,
     updateTemplateSettings,
     updateInventory,
     addSaleRecord,
+    addInvoice,
     isLoaded,
     loadAllSettings
   };
