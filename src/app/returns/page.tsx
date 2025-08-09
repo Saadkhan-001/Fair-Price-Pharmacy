@@ -9,67 +9,70 @@ import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
 import { useAppSettings } from '@/context/app-settings-context';
-import { invoices as allInvoices, type Invoice } from '@/lib/invoices';
-import { products as allProducts } from '@/lib/products';
+import type { SalesRecord } from '@/context/app-settings-context';
 import type { OrderItem } from '@/app/page';
 import { differenceInDays, parseISO } from 'date-fns';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
 
 interface ReturnItem extends OrderItem {
   returnQuantity: number;
 }
 
 export default function ReturnsPage() {
-  const [invoiceNumber, setInvoiceNumber] = useState('');
-  const [foundInvoice, setFoundInvoice] = useState<Invoice | null>(null);
-  const [invoiceItems, setInvoiceItems] = useState<ReturnItem[]>([]);
+  const [orderId, setOrderId] = useState('');
+  const [foundSale, setFoundSale] = useState<SalesRecord | null>(null);
+  const [returnItems, setReturnItems] = useState<ReturnItem[]>([]);
+  const [returnReason, setReturnReason] = useState('');
   const { toast } = useToast();
   const { settings, updateInventory } = useAppSettings();
 
   const handleSearchInvoice = () => {
-    const invoice = allInvoices.find(inv => inv.id.toLowerCase() === invoiceNumber.toLowerCase());
-    if (invoice) {
-        
+    const sale = settings.sales.find(s => s.orderId.toLowerCase() === orderId.toLowerCase());
+    
+    if (sale) {
       const returnPolicyDays = settings.general.returnPolicyDays || 0;
-      const daysSinceInvoice = differenceInDays(new Date(), parseISO(invoice.date));
+      const daysSinceSale = differenceInDays(new Date(), parseISO(sale.date));
 
-      if (returnPolicyDays > 0 && daysSinceInvoice > returnPolicyDays) {
+      if (returnPolicyDays > 0 && daysSinceSale > returnPolicyDays) {
           toast({
               variant: 'destructive',
               title: 'Return Period Expired',
-              description: `This invoice is older than the ${returnPolicyDays}-day return policy.`
+              description: `This sale is older than the ${returnPolicyDays}-day return policy.`
           });
-          setFoundInvoice(null);
-          setInvoiceItems([]);
+          setFoundSale(null);
+          setReturnItems([]);
           return;
       }
         
-      setFoundInvoice(invoice);
-      // This is a mock-up. In a real app, you'd fetch the items for this invoice.
-      // Here, we'll use some products from the main product list.
-      const items = allProducts.slice(0, 3).map(p => ({
-        ...p,
-        quantity: Math.floor(Math.random() * 2) + 1,
+      setFoundSale(sale);
+      const items: ReturnItem[] = sale.items.map(item => ({
+        ...item,
         returnQuantity: 0,
       }));
-      setInvoiceItems(items);
+      setReturnItems(items);
+      setReturnReason('');
+
     } else {
       toast({
         variant: 'destructive',
-        title: 'Invoice Not Found',
-        description: 'No invoice found with that number.',
+        title: 'Order Not Found',
+        description: 'No order found with that ID.',
       });
-      setFoundInvoice(null);
-      setInvoiceItems([]);
+      setFoundSale(null);
+      setReturnItems([]);
     }
   };
 
   const handleQuantityChange = (productId: string, newQuantity: number) => {
-    setInvoiceItems(prevItems =>
+    setReturnItems(prevItems =>
       prevItems.map(item => {
         if (item.id === productId) {
-          const quantity = Math.max(0, Math.min(item.quantity, newQuantity));
+          const originalItem = foundSale?.items.find(i => i.id === productId);
+          const originalQuantity = originalItem?.quantity || 0;
+          const quantity = Math.max(0, Math.min(originalQuantity, newQuantity));
           return { ...item, returnQuantity: quantity };
         }
         return item;
@@ -78,12 +81,21 @@ export default function ReturnsPage() {
   };
 
   const handleProcessReturn = () => {
-    const itemsToReturn = invoiceItems.filter(item => item.returnQuantity > 0);
-    if(itemsToReturn.length === 0) {
+    const itemsToReturn = returnItems.filter(item => item.returnQuantity > 0);
+    if (itemsToReturn.length === 0) {
         toast({
             variant: 'destructive',
             title: 'No Items Selected',
             description: 'Please select items and quantities to return.',
+        });
+        return;
+    }
+    
+    if (!returnReason.trim()) {
+        toast({
+            variant: 'destructive',
+            title: 'Reason Required',
+            description: 'Please provide a reason for the return.',
         });
         return;
     }
@@ -93,21 +105,32 @@ export default function ReturnsPage() {
         const productIndex = newInventory.findIndex(p => p.id === returnItem.id);
         if(productIndex !== -1) {
             newInventory[productIndex].stock += returnItem.returnQuantity;
+        } else {
+            // If product doesn't exist in inventory, add it back.
+            // This is a fallback and might need more robust logic
+            const { quantity, ...productData } = returnItem;
+            newInventory.push({ ...productData, stock: returnItem.returnQuantity });
         }
     });
 
     updateInventory(newInventory);
 
+    // Here you would typically also create a "return record" or similar
+    // For now, we just show a success toast.
+
     toast({
         title: 'Return Processed',
-        description: `${itemsToReturn.reduce((acc, item) => acc + item.returnQuantity, 0)} item(s) have been returned to stock.`,
+        description: `${itemsToReturn.reduce((acc, item) => acc + item.returnQuantity, 0)} item(s) have been returned to stock. Reason: ${returnReason}`,
     });
 
     // Reset state
-    setInvoiceNumber('');
-    setFoundInvoice(null);
-    setInvoiceItems([]);
+    setOrderId('');
+    setFoundSale(null);
+    setReturnItems([]);
+    setReturnReason('');
   }
+
+  const totalReturnAmount = returnItems.reduce((acc, item) => acc + (item.price * item.returnQuantity), 0);
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -116,15 +139,15 @@ export default function ReturnsPage() {
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>Find Invoice</CardTitle>
-          <CardDescription>Enter the invoice number to find the sale record.</CardDescription>
+          <CardTitle>Find Order</CardTitle>
+          <CardDescription>Enter the Order ID from the customer's receipt to find the sale record.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex items-center gap-4 max-w-md">
             <Input
-              placeholder="e.g., INV-001"
-              value={invoiceNumber}
-              onChange={(e) => setInvoiceNumber(e.target.value)}
+              placeholder="e.g., FPP-123"
+              value={orderId}
+              onChange={(e) => setOrderId(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSearchInvoice()}
             />
             <Button onClick={handleSearchInvoice}>
@@ -134,13 +157,13 @@ export default function ReturnsPage() {
         </CardContent>
       </Card>
 
-      {foundInvoice && (
+      {foundSale && (
         <Card>
           <CardHeader>
-            <CardTitle>Return Items from Invoice #{foundInvoice.id}</CardTitle>
+            <CardTitle>Return Items from Order #{foundSale.orderId}</CardTitle>
             <div className="text-sm text-muted-foreground flex gap-4">
-               <span>Customer: {foundInvoice.customerName}</span>
-               <span>Date: {new Date(foundInvoice.date).toLocaleDateString()}</span>
+               <span>Customer: {foundSale.customerName}</span>
+               <span>Date: {new Date(foundSale.date).toLocaleDateString()}</span>
                <Badge>Within Return Policy</Badge>
             </div>
           </CardHeader>
@@ -151,11 +174,12 @@ export default function ReturnsPage() {
                   <TableHead className="w-[80px]">Return</TableHead>
                   <TableHead>Product</TableHead>
                   <TableHead className="text-center">Qty Sold</TableHead>
+                  <TableHead className="text-right">Price</TableHead>
                   <TableHead className="text-center w-[150px]">Qty to Return</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {invoiceItems.map((item) => (
+                {returnItems.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell>
                       <Checkbox 
@@ -165,6 +189,7 @@ export default function ReturnsPage() {
                     </TableCell>
                     <TableCell className="font-medium">{item.name}</TableCell>
                     <TableCell className="text-center">{item.quantity}</TableCell>
+                    <TableCell className="text-right">PKR {item.price.toFixed(2)}</TableCell>
                     <TableCell className="text-center">
                        <Input 
                          type="number"
@@ -179,10 +204,25 @@ export default function ReturnsPage() {
                 ))}
               </TableBody>
             </Table>
-            <div className="flex justify-end mt-6">
-                <Button onClick={handleProcessReturn}>
-                    <Undo2 className="mr-2 h-4 w-4" /> Process Return
-                </Button>
+            <div className="mt-6 space-y-4">
+                <div>
+                  <Label htmlFor="return-reason" className="font-semibold">Reason for Return</Label>
+                  <Textarea 
+                    id="return-reason"
+                    placeholder="e.g., Customer changed their mind, wrong item purchased, etc."
+                    value={returnReason}
+                    onChange={(e) => setReturnReason(e.target.value)}
+                    className="mt-2"
+                  />
+                </div>
+                <div className="flex justify-between items-center mt-6">
+                    <div className="text-lg font-bold">
+                        Total Refund Amount: PKR {totalReturnAmount.toFixed(2)}
+                    </div>
+                    <Button onClick={handleProcessReturn} disabled={totalReturnAmount <= 0 || !returnReason.trim()}>
+                        <Undo2 className="mr-2 h-4 w-4" /> Process Return
+                    </Button>
+                </div>
             </div>
           </CardContent>
         </Card>
