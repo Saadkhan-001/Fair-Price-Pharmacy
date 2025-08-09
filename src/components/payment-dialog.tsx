@@ -238,6 +238,15 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     }
   };
 
+  const handlePaymentMethodChange = (value: string) => {
+    setPaymentMethod(value);
+    if (value === 'Sehat Card') {
+      setBillTemplate('sehatCard');
+    } else {
+      setBillTemplate('general');
+    }
+  };
+
 
   const handleSehatCardInfoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const { id, value } = e.target;
@@ -293,8 +302,8 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                             </Select>
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="payment-method">Payment Method</Label>
-                            <Select value={paymentMethod} onValueChange={setPaymentMethod} disabled={paymentStatus !== 'pending'}>
+                            <Label htmlFor="payment-method">Paid Via</Label>
+                            <Select value={paymentMethod} onValueChange={handlePaymentMethodChange} disabled={paymentStatus !== 'pending'}>
                             <SelectTrigger id="payment-method"><SelectValue placeholder="Select method" /></SelectTrigger>
                             <SelectContent>
                                 {(settings.paymentMethods || []).map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
@@ -304,7 +313,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="bill-template">Bill Template</Label>
-                        <Select value={billTemplate} onValueChange={(v) => setBillTemplate(v as BillTemplateType)} disabled={paymentStatus !== 'pending'}>
+                        <Select value={billTemplate} onValueChange={(v) => setBillTemplate(v as BillTemplateType)} disabled={paymentStatus !== 'pending' || paymentMethod === 'Sehat Card'}>
                             <SelectTrigger id="bill-template"><SelectValue placeholder="Select template" /></SelectTrigger>
                             <SelectContent>
                             <SelectItem value="general">General</SelectItem>
