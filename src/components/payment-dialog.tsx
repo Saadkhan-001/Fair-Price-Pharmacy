@@ -64,29 +64,11 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     }
   }, [isOpen, settings.paymentMethods, settings.cashiers, paymentMethod, cashierName]);
 
-  const downloadInvoiceAsPng = useCallback(async (invoiceId: string) => {
-    const element = document.getElementById('bill-to-print');
-    if (element) {
-        const canvas = await html2canvas(element, {
-            scale: 2, // Higher scale for better quality
-            backgroundColor: 'white',
-        });
-        const data = canvas.toDataURL('image/png');
-        const link = document.createElement('a');
-        link.href = data;
-        link.download = `${invoiceId}.png`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-    }
-  }, []);
-
   useEffect(() => {
-    if (paymentStatus === 'success' && orderId) {
-        downloadInvoiceAsPng(orderId);
-        onPaymentSuccess();
+    if (paymentStatus === 'success') {
+      onPaymentSuccess();
     }
-  }, [paymentStatus, orderId, downloadInvoiceAsPng, onPaymentSuccess]);
+  }, [paymentStatus, onPaymentSuccess]);
 
   const handlePayment = () => {
     setPaymentStatus('processing');
@@ -126,7 +108,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     
     setTimeout(() => {
       setPaymentStatus('success');
-    }, 1000); // Allow state to update and bill to render before download
+    }, 200);
   };
 
   const handleNewSale = () => {
