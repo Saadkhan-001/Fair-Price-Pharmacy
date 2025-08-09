@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState, useMemo, useCallback } from 'react';
-import { Download, Calendar as CalendarIcon, ChevronDown, Eye } from 'lucide-react';
+import { Download, Calendar as CalendarIcon, ChevronDown, Eye, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -87,6 +87,41 @@ export default function SalesPage() {
 
   const handleViewBill = (sale: SalesRecord) => {
     setRecordToView(sale);
+  };
+  
+  const handlePrint = () => {
+    const printContent = document.getElementById('bill-to-print-invoice')?.innerHTML;
+    if (printContent) {
+      const printWindow = window.open('', '', 'height=800,width=800');
+      if (printWindow) {
+        printWindow.document.write('<html><head><title>Print Bill</title>');
+        Array.from(document.styleSheets).forEach(styleSheet => {
+          if (styleSheet.href) {
+            const link = printWindow.document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = styleSheet.href;
+            printWindow.document.head.appendChild(link);
+          } else if (styleSheet.cssRules) {
+            const style = printWindow.document.createElement('style');
+            style.textContent = Array.from(styleSheet.cssRules).map(rule => rule.cssText).join('');
+            printWindow.document.head.appendChild(style);
+          }
+        });
+        printWindow.document.write('<style>body { -webkit-print-color-adjust: exact; print-color-adjust: exact; margin: 20px; }</style>');
+        printWindow.document.write('</head><body>');
+        printWindow.document.write(printContent);
+        printWindow.document.write('</body></html>');
+        printWindow.document.close();
+        
+        setTimeout(() => {
+            if (!printWindow.closed) {
+                 printWindow.focus();
+                 printWindow.print();
+                 printWindow.close();
+            }
+        }, 500);
+      }
+    }
   };
 
   const getBillSettingsForSale = (sale: SalesRecord) => {
@@ -212,10 +247,13 @@ export default function SalesPage() {
     </div>
     <Dialog open={!!recordToView} onOpenChange={(open) => !open && setRecordToView(null)}>
         <DialogContent className="max-w-xs p-2">
-            <DialogHeader>
+            <DialogHeader className="flex flex-row justify-between items-center p-4">
                 <DialogTitle>Bill Preview</DialogTitle>
+                <Button variant="outline" size="sm" onClick={handlePrint}>
+                    <Printer className="mr-2 h-4 w-4" /> Print
+                </Button>
             </DialogHeader>
-            <div className="max-h-[70vh] overflow-y-auto">
+            <div className="max-h-[70vh] overflow-y-auto" id="bill-to-print-invoice">
                 {recordToView && (() => {
                     const { settings, info, type } = getBillSettingsForSale(recordToView);
                     return (
@@ -238,3 +276,5 @@ export default function SalesPage() {
     </>
   );
 }
+
+    
