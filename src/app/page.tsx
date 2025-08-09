@@ -188,7 +188,7 @@ export default function POSPage() {
                             alt={product.name}
                             width={300}
                             height={300}
-                            className="aspect-square object-cover"
+                            className="aspect-square object-cover opacity-75"
                             data-ai-hint={product.hint}
                             />
                             {product.stock === 0 && (
