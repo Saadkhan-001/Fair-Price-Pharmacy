@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState, useMemo, useCallback } from 'react';
-import { Download, Calendar as CalendarIcon, ChevronDown, Eye, Printer } from 'lucide-react';
+import { Download, Calendar as CalendarIcon, ChevronDown, Eye, Printer, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -18,16 +18,29 @@ import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { BillView } from '@/components/bill-view';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 
 
 export default function SalesPage() {
-  const { settings } = useAppSettings();
+  const { settings, deleteSalesRecords } = useAppSettings();
   const [dateRange, setDateRange] = useState<{ from: Date | undefined; to: Date | undefined }>({
     from: startOfMonth(new Date()),
     to: new Date(),
   });
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
   const [recordToView, setRecordToView] = useState<SalesRecord | null>(null);
+  const [selectedRows, setSelectedRows] = useState<Record<string, boolean>>({});
   const { toast } = useToast();
 
   const filteredSales = useMemo(() => {
@@ -41,6 +54,20 @@ export default function SalesPage() {
       return true;
     }).sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [settings.sales, dateRange]);
+
+  const numSelected = useMemo(() => Object.values(selectedRows).filter(Boolean).length, [selectedRows]);
+  
+  const handleSelectAll = (checked: boolean) => {
+    const newSelected: Record<string, boolean> = {};
+    if (checked) {
+      filteredSales.forEach(s => newSelected[s.id] = true);
+    }
+    setSelectedRows(newSelected);
+  }
+
+  const handleRowSelect = (saleId: string, checked: boolean) => {
+    setSelectedRows(prev => ({...prev, [saleId]: checked}));
+  }
 
   const handleExport = useCallback(() => {
     if (filteredSales.length === 0) {
@@ -135,6 +162,76 @@ export default function SalesPage() {
     return { settings: settings.general, info: undefined, type: 'general' as const };
   }
 
+  const handleDeleteSelected = () => {
+    const idsToDelete = Object.keys(selectedRows).filter(id => selectedRows[id]);
+    deleteSalesRecords(idsToDelete);
+    setSelectedRows({});
+    toast({
+        title: 'Sales Records Deleted',
+        description: `${idsToDelete.length} record(s) have been deleted.`
+    });
+  }
+
+  const handleBulkPrint = () => {
+    const idsToPrint = Object.keys(selectedRows).filter(id => selectedRows[id]);
+    const salesToPrint = filteredSales.filter(sale => idsToPrint.includes(sale.id));
+
+    const printWindow = window.open('', '', 'height=800,width=800');
+    if (printWindow) {
+        printWindow.document.write('<html><head><title>Print Bills</title>');
+        Array.from(document.styleSheets).forEach(styleSheet => {
+          if (styleSheet.href) {
+            const link = printWindow.document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = styleSheet.href;
+            printWindow.document.head.appendChild(link);
+          } else if (styleSheet.cssRules) {
+            const style = printWindow.document.createElement('style');
+            style.textContent = Array.from(styleSheet.cssRules).map(rule => rule.cssText).join('');
+            printWindow.document.head.appendChild(style);
+          }
+        });
+        printWindow.document.write('<style>body { -webkit-print-color-adjust: exact; print-color-adjust: exact; margin: 20px; } .bill-container { page-break-after: always; } </style>');
+        printWindow.document.write('</head><body>');
+
+        const tempDiv = document.createElement('div');
+        document.body.appendChild(tempDiv);
+        
+        const ReactDOM = require('react-dom');
+
+        salesToPrint.forEach(sale => {
+            const { settings, info, type } = getBillSettingsForSale(sale);
+            const billElement = (
+                <BillView
+                    order={sale.items}
+                    total={sale.totalAmount}
+                    discount={sale.discount}
+                    billSettings={settings}
+                    orderId={sale.orderId}
+                    paymentMethod={sale.paymentMethod}
+                    cashierName={sale.cashier}
+                    sehatCardInfo={type === 'sehatCard' ? info : undefined}
+                    templateType={type}
+                />
+            );
+            const container = document.createElement('div');
+            container.className = 'bill-container';
+            ReactDOM.render(billElement, container);
+            printWindow.document.body.innerHTML += container.innerHTML;
+        });
+        
+        document.body.removeChild(tempDiv);
+
+        printWindow.document.write('</body></html>');
+        printWindow.document.close();
+        setTimeout(() => {
+            printWindow.focus();
+            printWindow.print();
+            printWindow.close();
+        }, 500);
+    }
+  }
+
   return (
     <>
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -162,11 +259,46 @@ export default function SalesPage() {
                     <Download className="mr-2 h-4 w-4" /> Export to Excel
                 </Button>
             </div>
+             {numSelected > 0 && (
+                <div className="mt-4 flex items-center gap-4 p-2 rounded-md bg-muted/50">
+                   <p className="text-sm font-medium">{numSelected} record(s) selected.</p>
+                   <Button variant="outline" size="sm" onClick={handleBulkPrint}>
+                        <Printer className="mr-2 h-4 w-4" /> Bulk Print
+                   </Button>
+                   <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button variant="destructive" size="sm">
+                            <Trash2 className="mr-2 h-4 w-4" /> Delete Selected
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                          <AlertDialogHeader>
+                              <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                This action cannot be undone. This will permanently delete the selected {numSelected} sales record(s).
+                              </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction onClick={handleDeleteSelected}>Delete</AlertDialogAction>
+                          </AlertDialogFooter>
+                      </AlertDialogContent>
+                  </AlertDialog>
+                </div>
+              )}
         </CardHeader>
         <CardContent className="pt-0">
           <Table>
             <TableHeader>
               <TableRow>
+                 <TableHead className="w-[40px]">
+                    <Checkbox
+                        onCheckedChange={(checked) => handleSelectAll(Boolean(checked))}
+                        checked={numSelected > 0 && numSelected === filteredSales.length}
+                        indeterminate={numSelected > 0 && numSelected < filteredSales.length}
+                        aria-label="Select all"
+                    />
+                </TableHead>
                 <TableHead className="w-[50px]"></TableHead>
                 <TableHead>Order ID</TableHead>
                 <TableHead>Customer</TableHead>
@@ -180,8 +312,15 @@ export default function SalesPage() {
             <TableBody>
               {filteredSales.map((sale) => (
                 <React.Fragment key={sale.id}>
-                    <TableRow className="cursor-pointer" onClick={() => toggleRow(sale.orderId)}>
-                        <TableCell>
+                    <TableRow className="cursor-pointer" data-state={selectedRows[sale.id] && 'selected'}>
+                         <TableCell>
+                            <Checkbox
+                                checked={selectedRows[sale.id] || false}
+                                onCheckedChange={(checked) => handleRowSelect(sale.id, Boolean(checked))}
+                                aria-label={`Select sale ${sale.orderId}`}
+                            />
+                        </TableCell>
+                        <TableCell onClick={() => toggleRow(sale.orderId)}>
                             <Button variant="ghost" size="icon">
                                 <ChevronDown className={`h-4 w-4 transition-transform ${expandedRows[sale.orderId] ? 'rotate-180' : ''}`} />
                             </Button>
@@ -200,7 +339,7 @@ export default function SalesPage() {
                     </TableRow>
                     {expandedRows[sale.orderId] && (
                         <TableRow className="bg-muted/50 hover:bg-muted/50">
-                            <TableCell colSpan={8} className="p-0">
+                            <TableCell colSpan={9} className="p-0">
                                 <div className="p-4">
                                     <h4 className="font-semibold mb-2 ml-4">Items for Order #{sale.orderId}</h4>
                                     <Table>
@@ -235,7 +374,7 @@ export default function SalesPage() {
               ))}
                 {filteredSales.length === 0 && (
                     <TableRow>
-                        <TableCell colSpan={8} className="h-24 text-center">
+                        <TableCell colSpan={9} className="h-24 text-center">
                             No sales records found for the selected period.
                         </TableCell>
                     </TableRow>
@@ -276,5 +415,3 @@ export default function SalesPage() {
     </>
   );
 }
-
-    

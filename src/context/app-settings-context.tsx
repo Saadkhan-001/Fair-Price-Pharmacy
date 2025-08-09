@@ -174,6 +174,7 @@ interface AppSettingsContextType {
     updateTemplateSettings: (template: 'general' | 'sehatCard' | 'wholesale', newTemplateSettings: Partial<BillSettings>) => void;
     updateInventory: (updatedProducts: Product[]) => void;
     addSaleRecord: (sale: Omit<SalesRecord, 'id'>) => void;
+    deleteSalesRecords: (ids: string[]) => void;
     isLoaded: boolean;
     loadAllSettings: (newSettings: AppSettings) => void;
     addInvoice: (invoice: InvoiceRecord) => void;
@@ -282,6 +283,15 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
       return updatedSettings;
     });
   };
+
+  const deleteSalesRecords = (ids: string[]) => {
+    setSettingsState(prevSettings => {
+        const updatedSales = prevSettings.sales.filter(sale => !ids.includes(sale.id));
+        const updatedSettings = { ...prevSettings, sales: updatedSales };
+        persistSettings(updatedSettings);
+        return updatedSettings;
+    });
+  };
   
    const addInvoice = (invoice: InvoiceRecord) => {
     setSettingsState(prevSettings => {
@@ -300,6 +310,7 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
     updateTemplateSettings,
     updateInventory,
     addSaleRecord,
+    deleteSalesRecords,
     isLoaded,
     loadAllSettings,
     addInvoice
