@@ -2,6 +2,7 @@
 'use client';
 
 import React, { useState, useMemo, useCallback } from 'react';
+import { createRoot } from 'react-dom/client';
 import { Download, Calendar as CalendarIcon, ChevronDown, Eye, Printer, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -11,7 +12,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format, parseISO, startOfMonth } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
-import { useAppSettings } from '@/context/app-settings-context';
+import { useAppSettings, AppSettingsProvider } from '@/context/app-settings-context';
 import type { SalesRecord } from '@/context/app-settings-context';
 import * as XLSX from 'xlsx';
 import { Badge } from '@/components/ui/badge';
@@ -192,38 +193,38 @@ export default function SalesPage() {
           }
         });
         printWindow.document.write('<style>body { -webkit-print-color-adjust: exact; print-color-adjust: exact; margin: 20px; } .bill-container { page-break-after: always; } </style>');
-        printWindow.document.write('</head><body>');
-
-        const tempDiv = document.createElement('div');
-        document.body.appendChild(tempDiv);
-        
-        const ReactDOM = require('react-dom');
-
-        salesToPrint.forEach(sale => {
-            const { settings, info, type } = getBillSettingsForSale(sale);
-            const billElement = (
-                <BillView
-                    order={sale.items}
-                    total={sale.totalAmount}
-                    discount={sale.discount}
-                    billSettings={settings}
-                    orderId={sale.orderId}
-                    paymentMethod={sale.paymentMethod}
-                    cashierName={sale.cashier}
-                    sehatCardInfo={type === 'sehatCard' ? info : undefined}
-                    templateType={type}
-                />
-            );
-            const container = document.createElement('div');
-            container.className = 'bill-container';
-            ReactDOM.render(billElement, container);
-            printWindow.document.body.innerHTML += container.innerHTML;
-        });
-        
-        document.body.removeChild(tempDiv);
-
-        printWindow.document.write('</body></html>');
+        printWindow.document.write('</head><body><div id="print-root"></div></body></html>');
         printWindow.document.close();
+
+        const printRoot = printWindow.document.getElementById('print-root');
+        if (printRoot) {
+            const root = createRoot(printRoot);
+            root.render(
+                <React.StrictMode>
+                    <AppSettingsProvider>
+                        {salesToPrint.map(sale => {
+                            const { settings, info, type } = getBillSettingsForSale(sale);
+                            return (
+                                <div key={sale.id} className="bill-container">
+                                    <BillView
+                                        order={sale.items}
+                                        total={sale.totalAmount}
+                                        discount={sale.discount}
+                                        billSettings={settings}
+                                        orderId={sale.orderId}
+                                        paymentMethod={sale.paymentMethod}
+                                        cashierName={sale.cashier}
+                                        sehatCardInfo={type === 'sehatCard' ? info : undefined}
+                                        templateType={type}
+                                    />
+                                </div>
+                            );
+                        })}
+                    </AppSettingsProvider>
+                </React.StrictMode>
+            );
+        }
+
         setTimeout(() => {
             printWindow.focus();
             printWindow.print();

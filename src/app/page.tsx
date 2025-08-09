@@ -14,7 +14,6 @@ import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAppSettings } from '@/context/app-settings-context';
-import { LoadsheetDialog } from '@/components/loadsheet-dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AddProductDialog } from '@/components/add-product-dialog';
 
@@ -26,7 +25,6 @@ export default function POSPage() {
   const [order, setOrder] = useState<OrderItem[]>([]);
   const [discountPercentage, setDiscountPercentage] = useState(0);
   const [isPaymentDialogOpen, setPaymentDialogOpen] = useState(false);
-  const [isLoadsheetDialogOpen, setLoadsheetDialogOpen] = useState(false);
   const [isAddProductDialogOpen, setAddProductDialogOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [activeCategory, setActiveCategory] = useState('all');
@@ -297,7 +295,6 @@ export default function POSPage() {
         </Card>
       </div>
       
-      <LoadsheetDialog isOpen={isLoadsheetDialogOpen} onOpenChange={setLoadsheetDialogOpen} />
       <AddProductDialog isOpen={isAddProductDialogOpen} onOpenChange={setAddProductDialogOpen} />
 
       <PaymentDialog
