@@ -97,6 +97,7 @@ export type InvoiceRecord = {
 export type TeamMember = {
   id: string;
   name: string;
+  role: string;
   photo: string;
   bloodGroup: string;
   cnic: string;

@@ -45,7 +45,7 @@ export function IdCard({ member, onDelete }: IdCardProps) {
             printWindow.document.head.appendChild(style);
           }
         });
-        printWindow.document.write('<style>body { -webkit-print-color-adjust: exact; print-color-adjust: exact; margin: 0; background: white; } .id-card-print { transform: scale(1.2); transform-origin: top left; } </style>');
+        printWindow.document.write('<style>body { -webkit-print-color-adjust: exact; print-color-adjust: exact; margin: 0; background: white; } .id-card-print { transform: scale(1.2); transform-origin: top left; } .grayscale-img { filter: grayscale(100%); } </style>');
         printWindow.document.write('</head><body>');
         printWindow.document.write(`<div class="id-card-print">${printContent}</div>`);
         printWindow.document.write('</body></html>');
@@ -75,10 +75,10 @@ export function IdCard({ member, onDelete }: IdCardProps) {
 
         <main className="flex flex-col items-center py-4 flex-1">
             <div className="w-[150px] h-[150px] rounded-full overflow-hidden border-4 border-primary mb-4">
-                <Image src={member.photo} alt={member.name} width={150} height={150} className="object-cover w-full h-full" />
+                <Image src={member.photo} alt={member.name} width={150} height={150} className="object-cover w-full h-full grayscale-img" />
             </div>
             <h2 className="text-xl font-bold">{member.name}</h2>
-            <p className="text-muted-foreground">Staff Member</p>
+            <p className="text-muted-foreground">{member.role}</p>
         </main>
         
         <footer className="w-full text-xs text-left space-y-2 pt-2 border-t">

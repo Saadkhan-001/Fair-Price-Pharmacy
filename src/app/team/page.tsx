@@ -27,6 +27,7 @@ import { IdCard } from '@/components/id-card';
 
 const memberSchema = z.object({
   name: z.string().min(2, 'Name is required.'),
+  role: z.string().min(2, 'Role is required.'),
   photo: z.string().optional(),
   bloodGroup: z.string().min(1, 'Blood group is required (e.g., A+, O-).'),
   cnic: z.string().min(13, 'CNIC must be at least 13 digits.').max(15, 'CNIC must be at most 15 characters including dashes.'),
@@ -41,6 +42,7 @@ export default function TeamPage() {
     resolver: zodResolver(memberSchema),
     defaultValues: {
       name: '',
+      role: '',
       photo: '',
       bloodGroup: '',
       cnic: '',
@@ -104,17 +106,30 @@ export default function TeamPage() {
                 </DialogHeader>
                  <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
-                         <FormField
-                            control={form.control}
-                            name="name"
-                            render={({ field }) => (
-                                <FormItem>
-                                <FormLabel>Full Name</FormLabel>
-                                <FormControl><Input placeholder="e.g., John Doe" {...field} /></FormControl>
-                                <FormMessage />
-                                </FormItem>
-                            )}
-                        />
+                         <div className="grid grid-cols-2 gap-4">
+                           <FormField
+                              control={form.control}
+                              name="name"
+                              render={({ field }) => (
+                                  <FormItem>
+                                  <FormLabel>Full Name</FormLabel>
+                                  <FormControl><Input placeholder="e.g., John Doe" {...field} /></FormControl>
+                                  <FormMessage />
+                                  </FormItem>
+                              )}
+                          />
+                           <FormField
+                              control={form.control}
+                              name="role"
+                              render={({ field }) => (
+                                  <FormItem>
+                                  <FormLabel>Role</FormLabel>
+                                  <FormControl><Input placeholder="e.g., Pharmacist" {...field} /></FormControl>
+                                  <FormMessage />
+                                  </FormItem>
+                              )}
+                          />
+                        </div>
                          <div className="grid grid-cols-2 gap-4">
                              <FormField
                                 control={form.control}
