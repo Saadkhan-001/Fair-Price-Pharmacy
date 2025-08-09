@@ -28,7 +28,7 @@ interface BillViewProps {
 }
 
 export function BillView({
-  order,
+  order = [],
   total,
   discount = 0,
   billSettings,
