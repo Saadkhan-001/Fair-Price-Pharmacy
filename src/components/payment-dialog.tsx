@@ -12,6 +12,7 @@ import type { OrderItem } from '@/app/page';
 import { useAppSettings, type SehatCardPatientInfo } from '@/context/app-settings-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { ScrollArea } from './ui/scroll-area';
+import html2canvas from 'html2canvas';
 
 interface PaymentDialogProps {
   isOpen: boolean;
@@ -156,37 +157,17 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     onOpenChange(false);
   };
   
-  const handlePrintReceipt = () => {
-    const printContentEl = document.getElementById('bill-to-print-dialog');
-    if (printContentEl) {
-        const printContent = printContentEl.innerHTML;
-        const printWindow = window.open('', '', 'height=800,width=800');
-        if (printWindow) {
-            printWindow.document.write('<html><head><title>Print Bill</title>');
-            Array.from(document.styleSheets).forEach(styleSheet => {
-            if (styleSheet.href) {
-                const link = printWindow.document.createElement('link');
-                link.rel = 'stylesheet';
-                link.href = styleSheet.href;
-                printWindow.document.head.appendChild(link);
-            } else if (styleSheet.cssRules) {
-                const style = printWindow.document.createElement('style');
-                style.textContent = Array.from(styleSheet.cssRules).map(rule => rule.cssText).join('');
-                printWindow.document.head.appendChild(style);
-            }
-            });
-            printWindow.document.write('<style>body { -webkit-print-color-adjust: exact; print-color-adjust: exact; margin: 20px; }</style>');
-            printWindow.document.write('</head><body>');
-            printWindow.document.write(printContent);
-            printWindow.document.write('</body></html>');
-            printWindow.document.close();
-            
-            printWindow.onload = () => {
-                printWindow.focus();
-                printWindow.print();
-                printWindow.close();
-            };
-        }
+  const handleDownloadReceipt = async () => {
+    const billElement = document.getElementById('bill-to-print-dialog');
+    if (billElement) {
+        const canvas = await html2canvas(billElement, { scale: 3 });
+        const dataUrl = canvas.toDataURL('image/png');
+        const link = document.createElement('a');
+        link.href = dataUrl;
+        link.download = `${orderId}.png`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
     }
   };
 
@@ -195,6 +176,16 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
       const { id, value } = e.target;
       setSehatCardInfo(prev => ({...prev, [id]: value }));
   }
+  
+  const handleWholesaleInfoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+      const { id, value } = e.target;
+      if (id === 'billTo') {
+          setBillTo(value);
+      } else if (id === 'receivedBy') {
+          setReceivedBy(value);
+      }
+  }
+
 
   const change = (paymentMethod?.toLowerCase() === 'cash' && !isWholesale && cashReceived !== null) ? cashReceived - total : 0;
   const isCashPayment = paymentMethod?.toLowerCase() === 'cash' && !isWholesale;
@@ -213,7 +204,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
       <DialogContent className="max-w-md">
             <DialogHeader>
               <DialogTitle className="text-2xl">
-                {paymentStatus === 'success' ? 'Payment Successful' : 'Payment'}
+                Payment
               </DialogTitle>
             </DialogHeader>
             <div className="py-4 space-y-4 max-h-[70vh] overflow-y-auto px-1">
@@ -222,7 +213,8 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                     <p className="text-4xl font-bold">PKR {total.toFixed(2)}</p>
                 </div>
                 
-                <div className="px-6 space-y-4">
+                <ScrollArea className="h-full px-6">
+                <div className="space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <Label htmlFor="cashier">Cashier</Label>
@@ -270,8 +262,8 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                     {isWholesale && (
                         <div className="border-t pt-4 mt-4 space-y-4">
                             <h3 className="text-lg font-semibold">Wholesale Details</h3>
-                            <Input id="bill-to" placeholder="Bill To (Customer Name)" value={billTo} onChange={(e) => setBillTo(e.target.value)} disabled={paymentStatus !== 'pending'} />
-                            <Input id="received-by" placeholder="Received By" value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} disabled={paymentStatus !== 'pending'} />
+                            <Input id="billTo" placeholder="Bill To (Customer Name)" value={billTo} onChange={handleWholesaleInfoChange} disabled={paymentStatus !== 'pending'} />
+                            <Input id="receivedBy" placeholder="Received By" value={receivedBy} onChange={handleWholesaleInfoChange} disabled={paymentStatus !== 'pending'} />
                             <Input id="amount-received" type="number" placeholder="Amount Received" value={cashReceived ?? ''} onChange={(e) => setCashReceived(parseFloat(e.target.value) || null)} disabled={paymentStatus !== 'pending'} />
                             {cashReceived !== null && (
                             <div className="text-center text-lg">
@@ -292,6 +284,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                         </div>
                     )}
                 </div>
+                </ScrollArea>
             </div>
             <DialogFooter>
                 {paymentStatus === 'pending' ? (
@@ -300,8 +293,8 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                     </Button>
                 ) : paymentStatus === 'success' ? (
                     <div className="flex w-full space-x-4">
-                        <Button variant="outline" className="w-full" onClick={handlePrintReceipt}>
-                            <Printer className="mr-2 h-4 w-4" /> Print Bill
+                        <Button variant="outline" className="w-full" onClick={handleDownloadReceipt}>
+                            <Printer className="mr-2 h-4 w-4" /> Download Bill
                         </Button>
                         <Button className="w-full" onClick={handleNewSale}>New Sale</Button>
                     </div>
@@ -333,4 +326,3 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     </Dialog>
   );
 }
-
