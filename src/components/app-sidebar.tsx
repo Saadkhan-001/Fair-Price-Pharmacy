@@ -14,12 +14,12 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarSeparator,
   SidebarTrigger,
   useSidebar,
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import { useAppSettings } from '@/context/app-settings-context';
-import { Separator } from './ui/separator';
 import { AccessKeyDialog } from './access-key-dialog';
 import { ExportDataDialog } from './export-data-dialog';
 import { useToast } from '@/hooks/use-toast';
@@ -117,7 +117,6 @@ export function AppSidebar() {
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter>
-          <Separator className="my-1" />
            <SidebarMenu>
                <SidebarMenuItem>
                 <SidebarMenuButton
@@ -139,6 +138,7 @@ export function AppSidebar() {
                     <span>Export Data</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+              <SidebarSeparator className="my-1" />
               <SidebarMenuItem>
                 <SidebarMenuButton
                   onClick={handleSettingsClick}
