@@ -17,7 +17,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-
+import { BarcodeComponent } from './barcode-component';
 
 interface IdCardProps {
     member: TeamMember;
@@ -64,32 +64,35 @@ export function IdCard({ member, onDelete }: IdCardProps) {
 
   return (
     <div className="space-y-2">
-      <div id={`id-card-${member.id}`} className="w-[300px] h-[450px] bg-card text-card-foreground p-4 border rounded-lg shadow-md flex flex-col items-center relative font-sans break-inside-avoid">
-        <header className="text-center border-b pb-2 w-full">
+      <div id={`id-card-${member.id}`} className="w-[300px] h-[475px] bg-card text-card-foreground border rounded-xl shadow-md flex flex-col relative font-sans break-inside-avoid overflow-hidden">
+        <header className="text-center w-full bg-primary/10 py-6">
             {settings.general.logoUrl && (
                  <Image src={settings.general.logoUrl} alt="Logo" width={60} height={60} className="mx-auto mb-2 object-contain" />
             )}
-            <h3 className="font-bold text-lg">{settings.general.storeName}</h3>
-            <p className="text-xs text-muted-foreground">{settings.general.address}</p>
+            <h3 className="font-bold text-lg text-primary">{settings.general.storeName}</h3>
         </header>
 
-        <main className="flex flex-col items-center py-4 flex-1">
-            <div className="w-[150px] h-[150px] rounded-full overflow-hidden border-4 border-primary mb-4">
-                <Image src={member.photo} alt={member.name} width={150} height={150} className="object-cover w-full h-full grayscale-img" />
+        <main className="flex flex-col items-center py-4 flex-1 -mt-10">
+            <div className="w-[120px] h-[120px] rounded-full overflow-hidden border-4 border-primary bg-white shadow-lg mb-4">
+                <Image src={member.photo} alt={member.name} width={120} height={120} className="object-cover w-full h-full grayscale-img" />
             </div>
-            <h2 className="text-xl font-bold">{member.name}</h2>
-            <p className="text-muted-foreground">{member.role}</p>
+            <h2 className="text-2xl font-bold">{member.name}</h2>
+            <p className="text-primary font-semibold">{member.role}</p>
+
+            <div className="w-full text-xs text-left space-y-3 pt-6 px-4">
+                <div className="flex justify-between border-b pb-1">
+                    <span className="font-semibold text-muted-foreground">CNIC:</span>
+                    <span className="font-mono">{member.cnic}</span>
+                </div>
+                <div className="flex justify-between border-b pb-1">
+                    <span className="font-semibold text-muted-foreground">Blood Group:</span>
+                    <span className="font-bold">{member.bloodGroup}</span>
+                </div>
+            </div>
         </main>
         
-        <footer className="w-full text-xs text-left space-y-2 pt-2 border-t">
-            <div className="flex justify-between">
-                <span className="font-semibold">CNIC:</span>
-                <span>{member.cnic}</span>
-            </div>
-             <div className="flex justify-between">
-                <span className="font-semibold">Blood Group:</span>
-                <span>{member.bloodGroup}</span>
-            </div>
+        <footer className="w-full text-center p-2 mt-auto">
+           {member.id && <BarcodeComponent value={member.id} height={40} displayValue={false} />}
         </footer>
       </div>
        <div className="flex justify-center gap-2">
