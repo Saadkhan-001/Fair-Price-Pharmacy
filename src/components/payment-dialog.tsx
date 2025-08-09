@@ -262,14 +262,10 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
       }
   }
 
-
-  const change = (paymentMethod?.toLowerCase() === 'cash' && !isWholesale && cashReceived !== null) ? cashReceived - total : 0;
-  const isCashPayment = paymentMethod?.toLowerCase() === 'cash' && !isWholesale;
   const selectedBillSettings = settings[billTemplate];
   
   const isActionDisabled = () => {
     if (paymentStatus !== 'pending') return true;
-    if (isCashPayment && (cashReceived === null || cashReceived < total)) return true;
     if (isSehatCard && (!sehatCardInfo.name || !sehatCardInfo.cnic || !sehatCardInfo.sehatCardNumber)) return true;
     if (isWholesale && !billTo) return true;
     return false;
@@ -344,17 +340,6 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                             {cashReceived !== null && (
                             <div className="text-center text-lg">
                                 <p>Remaining Amount: <span className="font-bold">PKR {remainingAmount > 0 ? remainingAmount.toFixed(2) : '0.00'}</span></p>
-                            </div>
-                            )}
-                        </div>
-                    )}
-                    {isCashPayment && (
-                        <div className="border-t pt-4 mt-4 space-y-2">
-                            <Label htmlFor="cash-received">Cash Received</Label>
-                            <Input id="cash-received" type="number" placeholder="e.g., 5000.00" value={cashReceived ?? ''} onChange={(e) => setCashReceived(parseFloat(e.target.value) || null)} disabled={paymentStatus !== 'pending'} />
-                            {cashReceived !== null && (
-                            <div className="text-center text-lg">
-                                <p>Change Due: <span className="font-bold">PKR {change > 0 ? change.toFixed(2) : '0.00'}</span></p>
                             </div>
                             )}
                         </div>
