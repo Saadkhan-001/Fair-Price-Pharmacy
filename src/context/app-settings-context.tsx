@@ -25,6 +25,14 @@ export interface BillSettings {
   returnPolicyDays?: number;
 }
 
+export type ReturnInfo = {
+  returnId: string;
+  date: string;
+  reason: string;
+  refundedAmount: number;
+  status: 'Partially Returned' | 'Fully Returned';
+};
+
 export type SalesRecord = {
     id: string;
     orderId: string;
@@ -36,6 +44,16 @@ export type SalesRecord = {
     paymentMethod: string;
     cashier: string;
     customerName: string;
+    returnInfo?: ReturnInfo;
+};
+
+export type ReturnRecord = {
+  id: string;
+  originalOrderId: string;
+  date: string;
+  reason: string;
+  items: OrderItem[];
+  refundedAmount: number;
 };
 
 export type MedicineItem = {
@@ -89,6 +107,7 @@ export interface AppSettings {
   visitIdPrefix: string;
   inventory: Product[];
   sales: SalesRecord[];
+  returns: ReturnRecord[];
   sehatCardRecords: SehatCardRecord[];
   wholesaleRecords: WholesaleRecord[];
   invoices: InvoiceRecord[];
@@ -139,6 +158,7 @@ Contact us for any discrepancies within 24 hours.`,
   visitIdPrefix: 'V',
   inventory: initialProducts,
   sales: [],
+  returns: [],
   sehatCardRecords: [
     {
         name: 'Ahmad Wali',
@@ -175,6 +195,7 @@ interface AppSettingsContextType {
     updateInventory: (updatedProducts: Product[]) => void;
     addSaleRecord: (sale: Omit<SalesRecord, 'id'>) => void;
     deleteSalesRecords: (ids: string[]) => void;
+    addReturnRecord: (record: Omit<ReturnRecord, 'id'>, originalSale: SalesRecord, refundedAmount: number) => void;
     isLoaded: boolean;
     loadAllSettings: (newSettings: AppSettings) => void;
     addInvoice: (invoice: InvoiceRecord) => void;
@@ -199,6 +220,7 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
           wholesale: { ...defaultSettings.wholesale, ...parsedSettings.wholesale },
           inventory: parsedSettings.inventory || defaultSettings.inventory,
           sales: parsedSettings.sales || defaultSettings.sales,
+          returns: parsedSettings.returns || defaultSettings.returns,
           sehatCardRecords: parsedSettings.sehatCardRecords || defaultSettings.sehatCardRecords,
           wholesaleRecords: parsedSettings.wholesaleRecords || defaultSettings.wholesaleRecords,
           invoices: parsedSettings.invoices || defaultSettings.invoices
@@ -232,6 +254,7 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
         wholesale: { ...defaultSettings.wholesale, ...newSettings.wholesale },
         inventory: newSettings.inventory || defaultSettings.inventory,
         sales: newSettings.sales || defaultSettings.sales,
+        returns: newSettings.returns || defaultSettings.returns,
         sehatCardRecords: newSettings.sehatCardRecords || defaultSettings.sehatCardRecords,
         wholesaleRecords: newSettings.wholesaleRecords || defaultSettings.wholesaleRecords,
         invoices: newSettings.invoices || defaultSettings.invoices,
@@ -292,6 +315,43 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
         return updatedSettings;
     });
   };
+
+  const addReturnRecord = (record: Omit<ReturnRecord, 'id'>, originalSale: SalesRecord, refundedAmount: number) => {
+      setSettingsState(prevSettings => {
+        const newReturnRecord: ReturnRecord = {
+            ...record,
+            id: `ret_${Date.now()}`,
+        };
+
+        const updatedSales = prevSettings.sales.map(sale => {
+            if (sale.id === originalSale.id) {
+                const totalReturnedValue = (sale.returnInfo?.refundedAmount || 0) + refundedAmount;
+                const remainingValue = sale.totalAmount - totalReturnedValue;
+                
+                return {
+                    ...sale,
+                    returnInfo: {
+                        returnId: newReturnRecord.id,
+                        date: newReturnRecord.date,
+                        reason: newReturnRecord.reason,
+                        refundedAmount: totalReturnedValue,
+                        status: remainingValue > 0.01 ? 'Partially Returned' : 'Fully Returned',
+                    }
+                };
+            }
+            return sale;
+        });
+
+        const updatedSettings = {
+            ...prevSettings,
+            sales: updatedSales,
+            returns: [...prevSettings.returns, newReturnRecord],
+        };
+
+        persistSettings(updatedSettings);
+        return updatedSettings;
+    });
+  };
   
    const addInvoice = (invoice: InvoiceRecord) => {
     setSettingsState(prevSettings => {
@@ -311,6 +371,7 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
     updateInventory,
     addSaleRecord,
     deleteSalesRecords,
+    addReturnRecord,
     isLoaded,
     loadAllSettings,
     addInvoice

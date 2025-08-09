@@ -31,6 +31,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { AccessKeyDialog } from '@/components/access-key-dialog';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 
 export default function SalesPage() {
@@ -98,6 +99,9 @@ export default function SalesPage() {
             'Order Subtotal': sale.subtotal,
             'Order Discount': sale.discount,
             'Order Total': sale.totalAmount,
+            'Return Status': sale.returnInfo?.status,
+            'Refunded Amount': sale.returnInfo?.refundedAmount,
+            'Return Reason': sale.returnInfo?.reason,
         }))
     );
 
@@ -320,11 +324,27 @@ export default function SalesPage() {
                                 <ChevronDown className={`h-4 w-4 transition-transform ${expandedRows[sale.orderId] ? 'rotate-180' : ''}`} />
                             </Button>
                         </TableCell>
-                        <TableCell className="font-medium">{sale.orderId}</TableCell>
+                        <TableCell className="font-medium">{sale.orderId}
+                          {sale.returnInfo && (
+                            <TooltipProvider>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Badge variant="destructive" className="ml-2 cursor-help">{sale.returnInfo.status}</Badge>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                  <p className="max-w-xs">
+                                    <strong>Reason:</strong> {sale.returnInfo.reason}<br/>
+                                    <strong>Refunded:</strong> PKR {sale.returnInfo.refundedAmount.toFixed(2)} on {format(parseISO(sale.returnInfo.date), 'PP')}
+                                  </p>
+                                </TooltipContent>
+                              </Tooltip>
+                            </TooltipProvider>
+                          )}
+                        </TableCell>
                         <TableCell>{sale.customerName}</TableCell>
                         <TableCell>{Array.isArray(sale.items) ? sale.items.reduce((acc, item) => acc + item.quantity, 0) : 0}</TableCell>
                         <TableCell><Badge variant="secondary">{sale.paymentMethod}</Badge></TableCell>
-                        <TableCell className="text-right">PKR {typeof sale.totalAmount === 'number' ? sale.totalAmount.toFixed(2) : '0.00'}</TableCell>
+                        <TableCell className="text-right">PKR {typeof sale.totalAmount === 'number' ? (sale.totalAmount - (sale.returnInfo?.refundedAmount || 0)).toFixed(2) : '0.00'}</TableCell>
                         <TableCell>{format(parseISO(sale.date), 'PPpp')}</TableCell>
                         <TableCell className="text-right">
                            <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); handleViewBill(sale); }}>

@@ -27,12 +27,23 @@ export default function ReturnsPage() {
   const [returnItems, setReturnItems] = useState<ReturnItem[]>([]);
   const [returnReason, setReturnReason] = useState('');
   const { toast } = useToast();
-  const { settings, updateInventory } = useAppSettings();
+  const { settings, updateInventory, addReturnRecord } = useAppSettings();
 
   const handleSearchInvoice = () => {
     const sale = settings.sales.find(s => s.orderId.toLowerCase() === orderId.toLowerCase());
     
     if (sale) {
+      if (sale.returnInfo?.status === 'Fully Returned') {
+         toast({
+              variant: 'destructive',
+              title: 'Already Returned',
+              description: `This order has already been fully returned.`
+          });
+          setFoundSale(null);
+          setReturnItems([]);
+          return;
+      }
+
       const returnPolicyDays = settings.general.returnPolicyDays || 0;
       const daysSinceSale = differenceInDays(new Date(), parseISO(sale.date));
 
@@ -79,9 +90,16 @@ export default function ReturnsPage() {
       })
     );
   };
+  
+  const totalReturnAmount = returnItems.reduce((acc, item) => acc + (item.price * item.returnQuantity), 0);
 
   const handleProcessReturn = () => {
-    const itemsToReturn = returnItems.filter(item => item.returnQuantity > 0);
+    if (!foundSale) return;
+
+    const itemsToReturn = returnItems
+      .filter(item => item.returnQuantity > 0)
+      .map(item => ({...item, quantity: item.returnQuantity}));
+
     if (itemsToReturn.length === 0) {
         toast({
             variant: 'destructive',
@@ -100,27 +118,32 @@ export default function ReturnsPage() {
         return;
     }
 
+    // 1. Update stock levels
     const newInventory = [...settings.inventory];
     itemsToReturn.forEach(returnItem => {
         const productIndex = newInventory.findIndex(p => p.id === returnItem.id);
         if(productIndex !== -1) {
-            newInventory[productIndex].stock += returnItem.returnQuantity;
-        } else {
-            // If product doesn't exist in inventory, add it back.
-            // This is a fallback and might need more robust logic
-            const { quantity, ...productData } = returnItem;
-            newInventory.push({ ...productData, stock: returnItem.returnQuantity });
+            newInventory[productIndex].stock += returnItem.quantity;
         }
     });
-
     updateInventory(newInventory);
 
-    // Here you would typically also create a "return record" or similar
-    // For now, we just show a success toast.
+    // 2. Create return record and update original sale
+    addReturnRecord(
+      {
+        originalOrderId: foundSale.orderId,
+        date: new Date().toISOString(),
+        items: itemsToReturn,
+        reason: returnReason.trim(),
+        refundedAmount: totalReturnAmount,
+      },
+      foundSale,
+      totalReturnAmount
+    );
 
     toast({
-        title: 'Return Processed',
-        description: `${itemsToReturn.reduce((acc, item) => acc + item.returnQuantity, 0)} item(s) have been returned to stock. Reason: ${returnReason}`,
+        title: 'Return Processed Successfully',
+        description: `Refund of PKR ${totalReturnAmount.toFixed(2)} processed for order ${foundSale.orderId}.`,
     });
 
     // Reset state
@@ -129,8 +152,6 @@ export default function ReturnsPage() {
     setReturnItems([]);
     setReturnReason('');
   }
-
-  const totalReturnAmount = returnItems.reduce((acc, item) => acc + (item.price * item.returnQuantity), 0);
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
@@ -164,7 +185,10 @@ export default function ReturnsPage() {
             <div className="text-sm text-muted-foreground flex gap-4">
                <span>Customer: {foundSale.customerName}</span>
                <span>Date: {new Date(foundSale.date).toLocaleDateString()}</span>
-               <Badge>Within Return Policy</Badge>
+               {foundSale.returnInfo ? 
+                <Badge variant="destructive">{foundSale.returnInfo.status}</Badge> 
+                : <Badge>Within Return Policy</Badge>
+               }
             </div>
           </CardHeader>
           <CardContent>
