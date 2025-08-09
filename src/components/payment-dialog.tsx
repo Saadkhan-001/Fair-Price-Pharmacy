@@ -12,7 +12,6 @@ import type { OrderItem } from '@/app/page';
 import { useAppSettings, type SehatCardPatientInfo } from '@/context/app-settings-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { ScrollArea } from './ui/scroll-area';
-import html2canvas from 'html2canvas';
 
 interface PaymentDialogProps {
   isOpen: boolean;
@@ -169,128 +168,92 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-5xl p-0">
+      <DialogContent className="max-w-4xl p-0">
         {paymentStatus === 'pending' || paymentStatus === 'processing' ? (
-          <div className="grid grid-cols-1 md:grid-cols-5 max-h-[80vh]">
+          <div className="grid grid-cols-1 md:grid-cols-2 max-h-[80vh]">
             {/* Left Panel: Payment Form */}
-            <div className="md:col-span-2 flex flex-col p-6">
-              <DialogHeader className="mb-4">
+            <div className="flex flex-col">
+              <DialogHeader className="p-6 pb-2">
                 <DialogTitle className="text-2xl">Payment</DialogTitle>
               </DialogHeader>
-              <ScrollArea className="flex-1 pr-4 -mr-4">
-                  <div className="text-center mb-4">
-                    <p className="text-muted-foreground">Total Amount Due</p>
-                    <p className="text-4xl font-bold">PKR {total.toFixed(2)}</p>
-                  </div>
-                  
-                  <div className="space-y-4">
+              <ScrollArea className="flex-1">
+                  <div className="px-6 py-4 space-y-4">
+                    <div className="text-center">
+                        <p className="text-muted-foreground">Total Amount Due</p>
+                        <p className="text-4xl font-bold">PKR {total.toFixed(2)}</p>
+                    </div>
+                    
                     <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="cashier">Cashier</Label>
-                        <Select value={cashierName} onValueChange={setCashierName}>
-                          <SelectTrigger id="cashier"><SelectValue placeholder="Select cashier" /></SelectTrigger>
-                          <SelectContent>
-                            {(settings.cashiers || []).map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="payment-method">Payment Method</Label>
-                        <Select value={paymentMethod} onValueChange={setPaymentMethod}>
-                          <SelectTrigger id="payment-method"><SelectValue placeholder="Select method" /></SelectTrigger>
-                          <SelectContent>
-                            {(settings.paymentMethods || []).map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
-                          </SelectContent>
-                        </Select>
-                      </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="cashier">Cashier</Label>
+                            <Select value={cashierName} onValueChange={setCashierName}>
+                            <SelectTrigger id="cashier"><SelectValue placeholder="Select cashier" /></SelectTrigger>
+                            <SelectContent>
+                                {(settings.cashiers || []).map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                            </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="payment-method">Payment Method</Label>
+                            <Select value={paymentMethod} onValueChange={setPaymentMethod}>
+                            <SelectTrigger id="payment-method"><SelectValue placeholder="Select method" /></SelectTrigger>
+                            <SelectContent>
+                                {(settings.paymentMethods || []).map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                            </SelectContent>
+                            </Select>
+                        </div>
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="bill-template">Bill Template</Label>
-                      <Select value={billTemplate} onValueChange={(v) => setBillTemplate(v as BillTemplateType)}>
-                        <SelectTrigger id="bill-template"><SelectValue placeholder="Select template" /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="general">General</SelectItem>
-                          <SelectItem value="sehatCard">Sehat Card</SelectItem>
-                          <SelectItem value="wholesale">Wholesale</SelectItem>
-                        </SelectContent>
-                      </Select>
+                        <Label htmlFor="bill-template">Bill Template</Label>
+                        <Select value={billTemplate} onValueChange={(v) => setBillTemplate(v as BillTemplateType)}>
+                            <SelectTrigger id="bill-template"><SelectValue placeholder="Select template" /></SelectTrigger>
+                            <SelectContent>
+                            <SelectItem value="general">General</SelectItem>
+                            <SelectItem value="sehatCard">Sehat Card</SelectItem>
+                            <SelectItem value="wholesale">Wholesale</SelectItem>
+                            </SelectContent>
+                        </Select>
                     </div>
 
                     {isSehatCard && (
-                      <div className="border-t pt-4 mt-4 space-y-2">
-                        <h3 className="text-lg font-semibold mb-2">Sehat Card Patient Details</h3>
-                        <div className="grid grid-cols-2 gap-4">
-                          <Input id="name" placeholder="Patient Name" value={sehatCardInfo.name} onChange={handleSehatCardInfoChange} />
-                          <Input id="phone" placeholder="Phone Number" value={sehatCardInfo.phone} onChange={handleSehatCardInfoChange} />
-                          <Input id="cnic" placeholder="CNIC" value={sehatCardInfo.cnic} onChange={handleSehatCardInfoChange} />
-                          <Input id="block" placeholder="Block" value={sehatCardInfo.block} onChange={handleSehatCardInfoChange} />
-                          <Input id="sehatCardNumber" placeholder="Sehat Card Number" value={sehatCardInfo.sehatCardNumber} />
+                        <div className="border-t pt-4 mt-4 space-y-4">
+                            <h3 className="text-lg font-semibold">Sehat Card Patient Details</h3>
+                            <div className="grid grid-cols-2 gap-4">
+                                <Input id="name" placeholder="Patient Name" value={sehatCardInfo.name} onChange={handleSehatCardInfoChange} />
+                                <Input id="phone" placeholder="Phone Number" value={sehatCardInfo.phone} onChange={handleSehatCardInfoChange} />
+                                <Input id="cnic" placeholder="CNIC" value={sehatCardInfo.cnic} onChange={handleSehatCardInfoChange} />
+                                <Input id="block" placeholder="Block" value={sehatCardInfo.block} onChange={handleSehatCardInfoChange} />
+                                <Input className="col-span-2" id="sehatCardNumber" placeholder="Sehat Card Number" value={sehatCardInfo.sehatCardNumber} />
+                            </div>
                         </div>
-                      </div>
                     )}
                     {isWholesale && (
-                      <div className="border-t pt-4 mt-4 space-y-4">
-                        <div>
-                          <Label htmlFor="bill-to">Bill To</Label>
-                          <Input id="bill-to" placeholder="Customer Name (Shop/Doctor)" value={billTo} onChange={(e) => setBillTo(e.target.value)} />
-                        </div>
-                        <div>
-                          <Label htmlFor="received-by">Received By</Label>
-                          <Input id="received-by" placeholder="Receiver's Name" value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} />
-                        </div>
-                        <div>
-                          <Label htmlFor="amount-received">Amount Received</Label>
-                          <Input id="amount-received" type="number" placeholder="e.g., 5000.00" value={cashReceived ?? ''} onChange={(e) => setCashReceived(parseFloat(e.target.value) || null)} />
-                        </div>
-                        {cashReceived !== null && (
-                          <div className="text-center text-lg">
-                            <p>Remaining Amount: <span className="font-bold">PKR {remainingAmount > 0 ? remainingAmount.toFixed(2) : '0.00'}</span></p>
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {isCashPayment ? (
-                      <div className="mt-4 space-y-4">
-                        <div className="space-y-2">
-                          <Label htmlFor="cash-received">Cash Received</Label>
-                          <Input id="cash-received" type="number" placeholder="e.g., 5000.00" value={cashReceived ?? ''} onChange={(e) => setCashReceived(parseFloat(e.target.value) || null)} />
-                        </div>
-                        {cashReceived !== null && (
-                          <div className="text-center text-lg">
-                            <p>Change Due: <span className="font-bold">PKR {change > 0 ? change.toFixed(2) : '0.00'}</span></p>
-                          </div>
-                        )}
-                      </div>
-                    ) : (
-                      !isSehatCard && !isWholesale && (
-                        <div className="mt-4 space-y-4">
-                          <div className="space-y-2">
-                            <Label htmlFor="card-number">Card/Reference Number</Label>
-                            <Input id="card-number" placeholder={paymentMethod?.toLowerCase().includes('card') ? "**** **** **** ****" : "Reference ID"} />
-                          </div>
-                          {paymentMethod?.toLowerCase() === 'credit card' && (
-                            <div className="grid grid-cols-3 gap-4">
-                              <div className="space-y-2">
-                                <Label htmlFor="expiry">Expiry</Label>
-                                <Input id="expiry" placeholder="MM/YY" />
-                              </div>
-                              <div className="space-y-2">
-                                <Label htmlFor="cvc">CVC</Label>
-                                <Input id="cvc" placeholder="***" />
-                              </div>
-                              <div className="space-y-2">
-                                <Label htmlFor="zip">ZIP</Label>
-                                <Input id="zip" placeholder="12345" />
-                              </div>
+                        <div className="border-t pt-4 mt-4 space-y-4">
+                            <h3 className="text-lg font-semibold">Wholesale Details</h3>
+                            <Input id="bill-to" placeholder="Bill To (Customer Name)" value={billTo} onChange={(e) => setBillTo(e.target.value)} />
+                            <Input id="received-by" placeholder="Received By" value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} />
+                            <Input id="amount-received" type="number" placeholder="Amount Received" value={cashReceived ?? ''} onChange={(e) => setCashReceived(parseFloat(e.target.value) || null)} />
+                            {cashReceived !== null && (
+                            <div className="text-center text-lg">
+                                <p>Remaining Amount: <span className="font-bold">PKR {remainingAmount > 0 ? remainingAmount.toFixed(2) : '0.00'}</span></p>
                             </div>
-                          )}
+                            )}
                         </div>
-                      )
+                    )}
+                    {isCashPayment && (
+                        <div className="border-t pt-4 mt-4 space-y-2">
+                            <Label htmlFor="cash-received">Cash Received</Label>
+                            <Input id="cash-received" type="number" placeholder="e.g., 5000.00" value={cashReceived ?? ''} onChange={(e) => setCashReceived(parseFloat(e.target.value) || null)} />
+                            {cashReceived !== null && (
+                            <div className="text-center text-lg">
+                                <p>Change Due: <span className="font-bold">PKR {change > 0 ? change.toFixed(2) : '0.00'}</span></p>
+                            </div>
+                            )}
+                        </div>
                     )}
                   </div>
               </ScrollArea>
-              <DialogFooter className="mt-4 pt-4 border-t">
+              <DialogFooter className="p-6 pt-2 border-t mt-auto">
                 <Button className="w-full text-lg py-6" onClick={handlePayment} disabled={isActionDisabled()}>
                   {paymentStatus === 'processing' ? 'Processing...' : `Finalize Payment`}
                 </Button>
@@ -298,10 +261,12 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
             </div>
             
             {/* Right Panel: Bill Preview */}
-            <div className="md:col-span-3 flex flex-col bg-muted/50 p-6">
-              <h3 className="text-lg font-semibold text-center mb-4">Bill Preview</h3>
-              <ScrollArea className="flex-1 flex items-center justify-center p-4 bg-background rounded-lg">
-                <div className="w-full max-w-sm mx-auto">
+            <div className="flex flex-col bg-muted/50">
+              <DialogHeader className="p-6 pb-2 text-center">
+                 <h3 className="text-lg font-semibold">Bill Preview</h3>
+              </DialogHeader>
+              <ScrollArea className="flex-1 p-6 pt-0">
+                <div className="w-full max-w-sm mx-auto bg-background rounded-lg shadow-sm">
                    <BillView 
                         order={order} 
                         total={total}
