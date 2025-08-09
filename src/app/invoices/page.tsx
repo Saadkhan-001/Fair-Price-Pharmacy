@@ -229,9 +229,11 @@ export default function SalesPage() {
         }
 
         setTimeout(() => {
-            printWindow.focus();
-            printWindow.print();
-            printWindow.close();
+            if (!printWindow.closed) {
+                printWindow.focus();
+                printWindow.print();
+                printWindow.close();
+            }
         }, 500);
     }
   }
