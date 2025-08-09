@@ -45,7 +45,7 @@ export default function POSPage() {
   }, [settings.inventory]);
 
   const filteredProducts = useMemo(() => {
-    let products = settings.inventory;
+    let products = settings.inventory.filter(p => p.stock > 0);
     if (activeCategory !== 'all') {
       products = products.filter(p => p.category === activeCategory);
     }
