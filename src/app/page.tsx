@@ -45,7 +45,7 @@ export default function POSPage() {
   }, [settings.inventory]);
 
   const filteredProducts = useMemo(() => {
-    let products = settings.inventory.filter(p => p.stock > 0);
+    let products = settings.inventory;
     if (activeCategory !== 'all') {
       products = products.filter(p => p.category === activeCategory);
     }
@@ -54,7 +54,7 @@ export default function POSPage() {
         product.name.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
-    return products;
+    return products.filter(p => p.stock > 0);
   }, [searchTerm, settings.inventory, activeCategory]);
 
 
@@ -135,6 +135,17 @@ export default function POSPage() {
     });
     clearOrder();
   };
+  
+  const getProductImage = (product: Product) => {
+    if (product.image && !product.image.includes('placehold.co')) {
+      return product.image;
+    }
+    if (settings.general.logoUrl) {
+      return settings.general.logoUrl;
+    }
+    return product.image; // fallback to placeholder
+  };
+
 
   if (!isLoaded) {
     return <div>Loading...</div>
@@ -173,7 +184,7 @@ export default function POSPage() {
                         >
                         <CardContent className="p-0 relative">
                             <Image
-                            src={product.image}
+                            src={getProductImage(product)}
                             alt={product.name}
                             width={300}
                             height={300}
@@ -223,7 +234,7 @@ export default function POSPage() {
                   {order.map((item) => (
                     <li key={item.id} className="flex items-center space-x-4">
                       <Image
-                        src={item.image}
+                        src={getProductImage(item)}
                         alt={item.name}
                         width={48}
                         height={48}
