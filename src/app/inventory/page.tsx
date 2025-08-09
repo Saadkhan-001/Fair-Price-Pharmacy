@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { useAppSettings } from '@/context/app-settings-context';
-import { differenceInDays, format, parseISO } from 'date-fns';
+import { differenceInDays, format, parseISO, isValid } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import * as XLSX from 'xlsx';
 import { PrintLabelsDialog } from '@/components/print-labels-dialog';
@@ -55,7 +55,9 @@ export default function InventoryPage() {
       inventory = inventory.filter(product => {
         if (!product.expiryDate) return false;
         try {
-          const daysUntilExpiry = differenceInDays(parseISO(product.expiryDate), new Date());
+          const parsedDate = parseISO(product.expiryDate);
+          if (!isValid(parsedDate)) return false;
+          const daysUntilExpiry = differenceInDays(parsedDate, new Date());
           return daysUntilExpiry <= 30 && daysUntilExpiry >= 0;
         } catch (e) {
           return false;
@@ -110,16 +112,26 @@ export default function InventoryPage() {
     return { variant: 'default', text: 'In Stock' };
   };
 
-  const getExpiryStatus = (expiryDate: string) => {
-    if (!expiryDate) return { variant: 'outline', text: 'N/A' };
+  const getExpiryStatus = (expiryDate: string | undefined | null) => {
+    if (!expiryDate) {
+      return { variant: 'outline' as const, text: 'N/A', formattedDate: null };
+    }
     try {
       const parsedDate = parseISO(expiryDate);
+      if (!isValid(parsedDate)) {
+        return { variant: 'outline' as const, text: 'Invalid Date', formattedDate: null };
+      }
       const daysUntilExpiry = differenceInDays(parsedDate, new Date());
-      if (daysUntilExpiry < 0) return { variant: 'destructive', text: `Expired` };
-      if (daysUntilExpiry <= 30) return { variant: 'destructive', text: `Expires in ${daysUntilExpiry}d` };
-      return { variant: 'default', text: format(parsedDate, 'MMM yyyy') };
+      const formattedDate = format(parsedDate, 'PPP');
+      if (daysUntilExpiry < 0) {
+        return { variant: 'destructive' as const, text: `Expired`, formattedDate };
+      }
+      if (daysUntilExpiry <= 30) {
+        return { variant: 'destructive' as const, text: `Expires in ${daysUntilExpiry}d`, formattedDate };
+      }
+      return { variant: 'default' as const, text: format(parsedDate, 'MMM yyyy'), formattedDate };
     } catch (e) {
-      return { variant: 'outline', text: 'Invalid Date' };
+      return { variant: 'outline' as const, text: 'Invalid Date', formattedDate: null };
     }
   };
 
@@ -286,9 +298,12 @@ export default function InventoryPage() {
                         let rowClass = '';
                         if (product.expiryDate) {
                           try {
-                            const daysUntilExpiry = differenceInDays(parseISO(product.expiryDate), new Date());
-                            if (daysUntilExpiry <= 30 && daysUntilExpiry >= 0) {
-                              rowClass = 'bg-yellow-100 hover:bg-yellow-200 dark:bg-yellow-900/50 dark:hover:bg-yellow-900/70';
+                            const parsedDate = parseISO(product.expiryDate);
+                            if (isValid(parsedDate)) {
+                                const daysUntilExpiry = differenceInDays(parsedDate, new Date());
+                                if (daysUntilExpiry <= 30 && daysUntilExpiry >= 0) {
+                                  rowClass = 'bg-yellow-100 hover:bg-yellow-200 dark:bg-yellow-900/50 dark:hover:bg-yellow-900/70';
+                                }
                             }
                           } catch (e) { /* Do nothing, invalid date */ }
                         }
@@ -333,9 +348,13 @@ export default function InventoryPage() {
                                             </Badge>
                                         </TooltipTrigger>
                                         <TooltipContent>
-                                            {product.expiryDate ? (
-                                              expiryStatus.text.startsWith('Expired') ? 'This product has passed its expiry date.' : `Expires on ${format(parseISO(product.expiryDate), 'PPP')}`
-                                            ) : 'No expiry date set.'}
+                                            {expiryStatus.formattedDate ? (
+                                                expiryStatus.text.startsWith('Expired') 
+                                                    ? 'This product has passed its expiry date.' 
+                                                    : `Expires on ${expiryStatus.formattedDate}`
+                                            ) : (
+                                                expiryStatus.text === 'Invalid Date' ? 'The expiry date is invalid.' : 'No expiry date set.'
+                                            )}
                                         </TooltipContent>
                                     </Tooltip>
                                 </TooltipProvider>
