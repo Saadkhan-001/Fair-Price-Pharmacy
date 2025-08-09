@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { CheckCircle, Printer } from 'lucide-react';
+import { Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Input } from './ui/input';
@@ -12,7 +12,6 @@ import type { OrderItem } from '@/app/page';
 import { useAppSettings, type SehatCardPatientInfo } from '@/context/app-settings-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { ScrollArea } from './ui/scroll-area';
-import { Separator } from './ui/separator';
 
 interface PaymentDialogProps {
   isOpen: boolean;
@@ -40,10 +39,15 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   const [billTemplate, setBillTemplate] = useState<BillTemplateType>('general');
   const [cashReceived, setCashReceived] = useState<number | null>(null);
   const [orderId, setOrderId] = useState('');
+  
+  // Sehat Card State
   const [sehatCardInfo, setSehatCardInfo] = useState(initialSehatCardInfo);
   const [finalSehatCardInfo, setFinalSehatCardInfo] = useState<SehatCardPatientInfo | undefined>();
+
+  // Wholesale State
   const [receivedBy, setReceivedBy] = useState('');
   const [billTo, setBillTo] = useState('');
+
   const { settings, setSettings, updateInventory, addSaleRecord } = useAppSettings();
   
   const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
@@ -53,6 +57,23 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   const remainingAmount = isWholesale ? total - (cashReceived || 0) : 0;
   const finalOrderId = `${settings.orderNumberPrefix || 'FPP'}-${settings.nextOrderNumber}`;
 
+  const resetLocalState = useCallback(() => {
+    setPaymentStatus('pending');
+    setCashReceived(null);
+    setOrderId('');
+    setBillTemplate('general');
+    setSehatCardInfo(initialSehatCardInfo);
+    setFinalSehatCardInfo(undefined);
+    setReceivedBy('');
+    setBillTo('');
+    if (settings.paymentMethods.length > 0) {
+      setPaymentMethod(settings.paymentMethods[0]);
+    }
+    if (settings.cashiers.length > 0) {
+      setCashierName(settings.cashiers[0]);
+    }
+  }, [settings.paymentMethods, settings.cashiers]);
+
   useEffect(() => {
     if (isOpen) {
         if (settings.paymentMethods.length > 0 && !paymentMethod) {
@@ -61,8 +82,11 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
         if (settings.cashiers.length > 0 && !cashierName) {
             setCashierName(settings.cashiers[0]);
         }
+    } else {
+        // Reset state when dialog is closed
+        resetLocalState();
     }
-  }, [isOpen, settings.paymentMethods, settings.cashiers, paymentMethod, cashierName]);
+  }, [isOpen, settings.paymentMethods, settings.cashiers, paymentMethod, cashierName, resetLocalState]);
 
   const handlePayment = () => {
     setPaymentStatus('processing');
@@ -86,7 +110,6 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
         });
     });
     updateInventory(newInventory);
-
 
     const newSettings: any = { nextOrderNumber: settings.nextOrderNumber + 1 };
     
@@ -125,55 +148,48 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     
     setTimeout(() => {
       setPaymentStatus('success');
-      onPaymentSuccess();
     }, 200);
   };
 
   const handleNewSale = () => {
     onPaymentSuccess();
     onOpenChange(false);
-    setTimeout(() => {
-      setPaymentStatus('pending');
-      setCashReceived(null);
-      setOrderId('');
-      setBillTemplate('general');
-      setSehatCardInfo(initialSehatCardInfo);
-      setFinalSehatCardInfo(undefined);
-      setReceivedBy('');
-      setBillTo('');
-      if (settings.paymentMethods.length > 0) {
-        setPaymentMethod(settings.paymentMethods[0]);
-      }
-      if (settings.cashiers.length > 0) {
-        setCashierName(settings.cashiers[0]);
-      }
-    }, 300);
   };
   
   const handlePrintReceipt = () => {
-    const printContent = document.getElementById('bill-to-print');
-    if (printContent) {
-      const styles = Array.from(document.styleSheets)
-        .map(s => (s.href ? `<link rel="stylesheet" href="${s.href}">` : `<style>${Array.from(s.cssRules).map(r => r.cssText).join('\\n')}</style>`))
-        .join('\\n');
-
-      const printWindow = window.open('', '', 'height=600,width=800');
-      printWindow?.document.write('<html><head><title>Print Bill</title>');
-      printWindow?.document.write(styles);
-      printWindow?.document.write('<style>body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }</style>');
-      printWindow?.document.write('</head><body>');
-      printWindow?.document.write(printContent.innerHTML);
-      printWindow?.document.write('</body></html>');
-      printWindow?.document.close();
-      printWindow?.focus();
-      setTimeout(() => {
-        printWindow?.print();
-        printWindow?.close();
-      }, 250);
-    } else {
-        alert('Could not find receipt to print.');
+    const printContentEl = document.getElementById('bill-to-print-dialog');
+    if (printContentEl) {
+        const printContent = printContentEl.innerHTML;
+        const printWindow = window.open('', '', 'height=800,width=800');
+        if (printWindow) {
+            printWindow.document.write('<html><head><title>Print Bill</title>');
+            Array.from(document.styleSheets).forEach(styleSheet => {
+            if (styleSheet.href) {
+                const link = printWindow.document.createElement('link');
+                link.rel = 'stylesheet';
+                link.href = styleSheet.href;
+                printWindow.document.head.appendChild(link);
+            } else if (styleSheet.cssRules) {
+                const style = printWindow.document.createElement('style');
+                style.textContent = Array.from(styleSheet.cssRules).map(rule => rule.cssText).join('');
+                printWindow.document.head.appendChild(style);
+            }
+            });
+            printWindow.document.write('<style>body { -webkit-print-color-adjust: exact; print-color-adjust: exact; margin: 20px; }</style>');
+            printWindow.document.write('</head><body>');
+            printWindow.document.write(printContent);
+            printWindow.document.write('</body></html>');
+            printWindow.document.close();
+            
+            printWindow.onload = () => {
+                printWindow.focus();
+                printWindow.print();
+                printWindow.close();
+            };
+        }
     }
   };
+
 
   const handleSehatCardInfoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const { id, value } = e.target;
@@ -194,11 +210,11 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        {paymentStatus === 'pending' ? (
-          <>
+      <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle className="text-2xl">Payment</DialogTitle>
+              <DialogTitle className="text-2xl">
+                {paymentStatus === 'success' ? 'Payment Successful' : 'Payment'}
+              </DialogTitle>
             </DialogHeader>
             <div className="py-4 space-y-4 max-h-[70vh] overflow-y-auto px-1">
                 <div className="text-center px-6">
@@ -210,7 +226,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <Label htmlFor="cashier">Cashier</Label>
-                            <Select value={cashierName} onValueChange={setCashierName}>
+                            <Select value={cashierName} onValueChange={setCashierName} disabled={paymentStatus !== 'pending'}>
                             <SelectTrigger id="cashier"><SelectValue placeholder="Select cashier" /></SelectTrigger>
                             <SelectContent>
                                 {(settings.cashiers || []).map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
@@ -219,7 +235,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="payment-method">Payment Method</Label>
-                            <Select value={paymentMethod} onValueChange={setPaymentMethod}>
+                            <Select value={paymentMethod} onValueChange={setPaymentMethod} disabled={paymentStatus !== 'pending'}>
                             <SelectTrigger id="payment-method"><SelectValue placeholder="Select method" /></SelectTrigger>
                             <SelectContent>
                                 {(settings.paymentMethods || []).map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
@@ -229,7 +245,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="bill-template">Bill Template</Label>
-                        <Select value={billTemplate} onValueChange={(v) => setBillTemplate(v as BillTemplateType)}>
+                        <Select value={billTemplate} onValueChange={(v) => setBillTemplate(v as BillTemplateType)} disabled={paymentStatus !== 'pending'}>
                             <SelectTrigger id="bill-template"><SelectValue placeholder="Select template" /></SelectTrigger>
                             <SelectContent>
                             <SelectItem value="general">General</SelectItem>
@@ -243,20 +259,20 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                         <div className="border-t pt-4 mt-4 space-y-4">
                             <h3 className="text-lg font-semibold">Sehat Card Patient Details</h3>
                             <div className="grid grid-cols-2 gap-4">
-                                <Input id="name" placeholder="Patient Name" value={sehatCardInfo.name} onChange={handleSehatCardInfoChange} />
-                                <Input id="phone" placeholder="Phone Number" value={sehatCardInfo.phone} onChange={handleSehatCardInfoChange} />
-                                <Input id="cnic" placeholder="CNIC" value={sehatCardInfo.cnic} onChange={handleSehatCardInfoChange} />
-                                <Input id="block" placeholder="Block" value={sehatCardInfo.block} onChange={handleSehatCardInfoChange} />
-                                <Input className="col-span-2" id="sehatCardNumber" placeholder="Sehat Card Number" value={sehatCardInfo.sehatCardNumber} onChange={handleSehatCardInfoChange} />
+                                <Input id="name" placeholder="Patient Name" value={sehatCardInfo.name} onChange={handleSehatCardInfoChange} disabled={paymentStatus !== 'pending'} />
+                                <Input id="phone" placeholder="Phone Number" value={sehatCardInfo.phone} onChange={handleSehatCardInfoChange} disabled={paymentStatus !== 'pending'} />
+                                <Input id="cnic" placeholder="CNIC" value={sehatCardInfo.cnic} onChange={handleSehatCardInfoChange} disabled={paymentStatus !== 'pending'} />
+                                <Input id="block" placeholder="Block" value={sehatCardInfo.block} onChange={handleSehatCardInfoChange} disabled={paymentStatus !== 'pending'} />
+                                <Input className="col-span-2" id="sehatCardNumber" placeholder="Sehat Card Number" value={sehatCardInfo.sehatCardNumber} onChange={handleSehatCardInfoChange} disabled={paymentStatus !== 'pending'} />
                             </div>
                         </div>
                     )}
                     {isWholesale && (
                         <div className="border-t pt-4 mt-4 space-y-4">
                             <h3 className="text-lg font-semibold">Wholesale Details</h3>
-                            <Input id="bill-to" placeholder="Bill To (Customer Name)" value={billTo} onChange={(e) => setBillTo(e.target.value)} />
-                            <Input id="received-by" placeholder="Received By" value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} />
-                            <Input id="amount-received" type="number" placeholder="Amount Received" value={cashReceived ?? ''} onChange={(e) => setCashReceived(parseFloat(e.target.value) || null)} />
+                            <Input id="bill-to" placeholder="Bill To (Customer Name)" value={billTo} onChange={(e) => setBillTo(e.target.value)} disabled={paymentStatus !== 'pending'} />
+                            <Input id="received-by" placeholder="Received By" value={receivedBy} onChange={(e) => setReceivedBy(e.target.value)} disabled={paymentStatus !== 'pending'} />
+                            <Input id="amount-received" type="number" placeholder="Amount Received" value={cashReceived ?? ''} onChange={(e) => setCashReceived(parseFloat(e.target.value) || null)} disabled={paymentStatus !== 'pending'} />
                             {cashReceived !== null && (
                             <div className="text-center text-lg">
                                 <p>Remaining Amount: <span className="font-bold">PKR {remainingAmount > 0 ? remainingAmount.toFixed(2) : '0.00'}</span></p>
@@ -267,7 +283,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                     {isCashPayment && (
                         <div className="border-t pt-4 mt-4 space-y-2">
                             <Label htmlFor="cash-received">Cash Received</Label>
-                            <Input id="cash-received" type="number" placeholder="e.g., 5000.00" value={cashReceived ?? ''} onChange={(e) => setCashReceived(parseFloat(e.target.value) || null)} />
+                            <Input id="cash-received" type="number" placeholder="e.g., 5000.00" value={cashReceived ?? ''} onChange={(e) => setCashReceived(parseFloat(e.target.value) || null)} disabled={paymentStatus !== 'pending'} />
                             {cashReceived !== null && (
                             <div className="text-center text-lg">
                                 <p>Change Due: <span className="font-bold">PKR {change > 0 ? change.toFixed(2) : '0.00'}</span></p>
@@ -278,44 +294,43 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                 </div>
             </div>
             <DialogFooter>
-                <Button className="w-full text-lg py-6" onClick={handlePayment} disabled={isActionDisabled()}>
-                  {paymentStatus === 'processing' ? 'Processing...' : `Finalize Payment`}
-                </Button>
-            </DialogFooter>
-          </>
-        ) : (
-             <div className="flex flex-col items-center justify-center text-center p-4">
-                <CheckCircle className="h-16 w-16 text-green-500 mb-4" />
-                <h2 className="text-2xl font-bold mb-2">Payment Successful!</h2>
-                {isCashPayment && <p className="text-muted-foreground mb-6">Change due: PKR {change > 0 ? change.toFixed(2) : '0.00'}</p>}
-                <div className="w-full max-w-sm mx-auto mb-6 p-2 border rounded-lg bg-background">
-                    <div id="bill-to-print">
-                        <BillView 
-                          order={order} 
-                          total={total}
-                          discount={isSehatCard ? 0 : discount}
-                          billSettings={selectedBillSettings}
-                          orderId={orderId}
-                          paymentMethod={isSehatCard ? 'Sehat Card' : paymentMethod}
-                          cashierName={cashierName}
-                          sehatCardInfo={isSehatCard ? finalSehatCardInfo : undefined}
-                          receivedBy={isWholesale ? receivedBy : undefined}
-                          billTo={isWholesale ? billTo : undefined}
-                          receivedAmount={isWholesale ? cashReceived ?? undefined : undefined}
-                          remainingAmount={isWholesale ? remainingAmount : undefined}
-                          templateType={billTemplate}
-                        />
+                {paymentStatus === 'pending' ? (
+                    <Button className="w-full text-lg py-6" onClick={handlePayment} disabled={isActionDisabled()}>
+                        {paymentStatus === 'processing' ? 'Processing...' : `Finalize Payment`}
+                    </Button>
+                ) : paymentStatus === 'success' ? (
+                    <div className="flex w-full space-x-4">
+                        <Button variant="outline" className="w-full" onClick={handlePrintReceipt}>
+                            <Printer className="mr-2 h-4 w-4" /> Print Bill
+                        </Button>
+                        <Button className="w-full" onClick={handleNewSale}>New Sale</Button>
                     </div>
-                </div>
-                <div className="flex w-full max-w-sm mx-auto space-x-4">
-                  <Button variant="outline" className="w-full" onClick={handlePrintReceipt}>
-                    <Printer className="mr-2 h-4 w-4" /> Print Bill
-                  </Button>
-                  <Button className="w-full" onClick={handleNewSale}>New Sale</Button>
-                </div>
+                ) : null}
+            </DialogFooter>
+             {/* Hidden div for printing */}
+            <div className="hidden">
+              <div id="bill-to-print-dialog">
+                {paymentStatus === 'success' && (
+                  <BillView 
+                    order={order} 
+                    total={total}
+                    discount={isSehatCard ? 0 : discount}
+                    billSettings={selectedBillSettings}
+                    orderId={orderId}
+                    paymentMethod={isSehatCard ? 'Sehat Card' : paymentMethod}
+                    cashierName={cashierName}
+                    sehatCardInfo={isSehatCard ? finalSehatCardInfo : undefined}
+                    receivedBy={isWholesale ? receivedBy : undefined}
+                    billTo={isWholesale ? billTo : undefined}
+                    receivedAmount={isWholesale ? cashReceived ?? undefined : undefined}
+                    remainingAmount={isWholesale ? remainingAmount : undefined}
+                    templateType={billTemplate}
+                  />
+                )}
               </div>
-        )}
+            </div>
       </DialogContent>
     </Dialog>
   );
 }
+
