@@ -94,16 +94,6 @@ export type InvoiceRecord = {
     status: 'Paid' | 'Pending' | 'Overdue';
 }
 
-export type TeamMember = {
-  id: string;
-  name: string;
-  role: string;
-  photo: string;
-  email?: string;
-  phone?: string;
-  address?: string;
-};
-
 export interface AppSettings {
   general: BillSettings;
   sehatCard: BillSettings;
@@ -121,7 +111,6 @@ export interface AppSettings {
   sehatCardRecords: SehatCardRecord[];
   wholesaleRecords: WholesaleRecord[];
   invoices: InvoiceRecord[];
-  teamMembers: TeamMember[];
 }
 
 const defaultSettings: AppSettings = {
@@ -196,16 +185,14 @@ Contact us for any discrepancies within 24 hours.`,
     },
   ],
   invoices: [],
-  teamMembers: [],
 };
 
 
 interface AppSettingsContextType {
     settings: AppSettings;
-    setSettings: (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard' | 'wholesale' | 'inventory' | 'sales' | 'sehatCardRecords' | 'returns' | 'teamMembers'>>) => void;
+    setSettings: (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard' | 'wholesale' | 'inventory' | 'sales' | 'sehatCardRecords' | 'returns'>>) => void;
     updateTemplateSettings: (template: 'general' | 'sehatCard' | 'wholesale', newTemplateSettings: Partial<BillSettings>) => void;
     updateInventory: (updatedProducts: Product[]) => void;
-    updateTeamMembers: (updatedMembers: TeamMember[]) => void;
     addSaleRecord: (sale: Omit<SalesRecord, 'id'>) => void;
     deleteSalesRecords: (ids: string[]) => void;
     addReturnRecord: (record: Omit<ReturnRecord, 'id'>, originalSale: SalesRecord, refundedAmount: number) => void;
@@ -237,7 +224,6 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
           sehatCardRecords: parsedSettings.sehatCardRecords || defaultSettings.sehatCardRecords,
           wholesaleRecords: parsedSettings.wholesaleRecords || defaultSettings.wholesaleRecords,
           invoices: parsedSettings.invoices || defaultSettings.invoices,
-          teamMembers: parsedSettings.teamMembers || defaultSettings.teamMembers,
         };
         setSettingsState(mergedSettings);
       } else {
@@ -272,12 +258,11 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
         sehatCardRecords: newSettings.sehatCardRecords || defaultSettings.sehatCardRecords,
         wholesaleRecords: newSettings.wholesaleRecords || defaultSettings.wholesaleRecords,
         invoices: newSettings.invoices || defaultSettings.invoices,
-        teamMembers: newSettings.teamMembers || defaultSettings.teamMembers,
       };
     persistSettings(mergedSettings);
   }
 
-  const setSettings = (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard' | 'wholesale' | 'inventory' | 'sales' | 'sehatCardRecords' | 'returns' | 'teamMembers'>>) => {
+  const setSettings = (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard' | 'wholesale' | 'inventory' | 'sales' | 'sehatCardRecords' | 'returns'>>) => {
     setSettingsState(prevSettings => {
         const updatedSettings = { ...prevSettings, ...newSettings };
         persistSettings(updatedSettings);
@@ -302,14 +287,6 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
   const updateInventory = (updatedProducts: Product[]) => {
     setSettingsState(prevSettings => {
       const updatedSettings = { ...prevSettings, inventory: updatedProducts };
-      persistSettings(updatedSettings);
-      return updatedSettings;
-    });
-  };
-
-  const updateTeamMembers = (updatedMembers: TeamMember[]) => {
-    setSettingsState(prevSettings => {
-      const updatedSettings = { ...prevSettings, teamMembers: updatedMembers };
       persistSettings(updatedSettings);
       return updatedSettings;
     });
@@ -392,7 +369,6 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
     setSettings,
     updateTemplateSettings,
     updateInventory,
-    updateTeamMembers,
     addSaleRecord,
     deleteSalesRecords,
     addReturnRecord,
