@@ -282,7 +282,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-[425px]">
             <DialogHeader>
               <DialogTitle className="text-2xl">
                 Payment

@@ -135,13 +135,14 @@ export default function POSPage() {
   };
   
   const getProductImage = (product: Product) => {
-    if (product.image && !product.image.includes('placehold.co')) {
-      return product.image;
+    const hasRealImage = product.image && !product.image.includes('placehold.co');
+    if (hasRealImage) {
+      return { src: product.image, isFallback: false };
     }
     if (settings.general.logoUrl) {
-      return settings.general.logoUrl;
+      return { src: settings.general.logoUrl, isFallback: true };
     }
-    return product.image; // fallback to placeholder
+    return { src: product.image, isFallback: true }; // fallback to placeholder
   };
 
 
@@ -174,7 +175,9 @@ export default function POSPage() {
               <TabsContent value={activeCategory} className="flex-1">
                  <ScrollArea className="h-full">
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-                    {filteredProducts.map((product) => (
+                    {filteredProducts.map((product) => {
+                      const imageInfo = getProductImage(product);
+                      return (
                         <Card
                         key={product.id}
                         className={`overflow-hidden transition-all ${product.stock > 0 ? 'cursor-pointer hover:shadow-lg hover:-translate-y-1' : 'opacity-50'}`}
@@ -182,11 +185,11 @@ export default function POSPage() {
                         >
                         <CardContent className="p-0 relative">
                             <Image
-                            src={getProductImage(product)}
+                            src={imageInfo.src}
                             alt={product.name}
                             width={300}
                             height={300}
-                            className="aspect-square object-cover opacity-20"
+                            className={`aspect-square object-cover ${imageInfo.isFallback ? 'opacity-20' : ''}`}
                             data-ai-hint={product.hint}
                             />
                             {product.stock === 0 && (
@@ -200,7 +203,8 @@ export default function POSPage() {
                             <p className="text-xs text-muted-foreground">PKR {product.price.toFixed(2)}</p>
                         </CardFooter>
                         </Card>
-                    ))}
+                      )
+                    })}
                     </div>
                 </ScrollArea>
               </TabsContent>
@@ -229,15 +233,17 @@ export default function POSPage() {
                 </div>
               ) : (
                 <ul className="space-y-4">
-                  {order.map((item) => (
+                  {order.map((item) => {
+                    const imageInfo = getProductImage(item);
+                    return (
                     <li key={item.id} className="flex items-center space-x-4">
                       <Image
-                        src={getProductImage(item)}
+                        src={imageInfo.src}
                         alt={item.name}
                         width={48}
                         height={48}
-                        className="rounded-md"
-                         data-ai-hint={item.hint}
+                        className={`rounded-md ${imageInfo.isFallback ? 'opacity-50' : ''}`}
+                        data-ai-hint={item.hint}
                       />
                       <div className="flex-1">
                         <p className="font-medium">{item.name}</p>
@@ -250,7 +256,7 @@ export default function POSPage() {
                       </div>
                       <p className="font-medium w-16 text-right">PKR {(item.price * item.quantity).toFixed(2)}</p>
                     </li>
-                  ))}
+                  )})}
                 </ul>
               )}
             </ScrollArea>
