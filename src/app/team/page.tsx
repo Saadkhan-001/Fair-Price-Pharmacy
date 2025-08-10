@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { PlusCircle, User, Droplet, Fingerprint, Image as ImageIcon } from 'lucide-react';
+import { PlusCircle, User, Image as ImageIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useAppSettings, type TeamMember } from '@/context/app-settings-context';
@@ -31,6 +31,8 @@ const memberSchema = z.object({
   photo: z.string().optional(),
   bloodGroup: z.string().min(1, 'Blood group is required (e.g., A+, O-).'),
   cnic: z.string().min(13, 'CNIC must be at least 13 digits.').max(15, 'CNIC must be at most 15 characters including dashes.'),
+  phone: z.string().optional(),
+  address: z.string().optional(),
 });
 
 export default function TeamPage() {
@@ -46,6 +48,8 @@ export default function TeamPage() {
       photo: '',
       bloodGroup: '',
       cnic: '',
+      phone: '',
+      address: '',
     },
   });
   
@@ -65,8 +69,8 @@ export default function TeamPage() {
   const onSubmit = (values: z.infer<typeof memberSchema>) => {
     const newMember: TeamMember = {
       ...values,
-      id: uuidv4(),
-      photo: values.photo || 'https://placehold.co/300x400.png',
+      id: `EMP-${String(Math.floor(1000 + Math.random() * 9000))}`, // Simple random ID
+      photo: values.photo || 'https://placehold.co/400x400.png',
     };
     updateTeamMembers([...settings.teamMembers, newMember]);
     toast({
@@ -97,7 +101,7 @@ export default function TeamPage() {
                 <PlusCircle className="mr-2 h-4 w-4" /> Add Member
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px]">
+            <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle>Add New Team Member</DialogTitle>
                     <DialogDescription>
@@ -156,6 +160,28 @@ export default function TeamPage() {
                         </div>
                          <FormField
                             control={form.control}
+                            name="phone"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Phone Number</FormLabel>
+                                <FormControl><Input placeholder="e.g., 0300-1234567" {...field} /></FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                          />
+                           <FormField
+                            control={form.control}
+                            name="address"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Address</FormLabel>
+                                <FormControl><Input placeholder="e.g., 123 Main St, City" {...field} /></FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                          />
+                         <FormField
+                            control={form.control}
                             name="photo"
                             render={({ field }) => (
                                 <FormItem>
@@ -171,7 +197,7 @@ export default function TeamPage() {
                                     <FormControl>
                                         <Input id="photo-upload" type="file" className="hidden" onChange={handleImageChange} accept="image/*" />
                                     </FormControl>
-                                    <Button asChild variant="outline">
+                                    <Button type="button" asChild variant="outline">
                                         <label htmlFor="photo-upload">Choose File</label>
                                     </Button>
                                 </div>
@@ -196,7 +222,7 @@ export default function TeamPage() {
             </CardHeader>
             <CardContent>
                 {settings.teamMembers && settings.teamMembers.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
                         {settings.teamMembers.map((member) => (
                            <IdCard key={member.id} member={member} onDelete={() => handleDeleteMember(member.id)} />
                         ))}

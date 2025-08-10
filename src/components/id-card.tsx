@@ -17,7 +17,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { BarcodeComponent } from './barcode-component';
+import { QRCodeComponent } from './qr-code-component';
 
 interface IdCardProps {
     member: TeamMember;
@@ -48,21 +48,17 @@ export function IdCard({ member, onDelete }: IdCardProps) {
         printWindow.document.write(`
           <style>
             @page { size: auto; margin: 0mm; }
-            body { margin: 0; }
+            body { -webkit-print-color-adjust: exact; print-color-adjust: exact; margin: 0; }
             .print-card-container { 
-              display: flex !important; 
+              display: flex;
               justify-content: center;
               align-items: center;
-              gap: 20px;
-              flex-wrap: wrap;
-              width: 210mm;
-              height: 297mm;
-              padding: 10mm;
-              box-sizing: border-box;
+              width: 100vw;
+              height: 100vh;
             }
-            .id-card-print-area {
-              transform: scale(1.2); 
-              transform-origin: top left;
+            .id-card-print-wrapper {
+              transform: scale(1.1);
+              transform-origin: center;
             }
           </style>
         `);
@@ -82,91 +78,81 @@ export function IdCard({ member, onDelete }: IdCardProps) {
     }
   };
 
+  const qrCodeData = `ID: ${member.id}\nName: ${member.name}\nRole: ${member.role}`;
+
   return (
     <div className="space-y-2">
-      <div className="w-[320px] h-[512px] [perspective:1000px] group">
-        <div id={`id-card-print-area-${member.id}`} className="relative h-full w-full transition-all duration-500 [transform-style:preserve-3d] group-hover:[transform:rotateY(180deg)] printable-card-wrapper">
-          {/* Front of Card */}
-          <div className="absolute inset-0 id-card-print-area">
-            <div className="w-full h-full bg-card text-card-foreground border rounded-2xl shadow-lg flex flex-col font-sans overflow-hidden">
-                <header className="text-center p-4 bg-primary/10 relative h-[150px]">
-                  <div className="absolute inset-0 bg-primary opacity-80"></div>
-                  <div className="relative z-10 pt-4">
-                      {settings.general.logoUrl && (
-                          <Image src={settings.general.logoUrl} alt="Logo" width={50} height={50} className="mx-auto mb-1 object-contain rounded-full bg-white p-1" />
-                      )}
-                      <h3 className="font-bold text-lg text-primary-foreground">{settings.general.storeName}</h3>
-                  </div>
+      <div id={`id-card-print-area-${member.id}`} className="id-card-print-wrapper">
+        <div className="w-[320px] h-[512px] [perspective:1000px] group">
+          <div className="relative h-full w-full transition-all duration-500 [transform-style:preserve-3d] group-hover:[transform:rotateY(180deg)]">
+            {/* Front of Card */}
+            <div className="absolute inset-0">
+              <div className="w-full h-full bg-white text-gray-800 border rounded-2xl shadow-lg flex flex-col font-sans overflow-hidden">
+                <header className="p-4 bg-blue-600 text-white text-center">
+                  {settings.general.logoUrl && (
+                    <Image src={settings.general.logoUrl} alt="Logo" width={180} height={40} className="mx-auto object-contain" />
+                  )}
+                  <h3 className="font-bold text-lg mt-2">{settings.general.storeName}</h3>
                 </header>
 
-                <main className="flex flex-col items-center flex-1 pb-4">
-                  <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-white bg-white shadow-lg -mt-16 z-10">
+                <main className="flex flex-col items-center flex-1 pb-4 pt-8 bg-gray-50 relative">
+                  <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-white shadow-lg -mt-20 z-10 bg-white">
                       <Image src={member.photo} alt={member.name} width={128} height={128} className="object-cover w-full h-full" />
                   </div>
-                  <h2 className="text-2xl font-bold mt-4">{member.name}</h2>
-                  <p className="text-primary font-semibold">{member.role}</p>
-
+                  <div className="text-center mt-4">
+                      <h2 className="text-2xl font-bold text-gray-900">{member.name}</h2>
+                      <p className="text-blue-600 font-semibold">{member.role}</p>
+                  </div>
                   <div className="mt-auto w-full text-center px-4">
-                    {member.id && <BarcodeComponent value={member.id} height={40} displayValue={false} />}
+                      <p className="text-xs text-gray-500">Employee ID</p>
+                      <p className="font-mono text-lg font-semibold text-gray-700 tracking-wider">{member.id}</p>
                   </div>
                 </main>
-                
-                <footer className="w-full text-center py-2 bg-primary/10 text-xs">
-                  {settings.general.address}
-                </footer>
+                <div className="w-full h-4 bg-yellow-400"></div>
+              </div>
             </div>
-          </div>
-          
-          {/* Back of Card */}
-          <div className="absolute inset-0 [transform:rotateY(180deg)] [backface-visibility:hidden] id-card-print-area">
-            <div className="w-full h-full bg-card text-card-foreground border rounded-2xl shadow-lg flex flex-col font-sans overflow-hidden">
-                <header className="h-[50px] bg-primary"></header>
-                <main className="flex-1 px-6 py-4 space-y-3 text-sm">
-                    <div className="flex items-center gap-3 border-b pb-2">
-                        <User className="w-5 h-5 text-muted-foreground" />
-                        <div>
-                            <span className="text-xs text-muted-foreground">Name</span>
-                            <p className="font-medium leading-tight">{member.name}</p>
+            
+            {/* Back of Card */}
+            <div className="absolute inset-0 [transform:rotateY(180deg)] [backface-visibility:hidden]">
+              <div className="w-full h-full bg-white text-gray-800 border rounded-2xl shadow-lg flex flex-col font-sans overflow-hidden">
+                <header className="h-[50px] bg-blue-600"></header>
+                <main className="flex-1 px-6 py-4 space-y-3 text-sm flex flex-col items-center justify-center">
+                    <div className="w-full">
+                        <div className="flex items-center gap-3 border-b pb-2">
+                            <Fingerprint className="w-5 h-5 text-gray-500" />
+                            <div>
+                                <span className="text-xs text-gray-500">CNIC</span>
+                                <p className="font-medium leading-tight">{member.cnic}</p>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-3 border-b py-2">
+                            <Phone className="w-5 h-5 text-gray-500" />
+                            <div>
+                                <span className="text-xs text-gray-500">Phone</span>
+                                <p className="font-medium leading-tight">{member.phone || 'N/A'}</p>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-3 py-2">
+                            <Droplet className="w-5 h-5 text-gray-500" />
+                            <div>
+                                <span className="text-xs text-gray-500">Blood Group</span>
+                                <p className="font-bold">{member.bloodGroup}</p>
+                            </div>
                         </div>
                     </div>
-                    <div className="flex items-center gap-3 border-b pb-2">
-                        <Fingerprint className="w-5 h-5 text-muted-foreground" />
-                        <div>
-                            <span className="text-xs text-muted-foreground">CNIC</span>
-                            <p className="font-medium font-mono leading-tight">{member.cnic}</p>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-3 border-b pb-2">
-                        <Phone className="w-5 h-5 text-muted-foreground" />
-                        <div>
-                            <span className="text-xs text-muted-foreground">Phone</span>
-                            <p className="font-medium leading-tight">{member.phone}</p>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-3 border-b pb-2">
-                        <Home className="w-5 h-5 text-muted-foreground" />
-                        <div>
-                            <span className="text-xs text-muted-foreground">Address</span>
-                            <p className="font-medium leading-tight">{member.address}</p>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                        <Droplet className="w-5 h-5 text-muted-foreground" />
-                        <div>
-                            <span className="text-xs text-muted-foreground">Blood Group</span>
-                            <p className="font-bold">{member.bloodGroup}</p>
-                        </div>
+                    <div className="w-32 h-32 mt-4">
+                       <QRCodeComponent data={qrCodeData} />
                     </div>
                 </main>
-                <footer className="w-full text-center p-3 mt-auto bg-slate-800 text-white text-xs">
-                    <p>If found, please return to {settings.general.address}.</p>
-                    <p>Contact: {settings.general.phone}</p>
+                <footer className="w-full text-center p-3 mt-auto bg-gray-800 text-white text-xs">
+                    <p>If found, please return to the pharmacy.</p>
                 </footer>
+              </div>
             </div>
           </div>
         </div>
       </div>
-       <div className="flex justify-center gap-2">
+       <div className="flex justify-center gap-2 mt-2">
             <Button variant="outline" size="sm" onClick={handlePrint}>
                 <Printer className="mr-2 h-4 w-4" /> Print Card
             </Button>

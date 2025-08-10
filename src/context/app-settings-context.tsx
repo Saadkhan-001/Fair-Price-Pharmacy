@@ -101,6 +101,8 @@ export type TeamMember = {
   photo: string;
   bloodGroup: string;
   cnic: string;
+  phone?: string;
+  address?: string;
 };
 
 export interface AppSettings {

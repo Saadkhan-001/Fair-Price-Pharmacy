@@ -12,34 +12,15 @@ interface BarcodeComponentProps {
   displayValue?: boolean;
 }
 
-class BarcodeErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean }> {
-  constructor(props: { children: React.ReactNode }) {
-    super(props);
-    this.state = { hasError: false };
-  }
-
-  static getDerivedStateFromError(error: any) {
-    return { hasError: true };
-  }
-
-  componentDidCatch(error: any, errorInfo: any) {
-    console.error("Barcode component failed to load:", error, errorInfo);
-  }
-
-  render() {
-    if (this.state.hasError) {
-      // You can render any custom fallback UI
-      return <p className="text-center text-xs text-red-500">[Barcode failed to load]</p>;
-    }
-
-    return this.props.children;
-  }
-}
-
 export function BarcodeComponent({ value, height = 50, displayValue = false }: BarcodeComponentProps) {
+  // Simple check for client-side rendering
+  if (typeof window === 'undefined') {
+    return <div style={{ height: `${height}px` }} className="w-full bg-gray-200 animate-pulse rounded-md" />;
+  }
+
   return (
-    <BarcodeErrorBoundary>
-      <Barcode value={value} height={height} displayValue={displayValue} />
-    </BarcodeErrorBoundary>
+    <div className="flex justify-center">
+      <Barcode value={value} height={height} displayValue={displayValue} width={2} fontSize={14} />
+    </div>
   );
 }
