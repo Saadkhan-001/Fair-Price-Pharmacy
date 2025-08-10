@@ -59,7 +59,6 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   const [orderId, setOrderId] = useState('');
   const [isBillViewOpen, setIsBillViewOpen] = useState(false);
   const [billDataForView, setBillDataForView] = useState<BillData | null>(null);
-  const [isBillReadyForPrint, setIsBillReadyForPrint] = useState(false);
   
   // Sehat Card State
   const [sehatCardInfo, setSehatCardInfo] = useState(initialSehatCardInfo);
@@ -69,7 +68,6 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   const [billTo, setBillTo] = useState('');
 
   const { settings, setSettings, updateInventory, addSaleRecord } = useAppSettings();
-  const billContentRef = useRef<HTMLDivElement>(null);
   
   const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const isWholesale = billTemplate === 'wholesale';
@@ -77,12 +75,6 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   const total = isSehatCard ? subtotal : initialTotal;
   const remainingAmount = isWholesale ? total - (cashReceived || 0) : 0;
   const finalOrderId = `${settings.orderNumberPrefix || 'FPP'}-${settings.nextOrderNumber}`;
-
-  useEffect(() => {
-    if (billContentRef.current) {
-      setIsBillReadyForPrint(true);
-    }
-  }, [billDataForView, isBillViewOpen]);
 
   const resetLocalState = useCallback(() => {
     setPaymentStatus('pending');
@@ -94,7 +86,6 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     setBillTo('');
     setIsBillViewOpen(false);
     setBillDataForView(null);
-    setIsBillReadyForPrint(false);
     if (settings.paymentMethods.length > 0) {
       setPaymentMethod(settings.paymentMethods[0]);
     }
@@ -253,13 +244,14 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   
   const handleViewBill = () => {
       if(billDataForView){
-        setIsBillReadyForPrint(false);
         setIsBillViewOpen(true)
       }
   }
 
   const handlePrint = () => {
-    window.print();
+    setTimeout(() => {
+        window.print();
+    }, 500);
   };
 
 
@@ -369,13 +361,13 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
       <BlurredDialogContent className="max-w-xs p-0">
           <BlurredDialogHeader className="flex flex-row justify-between items-center p-4 no-print">
               <BlurredDialogTitle>Bill Preview</BlurredDialogTitle>
-              <Button variant="outline" size="sm" onClick={handlePrint} disabled={!isBillReadyForPrint}>
+              <Button variant="outline" size="sm" onClick={handlePrint}>
                 <Printer className="mr-2 h-4 w-4" />
-                {isBillReadyForPrint ? 'Print' : 'Loading...'}
+                Print
               </Button>
           </BlurredDialogHeader>
           <div className="max-h-[70vh] overflow-y-auto px-2 pb-2">
-            <div ref={billContentRef} className="printable-area">
+            <div className="printable-area">
                 {billDataForView && <BillView {...billDataForView} />}
             </div>
           </div>
