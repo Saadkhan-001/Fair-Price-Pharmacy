@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useAppSettings, type TeamMember } from '@/context/app-settings-context';
 import { useToast } from '@/hooks/use-toast';
-import { v4 as uuidv4 } from 'uuid';
 import Image from 'next/image';
 import {
   Dialog,
@@ -29,8 +28,7 @@ const memberSchema = z.object({
   name: z.string().min(2, 'Name is required.'),
   role: z.string().min(2, 'Role is required.'),
   photo: z.string().optional(),
-  bloodGroup: z.string().min(1, 'Blood group is required (e.g., A+, O-).'),
-  cnic: z.string().min(13, 'CNIC must be at least 13 digits.').max(15, 'CNIC must be at most 15 characters including dashes.'),
+  email: z.string().email('Invalid email address.').optional(),
   phone: z.string().optional(),
   address: z.string().optional(),
 });
@@ -46,8 +44,7 @@ export default function TeamPage() {
       name: '',
       role: '',
       photo: '',
-      bloodGroup: '',
-      cnic: '',
+      email: '',
       phone: '',
       address: '',
     },
@@ -134,30 +131,17 @@ export default function TeamPage() {
                               )}
                           />
                         </div>
-                         <div className="grid grid-cols-2 gap-4">
-                             <FormField
-                                control={form.control}
-                                name="cnic"
-                                render={({ field }) => (
-                                    <FormItem>
-                                    <FormLabel>CNIC</FormLabel>
-                                    <FormControl><Input placeholder="12345-6789012-3" {...field} /></FormControl>
-                                    <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                            <FormField
-                                control={form.control}
-                                name="bloodGroup"
-                                render={({ field }) => (
-                                    <FormItem>
-                                    <FormLabel>Blood Group</FormLabel>
-                                    <FormControl><Input placeholder="e.g., O+" {...field} /></FormControl>
-                                    <FormMessage />
-                                    </FormItem>
-                                )}
-                            />
-                        </div>
+                         <FormField
+                            control={form.control}
+                            name="email"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Email</FormLabel>
+                                <FormControl><Input placeholder="e.g., name@example.com" {...field} /></FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                          />
                          <FormField
                             control={form.control}
                             name="phone"

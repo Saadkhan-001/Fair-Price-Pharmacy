@@ -20,7 +20,14 @@ export function BarcodeComponent({ value, height = 50, displayValue = false }: B
 
   return (
     <div className="flex justify-center">
-      <Barcode value={value} height={height} displayValue={displayValue} width={2} fontSize={14} />
+      <Barcode 
+        value={value} 
+        height={height} 
+        displayValue={displayValue} 
+        width={2} 
+        fontSize={14}
+        background="transparent" 
+      />
     </div>
   );
 }

@@ -99,8 +99,7 @@ export type TeamMember = {
   name: string;
   role: string;
   photo: string;
-  bloodGroup: string;
-  cnic: string;
+  email?: string;
   phone?: string;
   address?: string;
 };

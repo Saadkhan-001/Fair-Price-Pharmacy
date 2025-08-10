@@ -2,10 +2,9 @@
 'use client';
 
 import type { TeamMember } from '@/context/app-settings-context';
-import { useAppSettings } from '@/context/app-settings-context';
 import { Button } from './ui/button';
 import Image from 'next/image';
-import { Printer, Trash2, Fingerprint, Droplet, Phone, Home, User } from 'lucide-react';
+import { Printer, Trash2, Phone, Mail, MapPin } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,7 +16,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { QRCodeComponent } from './qr-code-component';
+import { BarcodeComponent } from './barcode-component';
+
 
 interface IdCardProps {
     member: TeamMember;
@@ -25,7 +25,6 @@ interface IdCardProps {
 }
 
 export function IdCard({ member, onDelete }: IdCardProps) {
-  const { settings } = useAppSettings();
 
   const handlePrint = () => {
     const printContent = document.querySelector(`#id-card-print-area-${member.id}`)?.innerHTML;
@@ -56,9 +55,6 @@ export function IdCard({ member, onDelete }: IdCardProps) {
               width: 100vw;
               height: 100vh;
             }
-             .id-card-print-wrapper, .id-card-print-wrapper > div, .id-card-print-wrapper > div > div {
-                transform: none !important;
-             }
           </style>
         `);
         printWindow.document.write('</head><body><div class="print-card-container">');
@@ -77,87 +73,74 @@ export function IdCard({ member, onDelete }: IdCardProps) {
     }
   };
 
-  const qrCodeData = `ID: ${member.id}\nName: ${member.name}\nRole: ${member.role}`;
-
   return (
     <div className="space-y-2">
-      <div id={`id-card-print-area-${member.id}`} className="id-card-print-wrapper">
-        <div className="w-[320px] h-[512px] [perspective:1000px] group">
-          <div className="relative h-full w-full transition-all duration-500 [transform-style:preserve-3d] group-hover:[transform:rotateY(180deg)]">
-            {/* Front of Card */}
-            <div className="absolute inset-0">
-              <div className="w-full h-full bg-white text-gray-800 border rounded-2xl shadow-lg flex flex-col font-sans overflow-hidden">
-                <header className="p-4 bg-blue-600 text-white text-center">
-                  {settings.general.logoUrl && (
-                    <Image src={settings.general.logoUrl} alt="Logo" width={180} height={40} className="mx-auto object-contain" />
-                  )}
-                  <h3 className="font-bold text-lg mt-2">{settings.general.storeName}</h3>
-                </header>
+       <div id={`id-card-print-area-${member.id}`}>
+         <div className="w-[320px] h-[512px] bg-white text-gray-800 rounded-2xl shadow-lg flex flex-col font-sans overflow-hidden relative">
+            {/* Background city image */}
+            <Image
+                src="https://placehold.co/400x600.png"
+                alt="City background"
+                layout="fill"
+                objectFit="cover"
+                className="opacity-5"
+                data-ai-hint="city skyline"
+            />
+            {/* Red arc shape */}
+            <div className="absolute -top-28 left-1/2 -translate-x-1/2 w-[400px] h-[250px] bg-red-600 rounded-b-full z-0"></div>
 
-                <main className="flex flex-col items-center flex-1 pb-4 pt-8 bg-gray-50 relative">
-                  <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-white shadow-lg -mt-20 z-10 bg-white">
-                      <Image src={member.photo} alt={member.name} width={128} height={128} className="object-cover w-full h-full grayscale" />
-                  </div>
-                  <div className="text-center mt-4">
-                      <h2 className="text-2xl font-bold text-gray-900">{member.name}</h2>
-                      <p className="text-blue-600 font-semibold">{member.role}</p>
-                  </div>
-                  <div className="mt-auto w-full text-center px-4">
-                      <p className="text-xs text-gray-500">Employee ID</p>
-                      <p className="font-mono text-lg font-semibold text-gray-700 tracking-wider">{member.id}</p>
-                  </div>
-                </main>
-                <div className="w-full h-4 bg-yellow-400"></div>
-              </div>
-            </div>
-            
-            {/* Back of Card */}
-            <div className="absolute inset-0 [transform:rotateY(180deg)] [backface-visibility:hidden]">
-              <div className="w-full h-full bg-white text-gray-800 border rounded-2xl shadow-lg flex flex-col font-sans overflow-hidden">
-                <header className="h-[50px] bg-blue-600"></header>
-                <main className="flex-1 px-6 py-4 space-y-3 text-sm flex flex-col items-center justify-center">
-                    <div className="w-full">
-                        <div className="flex items-center gap-3 border-b pb-2">
-                            <Fingerprint className="w-5 h-5 text-gray-500" />
-                            <div>
-                                <span className="text-xs text-gray-500">CNIC</span>
-                                <p className="font-medium leading-tight">{member.cnic}</p>
+            {/* Red bottom bar */}
+            <div className="absolute bottom-0 left-0 w-full h-8 bg-red-600 z-0"></div>
+
+            <main className="flex flex-col items-center flex-1 p-6 z-10">
+                {/* Photo */}
+                <div className="w-40 h-40 rounded-full overflow-hidden border-4 border-white shadow-lg bg-white mt-8 mb-4">
+                    <Image src={member.photo} alt={member.name} width={160} height={160} className="object-cover w-full h-full" />
+                </div>
+                
+                {/* Name & Role */}
+                <div className="text-center mb-6">
+                    <h2 className="text-2xl font-bold text-gray-900">{member.name}</h2>
+                    <p className="text-gray-500">{member.role}</p>
+                </div>
+                
+                {/* Contact Details */}
+                <div className="space-y-4 w-full text-left text-sm">
+                    {member.phone && (
+                        <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-red-600/10 flex items-center justify-center">
+                                <Phone className="w-5 h-5 text-red-600" />
                             </div>
+                            <span className="text-gray-700">{member.phone}</span>
                         </div>
-                        <div className="flex items-center gap-3 border-b py-2">
-                            <Phone className="w-5 h-5 text-gray-500" />
-                            <div>
-                                <span className="text-xs text-gray-500">Phone</span>
-                                <p className="font-medium leading-tight">{member.phone || 'N/A'}</p>
+                    )}
+                    {member.email && (
+                         <div className="flex items-center gap-3">
+                             <div className="w-8 h-8 rounded-full bg-red-600/10 flex items-center justify-center">
+                                <Mail className="w-5 h-5 text-red-600" />
                             </div>
+                            <span className="text-gray-700">{member.email}</span>
                         </div>
-                         <div className="flex items-center gap-3 border-b py-2">
-                            <Home className="w-5 h-5 text-gray-500" />
-                            <div>
-                                <span className="text-xs text-gray-500">Address</span>
-                                <p className="font-medium leading-tight">{member.address || 'N/A'}</p>
+                    )}
+                    {member.address && (
+                        <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-full bg-red-600/10 flex items-center justify-center">
+                                <MapPin className="w-5 h-5 text-red-600" />
                             </div>
+                            <span className="text-gray-700">{member.address}</span>
                         </div>
-                        <div className="flex items-center gap-3 py-2">
-                            <Droplet className="w-5 h-5 text-gray-500" />
-                            <div>
-                                <span className="text-xs text-gray-500">Blood Group</span>
-                                <p className="font-bold">{member.bloodGroup}</p>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="w-32 h-32 mt-4">
-                       <QRCodeComponent data={qrCodeData} />
-                    </div>
-                </main>
-                <footer className="w-full text-center p-3 mt-auto bg-gray-800 text-white text-xs">
-                    <p>If found, please contact the number above.</p>
-                </footer>
-              </div>
-            </div>
+                    )}
+                </div>
+
+                {/* Barcode */}
+                <div className="mt-auto w-full text-center">
+                    <BarcodeComponent value={member.id} height={50} displayValue={false} />
+                    <p className="text-xs text-gray-500 tracking-widest mt-1">ID {member.id}</p>
+                </div>
+            </main>
           </div>
-        </div>
-      </div>
+       </div>
+
        <div className="flex justify-center gap-2 mt-2">
             <Button variant="outline" size="sm" onClick={handlePrint}>
                 <Printer className="mr-2 h-4 w-4" /> Print Card
