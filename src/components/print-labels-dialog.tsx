@@ -9,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { Product } from '@/lib/products';
+import { PrintTrigger } from './print-trigger';
 
 const Barcode = dynamic(() => import('react-barcode'), { ssr: false });
 
@@ -40,10 +41,6 @@ export function PrintLabelsDialog({ isOpen, onOpenChange, products }: PrintLabel
     }
   }, [products]);
 
-  const handlePrint = () => {
-    window.print();
-  };
-  
   const handleSelectAll = (checked: boolean) => {
     const newSelected: Record<string, boolean> = {};
     if (checked) {
@@ -57,25 +54,6 @@ export function PrintLabelsDialog({ isOpen, onOpenChange, products }: PrintLabel
   return (
     <BlurredDialog open={isOpen} onOpenChange={onOpenChange}>
       <BlurredDialogContent className="max-w-4xl no-print">
-         <style>{`
-            @media print {
-                body > div:not(.printable-labels-container) {
-                    display: none;
-                }
-                .printable-labels-container {
-                    display: block;
-                    position: absolute;
-                    top: 0;
-                    left: 0;
-                    width: 100%;
-                    height: 100%;
-                    padding: 1rem;
-                }
-                .no-print {
-                    display: none !important;
-                }
-            }
-        `}</style>
         <BlurredDialogHeader>
           <BlurredDialogTitle>Print Product Labels</BlurredDialogTitle>
           <BlurredDialogDescription>
@@ -117,7 +95,7 @@ export function PrintLabelsDialog({ isOpen, onOpenChange, products }: PrintLabel
             <div className="flex flex-col gap-4">
                  <h3 className="font-semibold text-center">Print Preview</h3>
                 <div className="p-4 bg-white rounded-md border max-h-full overflow-auto">
-                    <div ref={printRef} className="grid grid-cols-3 gap-2">
+                    <div ref={printRef} className="grid grid-cols-3 gap-2 printable-area">
                         {productsToPrint.length > 0 ? (
                              productsToPrint.map(product => <ProductLabel key={product.id} product={product} />)
                         ) : (
@@ -130,15 +108,16 @@ export function PrintLabelsDialog({ isOpen, onOpenChange, products }: PrintLabel
 
         <BlurredDialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handlePrint} disabled={productsToPrint.length === 0}>Print {productsToPrint.length} Label(s)</Button>
+          <PrintTrigger
+            trigger={
+                <Button disabled={productsToPrint.length === 0}>
+                    Print {productsToPrint.length} Label(s)
+                </Button>
+            }
+            content={() => printRef.current}
+          />
         </BlurredDialogFooter>
       </BlurredDialogContent>
-      {/* This div is for printing only */}
-      <div className="printable-labels-container hidden">
-         <div className="grid grid-cols-3 gap-2">
-            {productsToPrint.map(product => <ProductLabel key={`print-${product.id}`} product={product} />)}
-        </div>
-      </div>
     </BlurredDialog>
   );
 }

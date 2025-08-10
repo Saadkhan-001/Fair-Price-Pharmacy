@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BlurredDialog, BlurredDialogContent, BlurredDialogHeader, BlurredDialogTitle, BlurredDialogFooter } from '@/components/ui/blurred-dialog';
@@ -13,6 +13,7 @@ import { useAppSettings, type SehatCardPatientInfo } from '@/context/app-setting
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { ScrollArea } from './ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
+import { PrintTrigger } from './print-trigger';
 
 interface PaymentDialogProps {
   isOpen: boolean;
@@ -51,6 +52,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
 
   const { settings, setSettings, updateInventory, addSaleRecord } = useAppSettings();
   const { toast } = useToast();
+  const billRef = useRef<HTMLDivElement>(null);
   
   const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const isWholesale = billTemplate === 'wholesale';
@@ -165,10 +167,6 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     onOpenChange(false);
   };
   
-  const handlePrintReceipt = () => {
-    window.print();
-  };
-
   const handlePaymentMethodChange = (value: string) => {
     setPaymentMethod(value);
     if (value === 'Sehat Card') {
@@ -299,36 +297,40 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                     </Button>
                 ) : paymentStatus === 'success' ? (
                     <div className="flex w-full space-x-4">
-                        <Button variant="outline" className="w-full" onClick={handlePrintReceipt}>
-                            <Printer className="mr-2 h-4 w-4" /> Print Bill
-                        </Button>
+                         <PrintTrigger
+                            trigger={
+                                <Button variant="outline" className="w-full">
+                                    <Printer className="mr-2 h-4 w-4" /> Print Bill
+                                </Button>
+                            }
+                            content={() => billRef.current}
+                         />
                         <Button className="w-full" onClick={handleNewSale}>New Sale</Button>
                     </div>
                 ) : null}
             </BlurredDialogFooter>
       </BlurredDialogContent>
     </BlurredDialog>
-
-     {/* Hidden div for printing */}
-      {paymentStatus === 'success' && (
-        <div className="printable-area" style={{ position: 'absolute', left: '-9999px' }}>
+    
+    <div style={{ display: 'none' }}>
+        <div ref={billRef}>
             <BillView 
-              order={order} 
-              total={total}
-              discount={isSehatCard ? 0 : discount}
-              billSettings={selectedBillSettings}
-              orderId={orderId}
-              paymentMethod={isSehatCard ? 'Sehat Card' : paymentMethod}
-              cashierName={cashierName}
-              sehatCardInfo={isSehatCard ? finalSehatCardInfo : undefined}
-              receivedBy={isWholesale ? receivedBy : undefined}
-              billTo={isWholesale ? billTo : undefined}
-              receivedAmount={isWholesale ? cashReceived ?? undefined : undefined}
-              remainingAmount={isWholesale ? remainingAmount : undefined}
-              templateType={billTemplate}
+                order={order} 
+                total={total}
+                discount={isSehatCard ? 0 : discount}
+                billSettings={selectedBillSettings}
+                orderId={orderId}
+                paymentMethod={isSehatCard ? 'Sehat Card' : paymentMethod}
+                cashierName={cashierName}
+                sehatCardInfo={isSehatCard ? finalSehatCardInfo : undefined}
+                receivedBy={isWholesale ? receivedBy : undefined}
+                billTo={isWholesale ? billTo : undefined}
+                receivedAmount={isWholesale ? cashReceived ?? undefined : undefined}
+                remainingAmount={isWholesale ? remainingAmount : undefined}
+                templateType={billTemplate}
             />
         </div>
-      )}
+    </div>
     </>
   );
 }

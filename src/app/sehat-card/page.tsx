@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Printer, Search, Eye, Trash2, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -31,6 +31,7 @@ import {
 import { BlurredDialog, BlurredDialogContent, BlurredDialogHeader, BlurredDialogTitle } from '@/components/ui/blurred-dialog';
 import { Badge } from '@/components/ui/badge';
 import { format, parseISO } from 'date-fns';
+import { PrintTrigger } from '@/components/print-trigger';
 
 export default function SehatCardPage() {
   const { settings, setSettings } = useAppSettings();
@@ -38,6 +39,7 @@ export default function SehatCardPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [recordToView, setRecordToView] = useState<SehatCardRecord | null>(null);
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
+  const billRef = useRef<HTMLDivElement>(null);
 
   const filteredRecords = useMemo(() => {
     let records = settings.sehatCardRecords;
@@ -66,12 +68,6 @@ export default function SehatCardPage() {
   const findRecordByBillNumber = (billNumber: string) => {
     return settings.sehatCardRecords.find(r => r.billNumber === billNumber);
   }
-
-  const handlePrint = () => {
-    document.body.classList.add('printing');
-    window.print();
-    document.body.classList.remove('printing');
-  };
   
   const handleView = (billNumber: string) => {
     const record = findRecordByBillNumber(billNumber);
@@ -204,24 +200,23 @@ export default function SehatCardPage() {
             <BlurredDialogHeader className="flex-row justify-between items-center no-print">
                 <BlurredDialogTitle>Bill Preview</BlurredDialogTitle>
                 {recordToView && (
-                    <Button variant="outline" onClick={handlePrint}>
-                        <Printer className="mr-2 h-4 w-4" />
-                        Print
-                    </Button>
+                     <PrintTrigger
+                        trigger={
+                            <Button variant="outline">
+                                <Printer className="mr-2 h-4 w-4" /> Print
+                            </Button>
+                        }
+                        content={() => billRef.current}
+                    />
                 )}
             </BlurredDialogHeader>
             <div className="max-h-[70vh] overflow-y-auto p-1">
-                 {recordToView && <SehatCardBill record={recordToView} />}
+                 <div ref={billRef} className="printable-area">
+                    {recordToView && <SehatCardBill record={recordToView} />}
+                 </div>
             </div>
         </BlurredDialogContent>
       </BlurredDialog>
-      
-      {/* Hidden div for printing */}
-      {recordToView && (
-        <div className="printable-area" style={{ display: 'none' }}>
-          <SehatCardBill record={recordToView} />
-        </div>
-      )}
     </>
   );
 }

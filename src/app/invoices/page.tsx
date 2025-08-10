@@ -31,6 +31,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { AccessKeyDialog } from '@/components/access-key-dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { PrintTrigger } from '@/components/print-trigger';
 
 
 export default function SalesPage() {
@@ -45,6 +46,7 @@ export default function SalesPage() {
   const { toast } = useToast();
   const [isAccessDialogOpen, setAccessDialogOpen] = useState(false);
   const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = useState(false);
+  const billRef = useRef<HTMLDivElement>(null);
 
 
   const filteredSales = useMemo(() => {
@@ -121,12 +123,6 @@ export default function SalesPage() {
 
   const handleViewBill = (sale: SalesRecord) => {
     setRecordToView(sale);
-  };
-  
-  const handlePrint = () => {
-    document.body.classList.add('printing');
-    window.print();
-    document.body.classList.remove('printing');
   };
 
   const getBillSettingsForSale = (sale: SalesRecord) => {
@@ -322,53 +318,37 @@ export default function SalesPage() {
         <BlurredDialogContent className="max-w-xs p-2">
             <BlurredDialogHeader className="flex flex-row justify-between items-center p-4">
                 <BlurredDialogTitle>Bill Preview</BlurredDialogTitle>
-                <Button variant="outline" size="sm" onClick={handlePrint}>
-                    <Printer className="mr-2 h-4 w-4" /> Print
-                </Button>
+                <PrintTrigger
+                    trigger={
+                        <Button variant="outline" size="sm">
+                            <Printer className="mr-2 h-4 w-4" /> Print
+                        </Button>
+                    }
+                    content={() => billRef.current}
+                />
             </BlurredDialogHeader>
             <div className="max-h-[70vh] overflow-y-auto">
-                {/* This div is only for on-screen preview. A separate div is used for printing. */}
-                {recordToView && (() => {
-                    const { settings, info, type } = getBillSettingsForSale(recordToView);
-                    return (
-                        <BillView
-                            order={recordToView.items}
-                            total={recordToView.totalAmount}
-                            discount={recordToView.discount}
-                            billSettings={settings}
-                            orderId={recordToView.orderId}
-                            paymentMethod={recordToView.paymentMethod}
-                            cashierName={recordToView.cashier}
-                            sehatCardInfo={type === 'sehatCard' ? info : undefined}
-                            templateType={type}
-                        />
-                    );
-                })()}
+                <div ref={billRef} className="printable-area">
+                    {recordToView && (() => {
+                        const { settings, info, type } = getBillSettingsForSale(recordToView);
+                        return (
+                            <BillView
+                                order={recordToView.items}
+                                total={recordToView.totalAmount}
+                                discount={recordToView.discount}
+                                billSettings={settings}
+                                orderId={recordToView.orderId}
+                                paymentMethod={recordToView.paymentMethod}
+                                cashierName={recordToView.cashier}
+                                sehatCardInfo={type === 'sehatCard' ? info : undefined}
+                                templateType={type}
+                            />
+                        );
+                    })()}
+                </div>
             </div>
         </BlurredDialogContent>
     </BlurredDialog>
-
-    {/* This is the hidden div that will be targeted for printing */}
-    {recordToView && (
-      <div className="printable-area" style={{ display: 'none' }}>
-        {(() => {
-          const { settings, info, type } = getBillSettingsForSale(recordToView);
-          return (
-            <BillView
-              order={recordToView.items}
-              total={recordToView.totalAmount}
-              discount={recordToView.discount}
-              billSettings={settings}
-              orderId={recordToView.orderId}
-              paymentMethod={recordToView.paymentMethod}
-              cashierName={recordToView.cashier}
-              sehatCardInfo={type === 'sehatCard' ? info : undefined}
-              templateType={type}
-            />
-          );
-        })()}
-      </div>
-    )}
 
      <AccessKeyDialog
         isOpen={isAccessDialogOpen}

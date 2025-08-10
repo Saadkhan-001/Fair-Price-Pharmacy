@@ -88,6 +88,10 @@
 }
 
 @media print {
+  @page {
+    size: 80mm auto; /* Standard thermal receipt paper width */
+    margin: 5mm;
+  }
   body * {
     visibility: hidden;
   }
@@ -99,8 +103,8 @@
     left: 0;
     top: 0;
     width: 100%;
-    height: 100%;
-    padding: 20px;
+    height: auto;
+    padding: 0;
     margin: 0;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
@@ -133,15 +137,5 @@
   }
   .card-header, .card-content {
       padding: 1rem !important;
-  }
-
-  .printable-labels-container {
-      display: block;
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      padding: 1rem;
   }
 }
