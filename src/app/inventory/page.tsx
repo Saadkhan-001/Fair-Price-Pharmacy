@@ -22,7 +22,7 @@ import { AddProductDialog } from '@/components/add-product-dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { MapImportDialog } from '@/components/map-import-dialog';
 
-type FilterType = 'all' | 'lowStock' | 'shortExpiry';
+type FilterType = 'all' | 'inStock' | 'outOfStock' | 'lowStock' | 'shortExpiry';
 
 export default function InventoryPage() {
   const { settings, isLoaded, updateInventory } = useAppSettings();
@@ -52,8 +52,12 @@ export default function InventoryPage() {
   const filteredInventory = useMemo(() => {
     let inventory = settings.inventory;
 
-    if (activeFilter === 'lowStock') {
-      inventory = inventory.filter(product => product.stock <= 5);
+    if (activeFilter === 'inStock') {
+      inventory = inventory.filter(product => product.stock > 0);
+    } else if (activeFilter === 'outOfStock') {
+      inventory = inventory.filter(product => product.stock === 0);
+    } else if (activeFilter === 'lowStock') {
+      inventory = inventory.filter(product => product.stock > 0 && product.stock <= 5);
     } else if (activeFilter === 'shortExpiry') {
       inventory = inventory.filter(product => {
         if (!product.expiryDate) return false;
@@ -109,6 +113,7 @@ export default function InventoryPage() {
   }
 
   const getStockStatus = (stock: number) => {
+    if (stock === 0) return { variant: 'outline' as const, text: 'Out of Stock' };
     if (stock <= 5) return { variant: 'destructive' as const, text: 'Critically Low' };
     if (stock < 10) return { variant: 'destructive' as const, text: 'Low Stock' };
     if (stock < 50) return { variant: 'secondary' as const, text: 'Restock Soon' };
@@ -227,14 +232,16 @@ export default function InventoryPage() {
          <Tabs value={activeFilter} onValueChange={(value) => setActiveFilter(value as FilterType)}>
           <Card>
             <CardHeader>
-              <CardTitle>Product Stock Levels</CardTitle>
+              <CardTitle>Product Inventory</CardTitle>
               <CardDescription>
                 Filter and manage your product inventory.
               </CardDescription>
               <div className="pt-2 flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
                  <div className="flex flex-col md:flex-row gap-4 w-full md:w-auto">
-                    <TabsList className="w-full md:w-auto">
-                        <TabsTrigger value="all" className="flex-1">All Products</TabsTrigger>
+                    <TabsList className="w-full md:w-auto grid grid-cols-3 md:grid-cols-5">
+                        <TabsTrigger value="all" className="flex-1">All</TabsTrigger>
+                        <TabsTrigger value="inStock" className="flex-1">In Stock</TabsTrigger>
+                        <TabsTrigger value="outOfStock" className="flex-1">Out of Stock</TabsTrigger>
                         <TabsTrigger value="lowStock" className="flex-1">Low Stock</TabsTrigger>
                         <TabsTrigger value="shortExpiry" className="flex-1">Short Expiry</TabsTrigger>
                     </TabsList>
@@ -309,7 +316,11 @@ export default function InventoryPage() {
                         const profitMargin = product.price && product.costPrice ? ((product.price - product.costPrice) / product.price) * 100 : 0;
                         
                         let rowClass = '';
-                        if (product.expiryDate) {
+                        if (stockStatus.variant === 'destructive' || expiryStatus.variant === 'destructive') {
+                            rowClass = 'bg-destructive/10 hover:bg-destructive/20';
+                        }
+                        
+                        if (!rowClass && product.expiryDate) {
                           try {
                             const parsedDate = parseISO(product.expiryDate);
                             if (isValid(parsedDate)) {
@@ -321,14 +332,6 @@ export default function InventoryPage() {
                           } catch (e) { /* Do nothing, invalid date */ }
                         }
                         
-                        if (!rowClass && product.stock <= 5) {
-                            rowClass = 'bg-blue-100 hover:bg-blue-200 dark:bg-blue-900/50 dark:hover:bg-blue-900/70';
-                        }
-
-                        if (!rowClass && (stockStatus.variant === 'destructive' || expiryStatus.variant === 'destructive')) {
-                            rowClass = 'bg-destructive/10 hover:bg-destructive/20';
-                        }
-
                         return (
                           <TableRow key={product.id} className={rowClass} data-state={selectedProducts[product.id] && 'selected'}>
                             <TableCell>
