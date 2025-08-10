@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import React, { useState, useMemo, useCallback } from 'react';
@@ -124,35 +125,21 @@ export default function SalesPage() {
   };
   
   const handlePrint = () => {
-    const printContent = document.getElementById('bill-to-print-invoice')?.innerHTML;
+    const printContent = document.getElementById('bill-to-print-invoice');
     if (printContent) {
-      const printWindow = window.open('', '', 'height=800,width=800');
-      if (printWindow) {
-        printWindow.document.write('<html><head><title>Print Bill</title>');
-        Array.from(document.styleSheets).forEach(styleSheet => {
-          if (styleSheet.href) {
-            const link = printWindow.document.createElement('link');
-            link.rel = 'stylesheet';
-            link.href = styleSheet.href;
-            printWindow.document.head.appendChild(link);
-          } else if (styleSheet.cssRules) {
-            const style = printWindow.document.createElement('style');
-            style.textContent = Array.from(styleSheet.cssRules).map(rule => rule.cssText).join('');
-            printWindow.document.head.appendChild(style);
-          }
-        });
-        printWindow.document.write('<style>body { -webkit-print-color-adjust: exact; print-color-adjust: exact; margin: 20px; }</style>');
-        printWindow.document.write('</head><body>');
-        printWindow.document.write(printContent);
-        printWindow.document.write('</body></html>');
-        printWindow.document.close();
-        
+      const newWindow = window.open('', '', 'height=800,width=800');
+      if (newWindow) {
+        newWindow.document.write('<html><head><title>Print Bill</title>');
+        // Manually include tailwind styles. A more robust solution might be needed.
+        newWindow.document.write('<link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">');
+        newWindow.document.write('<style>@media print{body{-webkit-print-color-adjust: exact; print-color-adjust: exact;}}</style>');
+        newWindow.document.write('</head><body>');
+        newWindow.document.write(printContent.innerHTML);
+        newWindow.document.write('</body></html>');
+        newWindow.document.close();
         setTimeout(() => {
-            if (!printWindow.closed) {
-                 printWindow.focus();
-                 printWindow.print();
-                 printWindow.close();
-            }
+          newWindow.print();
+          newWindow.close();
         }, 500);
       }
     }
@@ -199,7 +186,7 @@ export default function SalesPage() {
             printWindow.document.head.appendChild(style);
           }
         });
-        printWindow.document.write('<style>body { -webkit-print-color-adjust: exact; print-color-adjust: exact; margin: 20px; } .bill-container { page-break-after: always; } </style>');
+        printWindow.document.write('<style>@media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .bill-container { page-break-after: always; margin: 20px; } }</style>');
         printWindow.document.write('</head><body><div id="print-root"></div></body></html>');
         printWindow.document.close();
 
@@ -250,12 +237,12 @@ export default function SalesPage() {
   return (
     <>
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between no-print">
         <h2 className="text-3xl font-bold tracking-tight">Sales History</h2>
       </div>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="no-print">
             <CardTitle>Filter & Export Sales Data</CardTitle>
             <CardDescription>Select a date range to view and export sales records.</CardDescription>
             <div className="pt-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -286,11 +273,11 @@ export default function SalesPage() {
                 </div>
               )}
         </CardHeader>
-        <CardContent className="pt-0">
+        <CardContent className="pt-0 printable-area">
           <Table>
             <TableHeader>
               <TableRow>
-                 <TableHead className="w-[40px]">
+                 <TableHead className="w-[40px] no-print">
                     <Checkbox
                         onCheckedChange={(checked) => handleSelectAll(Boolean(checked))}
                         checked={numSelected > 0 && numSelected === filteredSales.length}
@@ -298,28 +285,28 @@ export default function SalesPage() {
                         aria-label="Select all"
                     />
                 </TableHead>
-                <TableHead className="w-[50px]"></TableHead>
+                <TableHead className="w-[50px] no-print"></TableHead>
                 <TableHead>Order ID</TableHead>
                 <TableHead>Customer</TableHead>
                 <TableHead>Items</TableHead>
                 <TableHead>Payment Method</TableHead>
                 <TableHead className="text-right">Total</TableHead>
                 <TableHead>Date</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead className="text-right no-print">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredSales.map((sale) => (
                 <React.Fragment key={sale.id}>
                     <TableRow className="cursor-pointer" data-state={selectedRows[sale.id] && 'selected'}>
-                         <TableCell>
+                         <TableCell className="no-print">
                             <Checkbox
                                 checked={selectedRows[sale.id] || false}
                                 onCheckedChange={(checked) => handleRowSelect(sale.id, Boolean(checked))}
                                 aria-label={`Select sale ${sale.orderId}`}
                             />
                         </TableCell>
-                        <TableCell onClick={() => toggleRow(sale.orderId)}>
+                        <TableCell className="no-print" onClick={() => toggleRow(sale.orderId)}>
                             <Button variant="ghost" size="icon">
                                 <ChevronDown className={`h-4 w-4 transition-transform ${expandedRows[sale.orderId] ? 'rotate-180' : ''}`} />
                             </Button>
@@ -346,14 +333,14 @@ export default function SalesPage() {
                         <TableCell><Badge variant="secondary">{sale.paymentMethod}</Badge></TableCell>
                         <TableCell className="text-right">PKR {typeof sale.totalAmount === 'number' ? (sale.totalAmount - (sale.returnInfo?.refundedAmount || 0)).toFixed(2) : '0.00'}</TableCell>
                         <TableCell>{format(parseISO(sale.date), 'PPpp')}</TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-right no-print">
                            <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); handleViewBill(sale); }}>
                                 <Eye className="h-4 w-4" />
                             </Button>
                         </TableCell>
                     </TableRow>
                     {expandedRows[sale.orderId] && (
-                        <TableRow className="bg-muted/50 hover:bg-muted/50">
+                        <TableRow className="bg-muted/50 hover:bg-muted/50 no-print">
                             <TableCell colSpan={9} className="p-0">
                                 <div className="p-4">
                                     <h4 className="font-semibold mb-2 ml-4">Items for Order #{sale.orderId}</h4>
@@ -407,7 +394,7 @@ export default function SalesPage() {
                     <Printer className="mr-2 h-4 w-4" /> Print
                 </Button>
             </DialogHeader>
-            <div className="max-h-[70vh] overflow-y-auto" id="bill-to-print-invoice">
+            <div id="bill-to-print-invoice" className="max-h-[70vh] overflow-y-auto">
                 {recordToView && (() => {
                     const { settings, info, type } = getBillSettingsForSale(recordToView);
                     return (

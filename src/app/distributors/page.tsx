@@ -27,7 +27,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 
 
@@ -193,44 +192,6 @@ export default function ReceivingPage() {
 
   return (
     <>
-    <style>{`
-        @media print {
-            body > div[data-sidebar-wrapper], .no-print {
-                display: none !important;
-            }
-            .printable-area {
-                display: block !important;
-            }
-            .printable-card {
-                display: block !important;
-                visibility: visible !important;
-                page-break-before: always;
-            }
-            .printable-card:first-child {
-                page-break-before: auto;
-            }
-            .no-print-input, .no-print-input:focus, .no-print-input:hover {
-                border: none !important;
-                background: transparent !important;
-                box-shadow: none !important;
-                -webkit-appearance: none;
-                -moz-appearance: none;
-                appearance: none;
-                padding: 0 !important;
-                margin: 0 !important;
-                font-size: inherit !important;
-                color: inherit !important;
-                width: 100% !important;
-                resize: none;
-                outline: none;
-            }
-             .no-print-input .pl-3 {
-                display: none;
-            }
-        }
-        .print-only { display: none; }
-        @media print { .print-only { display: block; } }
-    `}</style>
     <div className="flex flex-1 flex-col space-y-4 p-4 md:p-8 pt-6">
       <div className="flex items-center justify-between no-print">
         <h2 className="text-3xl font-bold tracking-tight">Distribution Form</h2>
@@ -254,7 +215,7 @@ export default function ReceivingPage() {
       {records.map(record => {
         const totalBill = record.items.reduce((acc, item) => acc + item.price * item.quantity, 0);
         return (
-          <Card key={record.id} id={`record-${record.id}`} className="break-inside-avoid printable-card">
+          <Card key={record.id} id={`record-${record.id}`} className="printable-card">
             <CardHeader className="flex flex-row justify-between items-start">
               <div>
                 <CardTitle>Distribution Form</CardTitle>
@@ -270,11 +231,15 @@ export default function ReceivingPage() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => {
-                              const card = document.querySelector(`#record-${record.id}`);
-                              document.querySelectorAll('.printable-card').forEach(c => (c as HTMLElement).style.display = 'none');
-                              if(card) (card as HTMLElement).style.display = 'block';
-                              window.print();
-                              document.querySelectorAll('.printable-card').forEach(c => (c as HTMLElement).style.display = 'block');
+                                const printContents = document.getElementById(`record-${record.id}`)?.innerHTML;
+                                const originalContents = document.body.innerHTML;
+                                if (printContents) {
+                                  document.body.innerHTML = printContents;
+                                  window.print();
+                                  document.body.innerHTML = originalContents;
+                                  // Re-attach event listeners if needed after restoring body
+                                  window.location.reload(); 
+                                }
                           }}>
                               <Printer className="mr-2 h-4 w-4"/> Print
                           </DropdownMenuItem>

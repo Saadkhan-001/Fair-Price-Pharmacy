@@ -168,39 +168,7 @@ export default function ReceivingPage() {
 
   return (
     <>
-    <style>{`
-        @media print {
-            body > div:not(.printable-area), .no-print {
-                display: none !important;
-            }
-            .printable-area, .printable-area * {
-                display: block !important;
-                visibility: visible !important;
-            }
-            .printable-area {
-                position: absolute;
-                left: 0;
-                top: 0;
-                width: 100%;
-            }
-             .no-print-input, .no-print-input:focus, .no-print-input:hover {
-                border: none !important;
-                background: transparent !important;
-                box-shadow: none !important;
-                -webkit-appearance: none;
-                -moz-appearance: none;
-                appearance: none;
-                padding: 0 !important;
-                margin: 0 !important;
-                font-size: inherit !important;
-                color: inherit !important;
-                width: 100% !important;
-                resize: none;
-                outline: none;
-            }
-        }
-    `}</style>
-    <div className="flex flex-1 flex-col space-y-4 p-4 md:p-8 pt-6">
+    <div className="flex flex-1 flex-col space-y-4 p-4 md:p-8 pt-6 printable-area">
       <div className="flex items-center justify-between no-print">
         <h2 className="text-3xl font-bold tracking-tight">Distribution Form</h2>
         <div className="flex items-center gap-2">
@@ -219,11 +187,11 @@ export default function ReceivingPage() {
         </div>
       </div>
       
-      <div className="printable-area space-y-6">
+      <div className="space-y-6">
       {records.map(record => {
         const totalBill = record.items.reduce((acc, item) => acc + item.price * item.quantity, 0);
         return (
-          <Card key={record.id} className="break-inside-avoid">
+          <Card key={record.id} className="printable-card">
             <CardHeader>
               <CardTitle>Distribution Form</CardTitle>
               <CardDescription>Loadsheet for stock received from distributors.</CardDescription>
