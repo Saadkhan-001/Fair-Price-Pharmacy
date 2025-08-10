@@ -3,18 +3,20 @@
 
 import { useState, useMemo, useEffect, useRef } from 'react';
 import Image from 'next/image';
-import { PlusCircle, Trash2, Search } from 'lucide-react';
+import { PlusCircle, Trash2, Search, Printer } from 'lucide-react';
 import { Product } from '@/lib/products';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { PaymentDialog } from '@/components/payment-dialog';
+import { PaymentDialog, type BillData } from '@/components/payment-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAppSettings } from '@/context/app-settings-context';
 import { AddProductDialog } from '@/components/add-product-dialog';
+import { useReactToPrint } from 'react-to-print';
+import { BillView } from '@/components/bill-view';
 
 export type OrderItem = Product & {
   quantity: number;
@@ -28,6 +30,21 @@ export default function POSPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const { toast } = useToast();
   const { settings, isLoaded } = useAppSettings();
+  
+  const [billToPrint, setBillToPrint] = useState<BillData | null>(null);
+  const printRef = useRef<HTMLDivElement>(null);
+
+  const handlePrint = useReactToPrint({
+    content: () => printRef.current,
+    onAfterPrint: () => setBillToPrint(null),
+  });
+
+  useEffect(() => {
+    if (billToPrint && printRef.current) {
+      handlePrint();
+    }
+  }, [billToPrint, handlePrint]);
+
 
   useEffect(() => {
     if (isLoaded) {
@@ -300,7 +317,14 @@ export default function POSPage() {
         discount={discountAmount}
         order={order}
         onPaymentSuccess={handlePaymentSuccess}
+        onPrintRequest={setBillToPrint}
       />
+      
+      <div className="print-only-content">
+        <div ref={printRef}>
+          {billToPrint && <BillView {...billToPrint} />}
+        </div>
+      </div>
     </>
   );
 }

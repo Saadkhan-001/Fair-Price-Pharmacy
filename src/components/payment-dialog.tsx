@@ -39,6 +39,7 @@ interface PaymentDialogProps {
   discount: number;
   order: OrderItem[];
   onPaymentSuccess: () => void;
+  onPrintRequest: (billData: BillData) => void;
 }
 
 export type BillTemplateType = 'general' | 'sehatCard' | 'wholesale';
@@ -51,7 +52,7 @@ const initialSehatCardInfo: Omit<SehatCardPatientInfo, 'visitNumber'> = {
     sehatCardNumber: '',
 };
 
-export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, discount, order, onPaymentSuccess }: PaymentDialogProps) {
+export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, discount, order, onPaymentSuccess, onPrintRequest }: PaymentDialogProps) {
   const [paymentStatus, setPaymentStatus] = useState<'pending' | 'processing' | 'success'>('pending');
   const [paymentMethod, setPaymentMethod] = useState<string>('');
   const [cashierName, setCashierName] = useState<string>('');
@@ -172,7 +173,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     
     setSettings(newSettings);
     
-    setBillDataForView({
+    const dataForBill: BillData = {
         order: order,
         total: total,
         discount: isSehatCard ? 0 : discount,
@@ -186,7 +187,9 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
         receivedAmount: isWholesale ? cashReceived ?? undefined : undefined,
         remainingAmount: isWholesale ? remainingAmount : undefined,
         templateType: billTemplate,
-    });
+    };
+    
+    setBillDataForView(dataForBill);
     
     setTimeout(() => {
       setPaymentStatus('success');
@@ -247,7 +250,13 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
         setIsBillViewOpen(true)
       }
   }
-  
+
+  const handlePrintRequest = () => {
+    if (billDataForView) {
+      onPrintRequest(billDataForView);
+      setIsBillViewOpen(false); // Close preview dialog after requesting print
+    }
+  }
 
   return (
     <>
@@ -355,15 +364,10 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
       <BlurredDialogContent className="max-w-xs p-0">
           <BlurredDialogHeader className="flex flex-row justify-between items-center p-4">
               <BlurredDialogTitle>Bill Preview</BlurredDialogTitle>
-              <PrintTrigger
-                trigger={
-                  <Button variant="outline" size="sm">
-                    <Printer className="mr-2 h-4 w-4" />
-                    Print
-                  </Button>
-                }
-                content={() => billRef.current}
-              />
+              <Button variant="outline" size="sm" onClick={handlePrintRequest}>
+                <Printer className="mr-2 h-4 w-4" />
+                Print
+              </Button>
           </BlurredDialogHeader>
           <div className="max-h-[70vh] overflow-y-auto px-2 pb-2">
             <div ref={billRef}>
