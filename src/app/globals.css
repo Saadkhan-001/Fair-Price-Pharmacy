@@ -88,26 +88,25 @@
   }
 }
 
+.print-only-content {
+    display: none;
+}
+
 @media print {
   body * {
     visibility: hidden;
   }
 
-  .printable-area, .printable-area * {
+  .print-only-content, .print-only-content * {
     visibility: visible;
   }
   
-  .printable-area {
+  .print-only-content {
+    display: block;
     position: absolute;
     left: 0;
     top: 0;
     width: 100%;
-    height: auto;
-  }
-
-  .printable-card {
-    box-shadow: none !important;
-    border: none !important;
   }
 
   .no-print {

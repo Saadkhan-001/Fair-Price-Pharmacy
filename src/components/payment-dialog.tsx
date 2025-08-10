@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Eye, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BlurredDialog, BlurredDialogContent, BlurredDialogHeader, BlurredDialogTitle, BlurredDialogFooter } from '@/components/ui/blurred-dialog';
@@ -38,6 +38,7 @@ interface PaymentDialogProps {
   discount: number;
   order: OrderItem[];
   onPaymentSuccess: () => void;
+  onPrintRequest: (billData: BillData) => void;
 }
 
 export type BillTemplateType = 'general' | 'sehatCard' | 'wholesale';
@@ -50,7 +51,7 @@ const initialSehatCardInfo: Omit<SehatCardPatientInfo, 'visitNumber'> = {
     sehatCardNumber: '',
 };
 
-export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, discount, order, onPaymentSuccess }: PaymentDialogProps) {
+export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, discount, order, onPaymentSuccess, onPrintRequest }: PaymentDialogProps) {
   const [paymentStatus, setPaymentStatus] = useState<'pending' | 'processing' | 'success'>('pending');
   const [paymentMethod, setPaymentMethod] = useState<string>('');
   const [cashierName, setCashierName] = useState<string>('');
@@ -59,8 +60,6 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   const [orderId, setOrderId] = useState('');
   const [isBillViewOpen, setIsBillViewOpen] = useState(false);
   const [billDataForView, setBillDataForView] = useState<BillData | null>(null);
-  
-  const billContentRef = useRef<HTMLDivElement>(null);
   
   // Sehat Card State
   const [sehatCardInfo, setSehatCardInfo] = useState(initialSehatCardInfo);
@@ -251,9 +250,10 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   }
 
   const handlePrint = () => {
-    setTimeout(() => {
-      window.print();
-    }, 500);
+    if (billDataForView) {
+      onPrintRequest(billDataForView);
+      setIsBillViewOpen(false); // Optionally close the preview dialog
+    }
   };
 
   return (
@@ -358,12 +358,6 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
       </BlurredDialogContent>
     </BlurredDialog>
 
-    <div className="hidden">
-      <div ref={billContentRef} className="printable-area">
-          {billDataForView && <BillView {...billDataForView} />}
-      </div>
-    </div>
-
     <BlurredDialog open={isBillViewOpen} onOpenChange={setIsBillViewOpen}>
       <BlurredDialogContent className="max-w-xs p-0">
           <BlurredDialogHeader className="flex flex-row justify-between items-center p-4">
@@ -374,7 +368,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
               </Button>
           </BlurredDialogHeader>
           <div className="max-h-[70vh] overflow-y-auto px-2 pb-2">
-            <div className="printable-area">
+            <div>
                 {billDataForView && <BillView {...billDataForView} />}
             </div>
           </div>
