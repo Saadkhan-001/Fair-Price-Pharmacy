@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Search, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,6 +16,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
 
 interface ReturnItem extends OrderItem {
   returnQuantity: number;
@@ -91,7 +92,13 @@ export default function ReturnsPage() {
     );
   };
   
-  const totalReturnAmount = returnItems.reduce((acc, item) => acc + (item.price * item.returnQuantity), 0);
+  const totalReturnValue = useMemo(() => {
+    return returnItems.reduce((acc, item) => acc + (item.price * item.returnQuantity), 0);
+  }, [returnItems]);
+  
+  const restockingFee = useMemo(() => totalReturnValue * 0.05, [totalReturnValue]);
+  const finalRefundAmount = useMemo(() => totalReturnValue - restockingFee, [totalReturnValue, restockingFee]);
+
 
   const handleProcessReturn = () => {
     if (!foundSale) return;
@@ -135,15 +142,15 @@ export default function ReturnsPage() {
         date: new Date().toISOString(),
         items: itemsToReturn,
         reason: returnReason.trim(),
-        refundedAmount: totalReturnAmount,
+        refundedAmount: finalRefundAmount,
       },
       foundSale,
-      totalReturnAmount
+      finalRefundAmount
     );
 
     toast({
         title: 'Return Processed Successfully',
-        description: `Refund of PKR ${totalReturnAmount.toFixed(2)} processed for order ${foundSale.orderId}.`,
+        description: `Refund of PKR ${finalRefundAmount.toFixed(2)} processed for order ${foundSale.orderId}.`,
     });
 
     // Reset state
@@ -179,77 +186,101 @@ export default function ReturnsPage() {
       </Card>
 
       {foundSale && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Return Items from Order #{foundSale.orderId}</CardTitle>
-            <div className="text-sm text-muted-foreground flex gap-4">
-               <span>Customer: {foundSale.customerName}</span>
-               <span>Date: {new Date(foundSale.date).toLocaleDateString()}</span>
-               {foundSale.returnInfo ? 
-                <Badge variant="destructive">{foundSale.returnInfo.status}</Badge> 
-                : <Badge>Within Return Policy</Badge>
-               }
-            </div>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[80px]">Return</TableHead>
-                  <TableHead>Product</TableHead>
-                  <TableHead className="text-center">Qty Sold</TableHead>
-                  <TableHead className="text-right">Price</TableHead>
-                  <TableHead className="text-center w-[150px]">Qty to Return</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {returnItems.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell>
-                      <Checkbox 
-                        checked={item.returnQuantity > 0}
-                        onCheckedChange={(checked) => handleQuantityChange(item.id, checked ? item.quantity : 0)}
-                      />
-                    </TableCell>
-                    <TableCell className="font-medium">{item.name}</TableCell>
-                    <TableCell className="text-center">{item.quantity}</TableCell>
-                    <TableCell className="text-right">PKR {item.price.toFixed(2)}</TableCell>
-                    <TableCell className="text-center">
-                       <Input 
-                         type="number"
-                         value={item.returnQuantity}
-                         onChange={(e) => handleQuantityChange(item.id, parseInt(e.target.value))}
-                         max={item.quantity}
-                         min={0}
-                         className="w-24 mx-auto"
-                       />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            <div className="mt-6 space-y-4">
-                <div>
-                  <Label htmlFor="return-reason" className="font-semibold">Reason for Return</Label>
-                  <Textarea 
-                    id="return-reason"
-                    placeholder="e.g., Customer changed their mind, wrong item purchased, etc."
-                    value={returnReason}
-                    onChange={(e) => setReturnReason(e.target.value)}
-                    className="mt-2"
-                  />
-                </div>
-                <div className="flex justify-between items-center mt-6">
-                    <div className="text-lg font-bold">
-                        Total Refund Amount: PKR {totalReturnAmount.toFixed(2)}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="lg:col-span-2">
+                <Card>
+                <CardHeader>
+                    <CardTitle>Return Items from Order #{foundSale.orderId}</CardTitle>
+                    <div className="text-sm text-muted-foreground flex gap-4">
+                    <span>Customer: {foundSale.customerName}</span>
+                    <span>Date: {new Date(foundSale.date).toLocaleDateString()}</span>
+                    {foundSale.returnInfo ? 
+                        <Badge variant="destructive">{foundSale.returnInfo.status}</Badge> 
+                        : <Badge>Within Return Policy</Badge>
+                    }
                     </div>
-                    <Button onClick={handleProcessReturn} disabled={totalReturnAmount <= 0 || !returnReason.trim()}>
-                        <Undo2 className="mr-2 h-4 w-4" /> Process Return
-                    </Button>
-                </div>
+                </CardHeader>
+                <CardContent>
+                    <Table>
+                    <TableHeader>
+                        <TableRow>
+                        <TableHead className="w-[80px]">Return</TableHead>
+                        <TableHead>Product</TableHead>
+                        <TableHead className="text-center">Qty Sold</TableHead>
+                        <TableHead className="text-right">Price</TableHead>
+                        <TableHead className="text-center w-[150px]">Qty to Return</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {returnItems.map((item) => (
+                        <TableRow key={item.id}>
+                            <TableCell>
+                            <Checkbox 
+                                checked={item.returnQuantity > 0}
+                                onCheckedChange={(checked) => handleQuantityChange(item.id, checked ? item.quantity : 0)}
+                            />
+                            </TableCell>
+                            <TableCell className="font-medium">{item.name}</TableCell>
+                            <TableCell className="text-center">{item.quantity}</TableCell>
+                            <TableCell className="text-right">PKR {item.price.toFixed(2)}</TableCell>
+                            <TableCell className="text-center">
+                            <Input 
+                                type="number"
+                                value={item.returnQuantity}
+                                onChange={(e) => handleQuantityChange(item.id, parseInt(e.target.value))}
+                                max={item.quantity}
+                                min={0}
+                                className="w-24 mx-auto"
+                            />
+                            </TableCell>
+                        </TableRow>
+                        ))}
+                    </TableBody>
+                    </Table>
+                    <div className="mt-6 space-y-2">
+                        <Label htmlFor="return-reason" className="font-semibold">Reason for Return</Label>
+                        <Textarea 
+                            id="return-reason"
+                            placeholder="e.g., Customer changed their mind, wrong item purchased, etc."
+                            value={returnReason}
+                            onChange={(e) => setReturnReason(e.target.value)}
+                            className="mt-2"
+                        />
+                    </div>
+                </CardContent>
+                </Card>
             </div>
-          </CardContent>
-        </Card>
+            
+            <div className="lg:col-span-1">
+                <Card className="sticky top-20">
+                    <CardHeader>
+                        <CardTitle>Refund Summary</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                         <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Original Invoice Total</span>
+                            <span>PKR {foundSale.totalAmount.toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">Value of Returned Items</span>
+                            <span>PKR {totalReturnValue.toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">5% Restocking Fee</span>
+                            <span className="text-destructive">- PKR {restockingFee.toFixed(2)}</span>
+                        </div>
+                        <Separator />
+                        <div className="flex justify-between text-lg font-bold">
+                            <span>Amount to Refund</span>
+                            <span>PKR {finalRefundAmount.toFixed(2)}</span>
+                        </div>
+                        <Button className="w-full" onClick={handleProcessReturn} disabled={totalReturnValue <= 0 || !returnReason.trim()}>
+                            <Undo2 className="mr-2 h-4 w-4" /> Process Refund
+                        </Button>
+                    </CardContent>
+                </Card>
+            </div>
+        </div>
       )}
     </div>
   );
