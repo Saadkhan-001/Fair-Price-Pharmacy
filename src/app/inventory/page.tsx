@@ -20,6 +20,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { EditProductDialog } from '@/components/edit-product-dialog';
 import { AddProductDialog } from '@/components/add-product-dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { MapImportDialog } from '@/components/map-import-dialog';
 
 type FilterType = 'all' | 'lowStock' | 'shortExpiry';
 
@@ -34,6 +35,8 @@ export default function InventoryPage() {
   const [activeFilter, setActiveFilter] = useState<FilterType>('all');
   const [selectedProducts, setSelectedProducts] = useState<Record<string, boolean>>({});
   const { toast } = useToast();
+
+  const [importData, setImportData] = useState<{ headers: string[], data: any[] } | null>(null);
 
   useEffect(() => {
     setClientLoaded(true);
@@ -106,10 +109,10 @@ export default function InventoryPage() {
   }
 
   const getStockStatus = (stock: number) => {
-    if (stock <= 5) return { variant: 'destructive', text: 'Critically Low' };
-    if (stock < 10) return { variant: 'destructive', text: 'Low Stock' };
-    if (stock < 50) return { variant: 'secondary', text: 'Restock Soon' };
-    return { variant: 'default', text: 'In Stock' };
+    if (stock <= 5) return { variant: 'destructive' as const, text: 'Critically Low' };
+    if (stock < 10) return { variant: 'destructive' as const, text: 'Low Stock' };
+    if (stock < 50) return { variant: 'secondary' as const, text: 'Restock Soon' };
+    return { variant: 'default' as const, text: 'In Stock' };
   };
 
   const getExpiryStatus = (expiryDate: string | undefined | null) => {
@@ -146,7 +149,7 @@ export default function InventoryPage() {
     });
   }, [filteredInventory, activeFilter, toast]);
 
-  const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImportFile = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
       const reader = new FileReader();
@@ -156,28 +159,35 @@ export default function InventoryPage() {
           const workbook = XLSX.read(data, { type: 'array' });
           const sheetName = workbook.SheetNames[0];
           const worksheet = workbook.Sheets[sheetName];
-          const json = XLSX.utils.sheet_to_json<Product>(worksheet);
+          const jsonData = XLSX.utils.sheet_to_json<any>(worksheet, { header: 1 });
           
-          if(json.length > 0 && 'name' in json[0] && 'price' in json[0] && 'stock' in json[0]) {
-            updateInventory(json);
-            toast({
-              title: 'Import Successful',
-              description: `${json.length} products have been imported/updated.`,
-            });
-          } else {
-             throw new Error('Invalid file format. Make sure columns include name, price, and stock.')
+          if (jsonData.length < 2) {
+            throw new Error('Spreadsheet must have a header row and at least one data row.');
           }
+
+          const headers = jsonData[0] as string[];
+          const rows = jsonData.slice(1).map(rowArray => {
+              let rowObject: any = {};
+              headers.forEach((header, index) => {
+                  rowObject[header] = rowArray[index];
+              });
+              return rowObject;
+          });
+
+          setImportData({ headers, data: rows });
         } catch (error: any) {
            toast({
             variant: 'destructive',
             title: 'Import Failed',
-            description: error.message || 'Could not import the file. Please check the format.',
+            description: error.message || 'Could not read the file. Please check the format.',
           });
         }
       };
       reader.readAsArrayBuffer(file);
+      event.target.value = ''; // Reset file input
     }
   };
+
 
   if (!isLoaded || !clientLoaded) {
     return (
@@ -197,10 +207,10 @@ export default function InventoryPage() {
             <Button variant="outline" onClick={handleExport}>
               <Download className="mr-2 h-4 w-4" /> Export
             </Button>
-            <Button asChild variant="outline">
+            <Button asChild={true} variant="outline">
               <label htmlFor="import-file">
                 <Upload className="mr-2 h-4 w-4" /> Import
-                <input type="file" id="import-file" className="hidden" accept=".xlsx, .xls" onChange={handleImport} />
+                <input type="file" id="import-file" className="hidden" accept=".xlsx, .xls" onChange={handleImportFile} />
               </label>
             </Button>
             <Button onClick={() => setPrintDialogOpen(true)} disabled={numSelected === 0}>
@@ -391,6 +401,13 @@ export default function InventoryPage() {
         isOpen={isAddDialogOpen}
         onOpenChange={setAddDialogOpen}
       />
+      {importData && (
+        <MapImportDialog
+          isOpen={!!importData}
+          onOpenChange={() => setImportData(null)}
+          fileData={importData}
+        />
+      )}
     </>
   );
 }
