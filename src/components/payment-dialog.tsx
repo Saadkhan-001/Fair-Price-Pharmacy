@@ -249,39 +249,9 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   }
 
   const handlePrint = () => {
-    const content = document.getElementById('printable-bill-content');
-    if (!content) return;
-
-    const printWindow = window.open('', '', 'height=800,width=800');
-    if (!printWindow) return;
-
-    const billHtml = content.innerHTML;
-    const styles = Array.from(document.styleSheets)
-      .map(styleSheet => {
-        try {
-          return Array.from(styleSheet.cssRules)
-            .map(rule => rule.cssText)
-            .join('');
-        } catch (e) {
-          return '';
-        }
-      })
-      .join('\n');
-
-    printWindow.document.write('<html><head><title>Print Bill</title>');
-    printWindow.document.write('<style>');
-    printWindow.document.write(styles);
-    printWindow.document.write('@page { size: 80mm auto; margin: 2mm; } body { visibility: visible !important; }');
-    printWindow.document.write('</style></head><body>');
-    printWindow.document.write(billHtml);
-    printWindow.document.write('</body></html>');
-    printWindow.document.close();
-    
-    // Use a timeout to ensure content is loaded before printing
     setTimeout(() => {
-        printWindow.print();
-        printWindow.close();
-    }, 500);
+      window.print();
+    }, 500); 
   };
 
 
@@ -388,8 +358,8 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     </BlurredDialog>
 
     <BlurredDialog open={isBillViewOpen} onOpenChange={setIsBillViewOpen}>
-      <BlurredDialogContent className="max-w-xs p-0">
-          <BlurredDialogHeader className="flex flex-row justify-between items-center p-4">
+      <BlurredDialogContent className="max-w-xs p-0 printable-area">
+          <BlurredDialogHeader className="flex flex-row justify-between items-center p-4 no-print">
               <BlurredDialogTitle>Bill Preview</BlurredDialogTitle>
               <Button variant="outline" size="sm" onClick={handlePrint}>
                 <Printer className="mr-2 h-4 w-4" />
@@ -397,7 +367,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
               </Button>
           </BlurredDialogHeader>
           <div className="max-h-[70vh] overflow-y-auto px-2 pb-2">
-            <div id="printable-bill-content">
+            <div>
                 {billDataForView && <BillView {...billDataForView} />}
             </div>
           </div>
