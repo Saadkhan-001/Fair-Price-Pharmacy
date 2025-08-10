@@ -1,9 +1,9 @@
 
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Image from 'next/image';
-import { PlusCircle, Trash2, X, Search, FileText } from 'lucide-react';
+import { PlusCircle, Trash2, Search } from 'lucide-react';
 import { Product } from '@/lib/products';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,8 +14,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAppSettings } from '@/context/app-settings-context';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { AddProductDialog } from '@/components/add-product-dialog';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 export type OrderItem = Product & {
   quantity: number;
@@ -27,7 +27,6 @@ export default function POSPage() {
   const [isPaymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const [isAddProductDialogOpen, setAddProductDialogOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeCategory, setActiveCategory] = useState('all');
   const { toast } = useToast();
   const { settings, isLoaded } = useAppSettings();
 
@@ -38,22 +37,27 @@ export default function POSPage() {
   }, [isLoaded, settings.defaultDiscountPercentage]);
 
   const categories = useMemo(() => {
-    const allCategories = ['all', ...Array.from(new Set(settings.inventory.map(p => p.category)))];
-    return allCategories;
-  }, [settings.inventory]);
+    const categoryMap: Record<string, Product[]> = {};
+    const filtered = settings.inventory.filter(product =>
+        (product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+         product.category.toLowerCase().includes(searchTerm.toLowerCase())) &&
+        product.stock > 0
+    );
 
-  const filteredProducts = useMemo(() => {
-    let products = settings.inventory;
-    if (activeCategory !== 'all') {
-      products = products.filter(p => p.category === activeCategory);
-    }
-    if (searchTerm) {
-      products = products.filter(product =>
-        product.name.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
-    return products.filter(p => p.stock > 0);
-  }, [searchTerm, settings.inventory, activeCategory]);
+    filtered.forEach(product => {
+      if (!categoryMap[product.category]) {
+        categoryMap[product.category] = [];
+      }
+      categoryMap[product.category].push(product);
+    });
+    
+    // Sort categories alphabetically, except for a specific one if needed
+    return Object.keys(categoryMap).sort().map(category => ({
+      name: category,
+      products: categoryMap[category]
+    }));
+
+  }, [searchTerm, settings.inventory]);
 
 
   const addToOrder = (product: Product) => {
@@ -171,44 +175,59 @@ export default function POSPage() {
                 </Button>
             </div>
           </header>
-          <Tabs value={activeCategory} onValueChange={setActiveCategory} className="flex flex-col flex-1">
-              <TabsContent value={activeCategory} className="flex-1">
-                 <ScrollArea className="h-full">
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-                    {filteredProducts.map((product) => {
-                      const imageInfo = getProductImage(product);
-                      return (
-                        <Card
-                        key={product.id}
-                        className={`overflow-hidden transition-all ${product.stock > 0 ? 'cursor-pointer hover:shadow-lg hover:-translate-y-1' : 'opacity-50'}`}
-                        onClick={() => addToOrder(product)}
-                        >
-                        <CardContent className="p-0 relative">
-                            <Image
-                            src={imageInfo.src}
-                            alt={product.name}
-                            width={300}
-                            height={300}
-                            className={`aspect-square object-cover ${imageInfo.isFallback ? 'opacity-20' : ''}`}
-                            data-ai-hint={product.hint}
-                            />
-                            {product.stock === 0 && (
-                            <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                                <p className="text-white font-bold bg-destructive px-2 py-1 rounded">Out of Stock</p>
-                            </div>
-                            )}
-                        </CardContent>
-                        <CardFooter className="p-3 flex-col items-start bg-transparent">
-                            <p className="font-semibold text-sm">{product.name}</p>
-                            <p className="text-xs text-muted-foreground">PKR {product.price.toFixed(2)}</p>
-                        </CardFooter>
-                        </Card>
-                      )
-                    })}
-                    </div>
-                </ScrollArea>
-              </TabsContent>
-          </Tabs>
+          
+          <ScrollArea className="flex-1 pr-4">
+            <Accordion type="multiple" className="w-full" defaultValue={categories.map(c => c.name)}>
+              {categories.map(category => (
+                <AccordionItem value={category.name} key={category.name}>
+                  <AccordionTrigger className="text-lg font-medium hover:no-underline -mx-4 px-4 py-2 bg-muted/50 rounded-md">
+                    {category.name}
+                  </AccordionTrigger>
+                  <AccordionContent className="pt-4">
+                    <ScrollArea orientation="horizontal" className="pb-4">
+                       <div className="flex space-x-4">
+                        {category.products.map(product => {
+                           const imageInfo = getProductImage(product);
+                           return (
+                             <Card
+                               key={product.id}
+                               className={`overflow-hidden transition-all w-40 flex-shrink-0 ${product.stock > 0 ? 'cursor-pointer hover:shadow-lg hover:-translate-y-1' : 'opacity-50'}`}
+                               onClick={() => addToOrder(product)}
+                             >
+                               <CardContent className="p-0 relative">
+                                 <Image
+                                   src={imageInfo.src}
+                                   alt={product.name}
+                                   width={160}
+                                   height={160}
+                                   className={`aspect-square object-cover ${imageInfo.isFallback ? 'opacity-20' : ''}`}
+                                   data-ai-hint={product.hint}
+                                 />
+                                 {product.stock === 0 && (
+                                   <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                                     <p className="text-white font-bold bg-destructive px-2 py-1 rounded">Out of Stock</p>
+                                   </div>
+                                 )}
+                               </CardContent>
+                               <CardFooter className="p-2 flex-col items-start bg-transparent">
+                                 <p className="font-semibold text-sm truncate w-full">{product.name}</p>
+                                 <p className="text-xs text-muted-foreground">PKR {product.price.toFixed(2)}</p>
+                               </CardFooter>
+                             </Card>
+                           )
+                        })}
+                       </div>
+                    </ScrollArea>
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+             {categories.length === 0 && (
+                  <div className="text-center text-muted-foreground py-16">
+                      <p>No products found matching your search.</p>
+                  </div>
+              )}
+          </ScrollArea>
         </div>
 
         <Card className="lg:col-span-1 m-4 rounded-xl shadow-lg flex flex-col bg-transparent">
@@ -242,7 +261,7 @@ export default function POSPage() {
                         alt={item.name}
                         width={48}
                         height={48}
-                        className={`rounded-md ${imageInfo.isFallback ? 'opacity-50' : ''}`}
+                        className={`rounded-md object-cover ${imageInfo.isFallback ? 'opacity-50' : ''}`}
                         data-ai-hint={item.hint}
                       />
                       <div className="flex-1">
