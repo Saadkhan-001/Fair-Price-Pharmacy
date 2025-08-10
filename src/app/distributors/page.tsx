@@ -66,13 +66,13 @@ class PrintableCard extends Component<{ record: DistributionRecord }> {
     const { record } = this.props;
     const totalBill = record.items.reduce((acc, item) => acc + item.price * item.quantity, 0);
     return (
-       <Card id={`record-${record.id}`} className="printable-card">
-            <CardHeader>
-              <CardTitle>Distribution Form</CardTitle>
-              <CardDescription>Loadsheet for stock received from distributors.</CardDescription>
+       <Card className="printable-card-content w-[80mm] p-2 bg-white text-black font-mono text-xs">
+            <CardHeader className="p-0 text-center mb-2">
+              <CardTitle className="text-base font-bold">Distribution Form</CardTitle>
+              <CardDescription className="text-xs">Stock Received</CardDescription>
             </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+            <CardContent className="p-0">
+              <div className="grid grid-cols-2 gap-x-2 mb-2">
                 <div className="font-medium">Distributor: {record.distributor}</div>
                 <div className="font-medium">Date: {record.date}</div>
                 <div className="font-medium">Phone: {record.phone}</div>
@@ -81,10 +81,10 @@ class PrintableCard extends Component<{ record: DistributionRecord }> {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Medicine</TableHead>
-                    <TableHead className="text-center">Quantity</TableHead>
-                    <TableHead className="text-right">Price</TableHead>
-                    <TableHead className="text-right">Subtotal</TableHead>
+                    <TableHead className="h-auto p-1">Medicine</TableHead>
+                    <TableHead className="h-auto p-1 text-center">Qty</TableHead>
+                    <TableHead className="h-auto p-1 text-right">Price</TableHead>
+                    <TableHead className="h-auto p-1 text-right">Subtotal</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -92,19 +92,19 @@ class PrintableCard extends Component<{ record: DistributionRecord }> {
                     <TableRow key={item.id}>
                       <TableCell className="font-medium p-1">{item.medicine}</TableCell>
                       <TableCell className="text-center p-1">{item.quantity}</TableCell>
-                      <TableCell className="text-right p-1">PKR {item.price.toFixed(2)}</TableCell>
-                      <TableCell className="text-right">PKR {(item.price * item.quantity).toFixed(2)}</TableCell>
+                      <TableCell className="text-right p-1">{item.price.toFixed(2)}</TableCell>
+                      <TableCell className="text-right p-1">{(item.price * item.quantity).toFixed(2)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
-              <div className="flex justify-between items-center mt-6">
-                <div className="text-lg font-bold">Total Bill: PKR {totalBill.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                <div className="w-1/4">
-                  <p className="text-center pt-8">____________________</p>
+              <div className="flex justify-between items-center mt-4 border-t border-black pt-2">
+                <div className="text-base font-bold">Total: PKR {totalBill.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+              </div>
+               <div className="w-full mt-8">
+                  <p className="text-center pt-8 border-t border-black">____________________</p>
                   <p className="text-center text-sm font-medium">Manager's Signature</p>
                 </div>
-              </div>
             </CardContent>
           </Card>
     );
@@ -116,7 +116,9 @@ export default function ReceivingPage() {
   const [records, setRecords] = useState<DistributionRecord[]>(initialRecords);
   const { toast } = useToast();
   const { updateInventory, settings } = useAppSettings();
-  const printAreaRef = useRef<HTMLDivElement>(null);
+  const printRefs = useRef<Record<string, React.ReactInstance | null>>({});
+  const allRecordsRef = useRef<HTMLDivElement>(null);
+
 
   const handleDeleteRecord = (recordId: string) => {
     setRecords(prevRecords => prevRecords.filter(record => record.id !== recordId));
@@ -242,7 +244,7 @@ export default function ReceivingPage() {
   return (
     <>
     <div className="flex flex-1 flex-col space-y-4 p-4 md:p-8 pt-6">
-      <div className="flex items-center justify-between no-print">
+      <div className="flex items-center justify-between">
         <h2 className="text-3xl font-bold tracking-tight">Distribution Form</h2>
         <div className="flex items-center gap-2">
             <Button onClick={handleAddNewRecord}>
@@ -260,142 +262,144 @@ export default function ReceivingPage() {
                         <Printer className="mr-2 h-4 w-4" /> Print All
                     </Button>
                 }
-                content={() => printAreaRef.current}
+                content={() => allRecordsRef.current}
              />
         </div>
       </div>
       
-      <div ref={printAreaRef} className="printable-area space-y-6">
+      <div className="space-y-6">
       {records.map(record => {
         const totalBill = record.items.reduce((acc, item) => acc + item.price * item.quantity, 0);
         return (
-          <div key={record.id} id={`record-wrapper-${record.id}`}>
-          <Card id={`record-${record.id}`} className="printable-card">
-            <CardHeader className="flex flex-row justify-between items-start">
-              <div>
-                <CardTitle>Distribution Form</CardTitle>
-                <CardDescription>Loadsheet for stock received from distributors.</CardDescription>
-              </div>
-               <div className="no-print">
-                  <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" className="h-8 w-8 p-0">
-                          <span className="sr-only">Open menu</span>
-                          <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                          <PrintTrigger
-                            trigger={
-                                <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                    <Printer className="mr-2 h-4 w-4"/> Print
-                                </DropdownMenuItem>
-                            }
-                            content={() => document.getElementById(`printable-${record.id}`)}
-                          />
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">
-                                <Trash2 className="mr-2 h-4 w-4"/> Delete
-                              </DropdownMenuItem>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                                <AlertDialogHeader>
-                                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                        This action cannot be undone. This will permanently delete the record for {record.distributor}.
-                                    </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                    <AlertDialogAction onClick={() => handleDeleteRecord(record.id)}>Delete</AlertDialogAction>
-                                </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                      </DropdownMenuContent>
-                  </DropdownMenu>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-                <Input className="no-print-input" defaultValue={record.distributor} placeholder="Distributor Name"/>
-                <Input className="no-print-input" defaultValue={record.date} placeholder="Date" type="date"/>
-                <Input className="no-print-input" defaultValue={record.phone} placeholder="Phone Number"/>
-                <Input className="no-print-input" defaultValue={record.distributedBy} placeholder="Distributed By"/>
-              </div>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Medicine</TableHead>
-                    <TableHead className="text-center">Quantity</TableHead>
-                    <TableHead className="text-right">Price</TableHead>
-                    <TableHead className="text-right">Subtotal</TableHead>
-                    <TableHead className="w-[50px] no-print"></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {record.items.map((item) => (
-                    <TableRow key={item.id}>
-                      <TableCell className="font-medium p-1">
-                          <Input
-                            type="text"
-                            defaultValue={item.medicine}
-                            onChange={e => handleInputChange(record.id, item.id, 'medicine', e.target.value)}
-                            className="h-8 no-print-input"
-                            placeholder="Medicine Name"
-                          />
-                      </TableCell>
-                      <TableCell className="text-center p-1">
-                          <Input
-                            type="number"
-                            defaultValue={item.quantity}
-                            onChange={e => handleInputChange(record.id, item.id, 'quantity', e.target.value)}
-                            className="h-8 w-24 mx-auto no-print-input"
-                          />
-                      </TableCell>
-                      <TableCell className="text-right p-1">
-                        <Input
-                            type="number"
-                            defaultValue={item.price}
-                            onChange={e => handleInputChange(record.id, item.id, 'price', e.target.value)}
-                            className="h-8 w-24 ml-auto text-right no-print-input"
-                            prefix="PKR "
-                          />
-                      </TableCell>
-                      <TableCell className="text-right">PKR {(item.price * item.quantity).toFixed(2)}</TableCell>
-                      <TableCell className="no-print p-1">
-                        <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(record.id, item.id)}>
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              <div className="flex justify-end mt-4 no-print">
-                 <Button variant="outline" size="sm" onClick={() => handleAddItem(record.id)}>
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Add Item
-                </Button>
-              </div>
-              <div className="flex justify-between items-center mt-6">
-                <div className="text-lg font-bold">Total Bill: PKR {totalBill.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-                <div className="w-1/4">
-                  <p className="text-center">____________________</p>
-                  <p className="text-center text-sm font-medium">Manager's Signature</p>
+          <div key={record.id}>
+            <Card>
+              <CardHeader className="flex flex-row justify-between items-start">
+                <div>
+                  <CardTitle>Distribution Form</CardTitle>
+                  <CardDescription>Loadsheet for stock received from distributors.</CardDescription>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-          <div style={{ display: 'none' }}>
-             <div id={`printable-${record.id}`}>
-               <PrintableCard record={record} />
-             </div>
-          </div>
+                <div>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" className="h-8 w-8 p-0">
+                            <span className="sr-only">Open menu</span>
+                            <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <PrintTrigger
+                              trigger={
+                                  <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                                      <Printer className="mr-2 h-4 w-4"/> Print
+                                  </DropdownMenuItem>
+                              }
+                              content={() => printRefs.current[record.id]}
+                            />
+                            <AlertDialog>
+                              <AlertDialogTrigger asChild>
+                                <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">
+                                  <Trash2 className="mr-2 h-4 w-4"/> Delete
+                                </DropdownMenuItem>
+                              </AlertDialogTrigger>
+                              <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                      <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                      <AlertDialogDescription>
+                                          This action cannot be undone. This will permanently delete the record for {record.distributor}.
+                                      </AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                      <AlertDialogAction onClick={() => handleDeleteRecord(record.id)}>Delete</AlertDialogAction>
+                                  </AlertDialogFooter>
+                              </AlertDialogContent>
+                            </AlertDialog>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                  <Input defaultValue={record.distributor} placeholder="Distributor Name"/>
+                  <Input defaultValue={record.date} placeholder="Date" type="date"/>
+                  <Input defaultValue={record.phone} placeholder="Phone Number"/>
+                  <Input defaultValue={record.distributedBy} placeholder="Distributed By"/>
+                </div>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Medicine</TableHead>
+                      <TableHead className="text-center">Quantity</TableHead>
+                      <TableHead className="text-right">Price</TableHead>
+                      <TableHead className="text-right">Subtotal</TableHead>
+                      <TableHead className="w-[50px]"></TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {record.items.map((item) => (
+                      <TableRow key={item.id}>
+                        <TableCell className="font-medium p-1">
+                            <Input
+                              type="text"
+                              defaultValue={item.medicine}
+                              onChange={e => handleInputChange(record.id, item.id, 'medicine', e.target.value)}
+                              className="h-8"
+                              placeholder="Medicine Name"
+                            />
+                        </TableCell>
+                        <TableCell className="text-center p-1">
+                            <Input
+                              type="number"
+                              defaultValue={item.quantity}
+                              onChange={e => handleInputChange(record.id, item.id, 'quantity', e.target.value)}
+                              className="h-8 w-24 mx-auto"
+                            />
+                        </TableCell>
+                        <TableCell className="text-right p-1">
+                          <Input
+                              type="number"
+                              defaultValue={item.price}
+                              onChange={e => handleInputChange(record.id, item.id, 'price', e.target.value)}
+                              className="h-8 w-24 ml-auto text-right"
+                              prefix="PKR "
+                            />
+                        </TableCell>
+                        <TableCell className="text-right">PKR {(item.price * item.quantity).toFixed(2)}</TableCell>
+                        <TableCell className="p-1">
+                          <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(record.id, item.id)}>
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                <div className="flex justify-end mt-4">
+                   <Button variant="outline" size="sm" onClick={() => handleAddItem(record.id)}>
+                      <PlusCircle className="mr-2 h-4 w-4" />
+                      Add Item
+                  </Button>
+                </div>
+                <div className="flex justify-between items-center mt-6">
+                  <div className="text-lg font-bold">Total Bill: PKR {totalBill.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                </div>
+              </CardContent>
+            </Card>
           </div>
         )
       })}
       </div>
+    </div>
+    
+    <div className="print-only-content">
+       <div ref={allRecordsRef}>
+         {records.map(record => <PrintableCard key={`print-all-${record.id}`} record={record} />)}
+       </div>
+       {records.map(record => (
+          <div key={`print-single-${record.id}`} ref={(el) => (printRefs.current[record.id] = el)}>
+             <PrintableCard record={record} />
+          </div>
+        ))}
     </div>
     </>
   );

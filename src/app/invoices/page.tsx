@@ -147,14 +147,6 @@ export default function SalesPage() {
     setConfirmDeleteDialogOpen(false);
   }
 
-  const handleBulkPrint = () => {
-    toast({
-      variant: 'destructive',
-      title: 'Not Implemented',
-      description: 'Bulk printing is not yet supported with the new printing system.',
-    });
-  }
-
   const handleAccessSuccess = () => {
     setAccessDialogOpen(false);
     setConfirmDeleteDialogOpen(true);
@@ -163,11 +155,11 @@ export default function SalesPage() {
   return (
     <>
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
-      <div className="flex items-center justify-between no-print">
+      <div className="flex items-center justify-between">
         <h2 className="text-3xl font-bold tracking-tight">Sales History</h2>
       </div>
 
-      <Card className="no-print">
+      <Card>
         <CardHeader>
             <CardTitle>Filter & Export Sales Data</CardTitle>
             <CardDescription>Select a date range to view and export sales records.</CardDescription>
@@ -190,9 +182,6 @@ export default function SalesPage() {
              {numSelected > 0 && (
                 <div className="mt-4 flex items-center gap-4 p-2 rounded-md bg-muted/50">
                    <p className="text-sm font-medium">{numSelected} record(s) selected.</p>
-                   <Button variant="outline" size="sm" onClick={handleBulkPrint} disabled>
-                        <Printer className="mr-2 h-4 w-4" /> Bulk Print
-                   </Button>
                    <Button variant="destructive" size="sm" onClick={() => setAccessDialogOpen(true)}>
                         <Trash2 className="mr-2 h-4 w-4" /> Delete Selected
                    </Button>
@@ -204,7 +193,7 @@ export default function SalesPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                 <TableHead className="w-[40px] no-print">
+                 <TableHead className="w-[40px]">
                     <Checkbox
                         onCheckedChange={(checked) => handleSelectAll(Boolean(checked))}
                         checked={numSelected > 0 && numSelected === filteredSales.length}
@@ -212,28 +201,28 @@ export default function SalesPage() {
                         aria-label="Select all"
                     />
                 </TableHead>
-                <TableHead className="w-[50px] no-print"></TableHead>
+                <TableHead className="w-[50px]"></TableHead>
                 <TableHead>Order ID</TableHead>
                 <TableHead>Customer</TableHead>
                 <TableHead>Items</TableHead>
                 <TableHead>Payment Method</TableHead>
                 <TableHead className="text-right">Total</TableHead>
                 <TableHead>Date</TableHead>
-                <TableHead className="text-right no-print">Actions</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredSales.map((sale) => (
                 <React.Fragment key={sale.id}>
                     <TableRow className="cursor-pointer" data-state={selectedRows[sale.id] && 'selected'}>
-                         <TableCell className="no-print">
+                         <TableCell>
                             <Checkbox
                                 checked={selectedRows[sale.id] || false}
                                 onCheckedChange={(checked) => handleRowSelect(sale.id, Boolean(checked))}
                                 aria-label={`Select sale ${sale.orderId}`}
                             />
                         </TableCell>
-                        <TableCell className="no-print" onClick={() => toggleRow(sale.orderId)}>
+                        <TableCell onClick={() => toggleRow(sale.orderId)}>
                             <Button variant="ghost" size="icon">
                                 <ChevronDown className={`h-4 w-4 transition-transform ${expandedRows[sale.orderId] ? 'rotate-180' : ''}`} />
                             </Button>
@@ -260,14 +249,14 @@ export default function SalesPage() {
                         <TableCell><Badge variant="secondary">{sale.paymentMethod}</Badge></TableCell>
                         <TableCell className="text-right">PKR {typeof sale.totalAmount === 'number' ? (sale.totalAmount - (sale.returnInfo?.refundedAmount || 0)).toFixed(2) : '0.00'}</TableCell>
                         <TableCell>{format(parseISO(sale.date), 'PPpp')}</TableCell>
-                        <TableCell className="text-right no-print">
+                        <TableCell className="text-right">
                            <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); handleViewBill(sale); }}>
                                 <Eye className="h-4 w-4" />
                             </Button>
                         </TableCell>
                     </TableRow>
                     {expandedRows[sale.orderId] && (
-                        <TableRow className="bg-muted/50 hover:bg-muted/50 no-print">
+                        <TableRow className="bg-muted/50 hover:bg-muted/50">
                             <TableCell colSpan={9} className="p-0">
                                 <div className="p-4">
                                     <h4 className="font-semibold mb-2 ml-4">Items for Order #{sale.orderId}</h4>
@@ -328,27 +317,46 @@ export default function SalesPage() {
                 />
             </BlurredDialogHeader>
             <div className="max-h-[70vh] overflow-y-auto">
-                <div ref={billRef} className="printable-area">
-                    {recordToView && (() => {
-                        const { settings, info, type } = getBillSettingsForSale(recordToView);
-                        return (
-                            <BillView
-                                order={recordToView.items}
-                                total={recordToView.totalAmount}
-                                discount={recordToView.discount}
-                                billSettings={settings}
-                                orderId={recordToView.orderId}
-                                paymentMethod={recordToView.paymentMethod}
-                                cashierName={recordToView.cashier}
-                                sehatCardInfo={type === 'sehatCard' ? info : undefined}
-                                templateType={type}
-                            />
-                        );
-                    })()}
-                </div>
+                {recordToView && (() => {
+                    const { settings, info, type } = getBillSettingsForSale(recordToView);
+                    return (
+                        <BillView
+                            order={recordToView.items}
+                            total={recordToView.totalAmount}
+                            discount={recordToView.discount}
+                            billSettings={settings}
+                            orderId={recordToView.orderId}
+                            paymentMethod={recordToView.paymentMethod}
+                            cashierName={recordToView.cashier}
+                            sehatCardInfo={type === 'sehatCard' ? info : undefined}
+                            templateType={type}
+                        />
+                    );
+                })()}
             </div>
         </BlurredDialogContent>
     </BlurredDialog>
+
+     <div className="print-only-content">
+        <div ref={billRef}>
+         {recordToView && (() => {
+            const { settings, info, type } = getBillSettingsForSale(recordToView);
+            return (
+                <BillView
+                    order={recordToView.items}
+                    total={recordToView.totalAmount}
+                    discount={recordToView.discount}
+                    billSettings={settings}
+                    orderId={recordToView.orderId}
+                    paymentMethod={recordToView.paymentMethod}
+                    cashierName={recordToView.cashier}
+                    sehatCardInfo={type === 'sehatCard' ? info : undefined}
+                    templateType={type}
+                />
+            );
+          })()}
+        </div>
+      </div>
 
      <AccessKeyDialog
         isOpen={isAccessDialogOpen}

@@ -312,23 +312,25 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
       </BlurredDialogContent>
     </BlurredDialog>
     
-    <div style={{ display: 'none' }}>
+    <div className="print-only-content">
         <div ref={billRef}>
-            <BillView 
-                order={order} 
-                total={total}
-                discount={isSehatCard ? 0 : discount}
-                billSettings={selectedBillSettings}
-                orderId={orderId}
-                paymentMethod={isSehatCard ? 'Sehat Card' : paymentMethod}
-                cashierName={cashierName}
-                sehatCardInfo={isSehatCard ? finalSehatCardInfo : undefined}
-                receivedBy={isWholesale ? receivedBy : undefined}
-                billTo={isWholesale ? billTo : undefined}
-                receivedAmount={isWholesale ? cashReceived ?? undefined : undefined}
-                remainingAmount={isWholesale ? remainingAmount : undefined}
-                templateType={billTemplate}
-            />
+            {paymentStatus === 'success' && (
+                 <BillView 
+                    order={order} 
+                    total={total}
+                    discount={isSehatCard ? 0 : discount}
+                    billSettings={selectedBillSettings}
+                    orderId={orderId}
+                    paymentMethod={isSehatCard ? 'Sehat Card' : paymentMethod}
+                    cashierName={cashierName}
+                    sehatCardInfo={isSehatCard ? finalSehatCardInfo : undefined}
+                    receivedBy={isWholesale ? receivedBy : undefined}
+                    billTo={isWholesale ? billTo : undefined}
+                    receivedAmount={isWholesale ? cashReceived ?? undefined : undefined}
+                    remainingAmount={isWholesale ? remainingAmount : undefined}
+                    templateType={billTemplate}
+                />
+            )}
         </div>
     </div>
     </>

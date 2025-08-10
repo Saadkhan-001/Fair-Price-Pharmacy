@@ -83,11 +83,11 @@ export default function SehatCardPage() {
   return (
     <>
       <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
-        <div className="flex items-center justify-between no-print">
+        <div className="flex items-center justify-between">
           <h2 className="text-3xl font-bold tracking-tight">Sehat Card Records</h2>
         </div>
 
-        <Card className="no-print">
+        <Card>
            <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle>Patient Bills</CardTitle>
@@ -197,7 +197,7 @@ export default function SehatCardPage() {
       {/* View Dialog */}
       <BlurredDialog open={!!recordToView} onOpenChange={(open) => !open && setRecordToView(null)}>
         <BlurredDialogContent className="max-w-3xl">
-            <BlurredDialogHeader className="flex-row justify-between items-center no-print">
+            <BlurredDialogHeader className="flex-row justify-between items-center">
                 <BlurredDialogTitle>Bill Preview</BlurredDialogTitle>
                 {recordToView && (
                      <PrintTrigger
@@ -211,12 +211,18 @@ export default function SehatCardPage() {
                 )}
             </BlurredDialogHeader>
             <div className="max-h-[70vh] overflow-y-auto p-1">
-                 <div ref={billRef} className="printable-area">
+                 <div>
                     {recordToView && <SehatCardBill record={recordToView} />}
                  </div>
             </div>
         </BlurredDialogContent>
       </BlurredDialog>
+
+      <div className="print-only-content">
+        <div ref={billRef}>
+            {recordToView && <SehatCardBill record={recordToView} />}
+        </div>
+      </div>
     </>
   );
 }

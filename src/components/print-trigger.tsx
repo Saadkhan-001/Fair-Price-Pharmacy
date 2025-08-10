@@ -12,32 +12,27 @@ interface PrintTriggerProps {
 export const PrintTrigger: React.FC<PrintTriggerProps> = ({ trigger, content }) => {
   const handlePrint = useReactToPrint({
     content,
-    pageStyle: `@page { size: 80mm auto; margin: 5mm; }`, // Standard thermal receipt size
+    // The pageStyle is handled by the @media print query in globals.css now
+    // but we can leave a default for safety.
+    pageStyle: `@page { size: 80mm auto; margin: 0; }`,
     onBeforeGetContent: () => {
+      // This promise ensures that any state updates related to showing
+      // the printable content are flushed to the DOM before printing.
       return new Promise<void>((resolve) => {
-        // You can add logic here if you need to wait for images/data
-        resolve();
+        setTimeout(resolve, 250); // A small delay can help ensure all content is ready
       });
     },
+    removeAfterPrint: true,
   });
 
-  return React.cloneElement(trigger, {
-    onClick: (e: React.MouseEvent<HTMLElement>) => {
-      // Prevent any default behavior or parent handlers if needed
-      if (trigger.props.onClick) {
+  const onTriggerClick = (e?: React.MouseEvent) => {
+    if (trigger.props.onClick) {
         trigger.props.onClick(e);
-      }
-      if (e.isDefaultPrevented()) {
-        return;
-      }
-      handlePrint();
-    },
-    // For dropdown menus, prevent them from closing
-    onSelect: (e: Event) => {
-       if (trigger.props.onSelect) {
-         trigger.props.onSelect(e);
-       }
-       e.preventDefault();
     }
+    handlePrint();
+  }
+
+  return React.cloneElement(trigger, {
+    onClick: onTriggerClick
   });
 };

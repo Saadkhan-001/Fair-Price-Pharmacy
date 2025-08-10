@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { Product } from '@/lib/products';
 import { PrintTrigger } from './print-trigger';
+import { Printer } from 'lucide-react';
 
 const Barcode = dynamic(() => import('react-barcode'), { ssr: false });
 
@@ -20,10 +21,10 @@ interface PrintLabelsDialogProps {
 }
 
 const ProductLabel = ({ product }: { product: Product }) => (
-  <div className="p-2 border border-dashed border-black text-black break-inside-avoid text-center">
+  <div className="p-2 border border-dashed border-black text-black break-inside-avoid text-center w-[2.25in] font-mono">
     <p className="font-bold text-sm truncate">{product.name}</p>
     <p className="text-xs font-semibold">PKR {product.price.toFixed(2)}</p>
-    {product.id && <Barcode value={product.id} height={40} width={1.5} fontSize={12} />}
+    {product.id && <Barcode value={product.id} height={40} width={1.5} fontSize={12} margin={2} />}
   </div>
 );
 
@@ -53,7 +54,7 @@ export function PrintLabelsDialog({ isOpen, onOpenChange, products }: PrintLabel
 
   return (
     <BlurredDialog open={isOpen} onOpenChange={onOpenChange}>
-      <BlurredDialogContent className="max-w-4xl no-print">
+      <BlurredDialogContent className="max-w-4xl">
         <BlurredDialogHeader>
           <BlurredDialogTitle>Print Product Labels</BlurredDialogTitle>
           <BlurredDialogDescription>
@@ -95,11 +96,11 @@ export function PrintLabelsDialog({ isOpen, onOpenChange, products }: PrintLabel
             <div className="flex flex-col gap-4">
                  <h3 className="font-semibold text-center">Print Preview</h3>
                 <div className="p-4 bg-white rounded-md border max-h-full overflow-auto">
-                    <div ref={printRef} className="grid grid-cols-3 gap-2 printable-area">
+                    <div className="grid grid-cols-2 gap-2">
                         {productsToPrint.length > 0 ? (
                              productsToPrint.map(product => <ProductLabel key={product.id} product={product} />)
                         ) : (
-                            <p className="col-span-3 text-center text-muted-foreground">Select products to see a preview.</p>
+                            <p className="col-span-2 text-center text-muted-foreground">Select products to see a preview.</p>
                         )}
                     </div>
                 </div>
@@ -111,12 +112,18 @@ export function PrintLabelsDialog({ isOpen, onOpenChange, products }: PrintLabel
           <PrintTrigger
             trigger={
                 <Button disabled={productsToPrint.length === 0}>
+                    <Printer className="mr-2 h-4 w-4"/>
                     Print {productsToPrint.length} Label(s)
                 </Button>
             }
             content={() => printRef.current}
           />
         </BlurredDialogFooter>
+        <div className="print-only-content">
+            <div ref={printRef} className="grid grid-cols-3 gap-2">
+                {productsToPrint.map(product => <ProductLabel key={`print-${product.id}`} product={product} />)}
+            </div>
+        </div>
       </BlurredDialogContent>
     </BlurredDialog>
   );
