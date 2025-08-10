@@ -61,7 +61,7 @@ export default function InventoryPage() {
           const parsedDate = parseISO(product.expiryDate);
           if (!isValid(parsedDate)) return false;
           const daysUntilExpiry = differenceInDays(parsedDate, new Date());
-          return daysUntilExpiry <= 30 && daysUntilExpiry >= 0;
+          return daysUntilExpiry <= 180 && daysUntilExpiry >= 0;
         } catch (e) {
           return false;
         }
@@ -131,6 +131,9 @@ export default function InventoryPage() {
       }
       if (daysUntilExpiry <= 30) {
         return { variant: 'destructive' as const, text: `Expires in ${daysUntilExpiry}d`, formattedDate };
+      }
+      if (daysUntilExpiry <= 180) {
+        return { variant: 'default' as const, className: 'bg-yellow-500 text-white', text: `Expires in ${Math.round(daysUntilExpiry / 30)}mo`, formattedDate };
       }
       return { variant: 'default' as const, text: format(parsedDate, 'MMM yyyy'), formattedDate };
     } catch (e) {
@@ -311,7 +314,7 @@ export default function InventoryPage() {
                             const parsedDate = parseISO(product.expiryDate);
                             if (isValid(parsedDate)) {
                                 const daysUntilExpiry = differenceInDays(parsedDate, new Date());
-                                if (daysUntilExpiry <= 30 && daysUntilExpiry >= 0) {
+                                if (daysUntilExpiry <= 180 && daysUntilExpiry >= 0) {
                                   rowClass = 'bg-yellow-100 hover:bg-yellow-200 dark:bg-yellow-900/50 dark:hover:bg-yellow-900/70';
                                 }
                             }
@@ -353,7 +356,7 @@ export default function InventoryPage() {
                                 <TooltipProvider>
                                     <Tooltip>
                                         <TooltipTrigger asChild>
-                                            <Badge variant={expiryStatus.variant}>
+                                            <Badge variant={expiryStatus.variant} className={expiryStatus.className}>
                                                 {expiryStatus.text}
                                             </Badge>
                                         </TooltipTrigger>
