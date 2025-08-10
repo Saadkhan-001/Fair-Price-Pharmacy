@@ -55,7 +55,7 @@ export default function LoadsheetPage() {
         if (to && saleDate > to) return false;
         return true;
       })
-      .flatMap(sale => sale.items.map(item => {
+      .flatMap(sale => (sale.items || []).map(item => {
         const product = settings.inventory.find(p => p.id === item.id);
         return {
           id: `${sale.id}-${item.id}`,
