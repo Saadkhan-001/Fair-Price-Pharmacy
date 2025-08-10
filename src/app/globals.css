@@ -4,74 +4,74 @@
 
 @layer base {
   :root {
-    --background: 275 80% 98%; /* Soft Lavender */
-    --foreground: 274 69% 10%;
+    --background: 20 20% 98%;
+    --foreground: 20 10% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 274 69% 10%;
+    --card-foreground: 20 10% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 274 69% 10%;
-    --primary: 275 70% 60%; /* Vibrant Purple */
+    --popover-foreground: 20 10% 10%;
+    --primary: 25 60% 40%; /* Dark Brown */
     --primary-foreground: 0 0% 100%;
-    --secondary: 275 80% 95%;
-    --secondary-foreground: 265 31% 43%;
-    --muted: 275 80% 95%;
-    --muted-foreground: 270 20% 45%;
-    --accent: 262 56% 42%; /* Electric Indigo */
+    --secondary: 25 20% 95%;
+    --secondary-foreground: 25 40% 30%;
+    --muted: 25 20% 95%;
+    --muted-foreground: 25 20% 45%;
+    --accent: 25 40% 30%; /* Darker Brown */
     --accent-foreground: 0 0% 100%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 275 80% 92%;
-    --input: 275 80% 94%;
-    --ring: 275 70% 60%;
-    --chart-1: 275 70% 60%;
-    --chart-2: 262 56% 42%;
-    --chart-3: 275 70% 80%;
-    --chart-4: 262 56% 70%;
-    --chart-5: 275 70% 90%;
+    --border: 25 20% 92%;
+    --input: 25 20% 94%;
+    --ring: 25 60% 40%;
+    --chart-1: 25 60% 40%;
+    --chart-2: 25 40% 30%;
+    --chart-3: 25 60% 60%;
+    --chart-4: 25 40% 50%;
+    --chart-5: 25 60% 80%;
     --radius: 0.5rem;
-    --sidebar-background: 262 56% 42%;
-    --sidebar-foreground: 275 80% 98%;
-    --sidebar-primary: 275 80% 98%;
-    --sidebar-primary-foreground: 262 56% 42%;
-    --sidebar-accent: 275 70% 60%;
+    --sidebar-background: 25 50% 25%;
+    --sidebar-foreground: 25 20% 98%;
+    --sidebar-primary: 25 20% 98%;
+    --sidebar-primary-foreground: 25 50% 25%;
+    --sidebar-accent: 25 50% 50%;
     --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 262 56% 50%;
-    --sidebar-ring: 275 80% 98%;
+    --sidebar-border: 25 50% 35%;
+    --sidebar-ring: 25 20% 98%;
   }
 
   .dark {
-    --background: 265 31% 15%;
-    --foreground: 270 60% 96%;
-    --card: 265 31% 20%;
-    --card-foreground: 270 60% 96%;
-    --popover: 265 31% 15%;
-    --popover-foreground: 270 60% 96%;
-    --primary: 275 70% 60%;
+    --background: 25 10% 10%;
+    --foreground: 25 10% 96%;
+    --card: 25 10% 15%;
+    --card-foreground: 25 10% 96%;
+    --popover: 25 10% 10%;
+    --popover-foreground: 25 10% 96%;
+    --primary: 25 60% 50%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 265 31% 25%;
+    --secondary: 25 10% 25%;
     --secondary-foreground: 0 0% 100%;
-    --muted: 265 31% 25%;
-    --muted-foreground: 270 20% 65%;
-    --accent: 262 56% 42%;
+    --muted: 25 10% 25%;
+    --muted-foreground: 25 10% 65%;
+    --accent: 25 40% 40%;
     --accent-foreground: 0 0% 100%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 265 31% 25%;
-    --input: 265 31% 25%;
-    --ring: 275 70% 60%;
-    --chart-1: 275 70% 60%;
-    --chart-2: 262 56% 42%;
-    --chart-3: 275 70% 80%;
-    --chart-4: 262 56% 70%;
-    --chart-5: 275 70% 90%;
-    --sidebar-background: 262 56% 42%;
-    --sidebar-foreground: 275 80% 98%;
-    --sidebar-primary: 275 80% 98%;
-    --sidebar-primary-foreground: 262 56% 42%;
-    --sidebar-accent: 275 70% 60%;
+    --border: 25 10% 25%;
+    --input: 25 10% 25%;
+    --ring: 25 60% 50%;
+    --chart-1: 25 60% 50%;
+    --chart-2: 25 40% 40%;
+    --chart-3: 25 60% 70%;
+    --chart-4: 25 40% 60%;
+    --chart-5: 25 60% 90%;
+    --sidebar-background: 25 50% 25%;
+    --sidebar-foreground: 25 20% 98%;
+    --sidebar-primary: 25 20% 98%;
+    --sidebar-primary-foreground: 25 50% 25%;
+    --sidebar-accent: 25 50% 50%;
     --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 262 56% 50%;
-    --sidebar-ring: 275 80% 98%;
+    --sidebar-border: 25 50% 35%;
+    --sidebar-ring: 25 20% 98%;
   }
 }
 
@@ -100,12 +100,15 @@
     top: 0;
     width: 100%;
     padding: 20px;
+    margin: 0;
   }
   .no-print {
     display: none !important;
   }
   .printable-card {
       page-break-inside: avoid;
+      box-shadow: none !important;
+      border: 1px solid #ccc !important;
   }
   .no-print-input, .no-print-input:focus, .no-print-input:hover {
       border: none !important;
@@ -124,5 +127,18 @@
   }
   .no-print-input .pl-3 {
       display: none;
+  }
+  .card-header, .card-content {
+      padding: 1rem !important;
+  }
+
+  .printable-labels-container {
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      padding: 1rem;
   }
 }

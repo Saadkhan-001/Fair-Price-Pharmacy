@@ -74,7 +74,6 @@ export default function SehatCardPage() {
       if (printWindow) {
         printWindow.document.write('<html><head><title>Print Bill</title>');
         
-        // Copy all stylesheets from the main document to the print window
         Array.from(document.styleSheets).forEach(styleSheet => {
           if (styleSheet.href) {
             const link = printWindow.document.createElement('link');
@@ -94,14 +93,6 @@ export default function SehatCardPage() {
         printWindow.document.write('</body></html>');
         printWindow.document.close();
         
-        // Wait for styles to load before printing
-        printWindow.onload = () => {
-            printWindow.focus();
-            printWindow.print();
-            printWindow.close();
-        };
-
-        // Fallback for browsers that might not trigger onload correctly
         setTimeout(() => {
             if (!printWindow.closed) {
                  printWindow.focus();

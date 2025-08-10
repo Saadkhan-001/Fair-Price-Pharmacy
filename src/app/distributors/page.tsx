@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState } from 'react';
@@ -189,6 +188,43 @@ export default function ReceivingPage() {
     }
   };
 
+  const handlePrintCard = (recordId: string) => {
+    const printContents = document.getElementById(`record-${recordId}`)?.innerHTML;
+    const printWindow = window.open('', '_blank', 'height=800,width=800');
+    
+    if (printWindow && printContents) {
+        printWindow.document.write('<html><head><title>Print Distribution Form</title>');
+
+        // Copy styles from main window to print window
+        Array.from(document.styleSheets).forEach(styleSheet => {
+            if (styleSheet.href) {
+                const link = printWindow.document.createElement('link');
+                link.rel = 'stylesheet';
+                link.href = styleSheet.href;
+                printWindow.document.head.appendChild(link);
+            } else if (styleSheet.cssRules) {
+                const style = printWindow.document.createElement('style');
+                style.textContent = Array.from(styleSheet.cssRules).map(rule => rule.cssText).join('');
+                printWindow.document.head.appendChild(style);
+            }
+        });
+
+        printWindow.document.write('</head><body>');
+        printWindow.document.write(printContents);
+        printWindow.document.write('</body></html>');
+        printWindow.document.close();
+
+        // Use a timeout to ensure all content and styles load before printing
+        setTimeout(() => {
+            if(!printWindow.closed) {
+                printWindow.focus();
+                printWindow.print();
+                printWindow.close();
+            }
+        }, 500); // 500ms delay as a fallback
+    }
+  }
+
 
   return (
     <>
@@ -230,17 +266,7 @@ export default function ReceivingPage() {
                           </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => {
-                                const printContents = document.getElementById(`record-${record.id}`)?.innerHTML;
-                                const originalContents = document.body.innerHTML;
-                                if (printContents) {
-                                  document.body.innerHTML = printContents;
-                                  window.print();
-                                  document.body.innerHTML = originalContents;
-                                  // Re-attach event listeners if needed after restoring body
-                                  window.location.reload(); 
-                                }
-                          }}>
+                          <DropdownMenuItem onClick={() => handlePrintCard(record.id)}>
                               <Printer className="mr-2 h-4 w-4"/> Print
                           </DropdownMenuItem>
                           <AlertDialog>

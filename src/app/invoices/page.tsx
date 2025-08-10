@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import React, { useState, useMemo, useCallback } from 'react';
@@ -130,16 +129,29 @@ export default function SalesPage() {
       const newWindow = window.open('', '', 'height=800,width=800');
       if (newWindow) {
         newWindow.document.write('<html><head><title>Print Bill</title>');
-        // Manually include tailwind styles. A more robust solution might be needed.
-        newWindow.document.write('<link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">');
+        Array.from(document.styleSheets).forEach(styleSheet => {
+          if (styleSheet.href) {
+            const link = newWindow.document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = styleSheet.href;
+            newWindow.document.head.appendChild(link);
+          } else if (styleSheet.cssRules) {
+            const style = newWindow.document.createElement('style');
+            style.textContent = Array.from(styleSheet.cssRules).map(rule => rule.cssText).join('');
+            newWindow.document.head.appendChild(style);
+          }
+        });
         newWindow.document.write('<style>@media print{body{-webkit-print-color-adjust: exact; print-color-adjust: exact;}}</style>');
         newWindow.document.write('</head><body>');
         newWindow.document.write(printContent.innerHTML);
         newWindow.document.write('</body></html>');
         newWindow.document.close();
         setTimeout(() => {
-          newWindow.print();
-          newWindow.close();
+          if (!newWindow.closed) {
+            newWindow.focus();
+            newWindow.print();
+            newWindow.close();
+          }
         }, 500);
       }
     }
