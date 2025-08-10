@@ -38,6 +38,7 @@ interface PaymentDialogProps {
   discount: number;
   order: OrderItem[];
   onPaymentSuccess: () => void;
+  setBillToPrint: (data: BillData | null) => void;
 }
 
 export type BillTemplateType = 'general' | 'sehatCard' | 'wholesale';
@@ -50,7 +51,7 @@ const initialSehatCardInfo: Omit<SehatCardPatientInfo, 'visitNumber'> = {
     sehatCardNumber: '',
 };
 
-export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, discount, order, onPaymentSuccess }: PaymentDialogProps) {
+export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, discount, order, onPaymentSuccess, setBillToPrint }: PaymentDialogProps) {
   const [paymentStatus, setPaymentStatus] = useState<'pending' | 'processing' | 'success'>('pending');
   const [paymentMethod, setPaymentMethod] = useState<string>('');
   const [cashierName, setCashierName] = useState<string>('');
@@ -249,9 +250,10 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   }
 
   const handlePrint = () => {
-    setTimeout(() => {
-        window.print();
-    }, 500);
+    if (billDataForView) {
+        setBillToPrint(billDataForView);
+        setIsBillViewOpen(false);
+    }
   };
 
 

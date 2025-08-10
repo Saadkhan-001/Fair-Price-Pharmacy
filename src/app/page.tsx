@@ -31,12 +31,22 @@ export default function POSPage() {
   const { settings, isLoaded } = useAppSettings();
   
   const [billToPrint, setBillToPrint] = useState<BillData | null>(null);
+  const billRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (isLoaded) {
       setDiscountPercentage(settings.defaultDiscountPercentage || 0);
     }
   }, [isLoaded, settings.defaultDiscountPercentage]);
+
+  useEffect(() => {
+    if (billToPrint) {
+      setTimeout(() => {
+        window.print();
+        setBillToPrint(null);
+      }, 500);
+    }
+  }, [billToPrint]);
 
   const filteredProducts = useMemo(() => {
     return settings.inventory.filter(product =>
@@ -303,7 +313,15 @@ export default function POSPage() {
         discount={discountAmount}
         order={order}
         onPaymentSuccess={handlePaymentSuccess}
+        setBillToPrint={setBillToPrint}
       />
+      {billToPrint && (
+        <div className="print-only-content">
+          <div ref={billRef} className="printable-area">
+              <BillView {...billToPrint} />
+          </div>
+        </div>
+      )}
     </>
   );
 }
