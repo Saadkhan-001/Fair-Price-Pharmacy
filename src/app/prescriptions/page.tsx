@@ -1,82 +1,169 @@
 
 'use client';
 
-import { PlusCircle, Search } from 'lucide-react';
+import { useState } from 'react';
+import { PlusCircle, Trash2, Scissors } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
-const prescriptions = [
-    { id: 'RX-001', customer: 'Alice Johnson', doctor: 'Dr. Smith', date: '2024-05-20', status: 'Filled' },
-    { id: 'RX-002', customer: 'Bob Williams', doctor: 'Dr. Jones', date: '2024-05-22', status: 'Pending' },
-    { id: 'RX-003', customer: 'Charlie Brown', doctor: 'Dr. Smith', date: '2024-05-23', status: 'On Hold' },
-    { id: 'RX-004', customer: 'Diana Prince', doctor: 'Dr. Eve', date: '2024-05-25', status: 'Filled' },
+type SurgicalItem = {
+  id: number;
+  name: string;
+  price: number;
+};
+
+type SurgicalSet = {
+  id: string;
+  name: string;
+  items: SurgicalItem[];
+};
+
+const initialSets: SurgicalSet[] = [
+  {
+    id: 'gynae',
+    name: 'Gynecology Set',
+    items: [
+      { id: 1, name: 'Vaginal Speculum', price: 1500 },
+      { id: 2, name: 'Uterine Sound', price: 800 },
+      { id: 3, name: 'Sponge Forceps', price: 1200 },
+      { id: 4, name: 'Tenaculum Forceps', price: 1300 },
+    ],
+  },
+  {
+    id: 'general',
+    name: 'General Surgery Set',
+    items: [
+      { id: 1, name: 'Scalpel Handle #3', price: 500 },
+      { id: 2, name: 'Mayo Scissors', price: 900 },
+      { id: 3, name: 'Adson Forceps', price: 750 },
+      { id: 4, name: 'Hemostat Forceps', price: 850 },
+    ],
+  },
 ];
 
-export default function PrescriptionsPage() {
-    
-  const getStatusVariant = (status: string) => {
-    switch (status) {
-      case 'Filled':
-        return 'default';
-      case 'Pending':
-        return 'secondary';
-      case 'On Hold':
-        return 'destructive';
-      default:
-        return 'outline';
-    }
+export default function SurgicalSetsPage() {
+  const [sets, setSets] = useState<SurgicalSet[]>(initialSets);
+  const [newItemName, setNewItemName] = useState('');
+  const [newItemPrice, setNewItemPrice] = useState('');
+
+  const handleAddItem = (setId: string) => {
+    if (!newItemName || !newItemPrice) return;
+    const price = parseFloat(newItemPrice);
+    if (isNaN(price)) return;
+
+    setSets(sets.map(set => {
+      if (set.id === setId) {
+        const newItem: SurgicalItem = {
+          id: Date.now(),
+          name: newItemName,
+          price: price,
+        };
+        return { ...set, items: [...set.items, newItem] };
+      }
+      return set;
+    }));
+
+    setNewItemName('');
+    setNewItemPrice('');
   };
+
+  const handleRemoveItem = (setId: string, itemId: number) => {
+    setSets(sets.map(set => {
+      if (set.id === setId) {
+        return { ...set, items: set.items.filter(item => item.id !== itemId) };
+      }
+      return set;
+    }));
+  };
+  
+  const calculateTotal = (items: SurgicalItem[]) => {
+    return items.reduce((total, item) => total + item.price, 0);
+  }
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
-       <div className="flex items-center justify-between">
-        <h2 className="text-3xl font-bold tracking-tight">Manage Prescriptions</h2>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" /> Add Prescription
-        </Button>
+      <div className="flex items-center justify-between">
+        <h2 className="text-3xl font-bold tracking-tight">Surgical Sets</h2>
       </div>
-        <Card>
-            <CardHeader>
-               <CardTitle>Prescription Log</CardTitle>
-                <CardDescription>Search and manage all incoming prescriptions.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <div className="flex items-center gap-4 mb-4">
-                    <div className="relative flex-1">
-                        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input placeholder="Search by patient, doctor or Rx number..." className="pl-8" />
+      <Card>
+        <CardHeader>
+          <CardTitle>Set Management</CardTitle>
+          <CardDescription>View and customize surgical sets for different procedures.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Accordion type="single" collapsible className="w-full">
+            {sets.map(set => (
+              <AccordionItem value={set.id} key={set.id}>
+                <AccordionTrigger className="text-lg font-medium">
+                    <div className="flex items-center gap-2">
+                        <Scissors className="h-5 w-5" />
+                        <span>{set.name}</span>
                     </div>
-                    <Button><Search className="mr-2 h-4 w-4" /> Search</Button>
-                </div>
-                <Table>
-                    <TableHeader>
-                    <TableRow>
-                        <TableHead>Rx Number</TableHead>
-                        <TableHead>Customer</TableHead>
-                        <TableHead>Doctor</TableHead>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Status</TableHead>
-                    </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                    {prescriptions.map((rx) => (
-                        <TableRow key={rx.id}>
-                        <TableCell className="font-medium">{rx.id}</TableCell>
-                        <TableCell>{rx.customer}</TableCell>
-                        <TableCell>{rx.doctor}</TableCell>
-                        <TableCell>{rx.date}</TableCell>
-                        <TableCell>
-                            <Badge variant={getStatusVariant(rx.status)}>{rx.status}</Badge>
-                        </TableCell>
+                </AccordionTrigger>
+                <AccordionContent>
+                  <div className="p-4 border rounded-lg bg-muted/50">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Item Name</TableHead>
+                          <TableHead className="text-right">Price (PKR)</TableHead>
+                          <TableHead className="w-[50px]"></TableHead>
                         </TableRow>
-                    ))}
-                    </TableBody>
-                </Table>
-            </CardContent>
-        </Card>
+                      </TableHeader>
+                      <TableBody>
+                        {set.items.map(item => (
+                          <TableRow key={item.id}>
+                            <TableCell className="font-medium">{item.name}</TableCell>
+                            <TableCell className="text-right">{item.price.toFixed(2)}</TableCell>
+                            <TableCell>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleRemoveItem(set.id, item.id)}
+                              >
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                    <div className="mt-4 pt-4 border-t">
+                       <div className="flex justify-between items-center font-bold text-md">
+                           <span>Total Set Price:</span>
+                           <span>PKR {calculateTotal(set.items).toFixed(2)}</span>
+                       </div>
+                    </div>
+                     <div className="mt-6 space-y-4">
+                        <h4 className="font-semibold">Add New Item to Set</h4>
+                        <div className="flex items-center gap-4">
+                            <Input 
+                                placeholder="Item Name" 
+                                value={newItemName}
+                                onChange={(e) => setNewItemName(e.target.value)}
+                            />
+                            <Input 
+                                type="number" 
+                                placeholder="Price" 
+                                value={newItemPrice}
+                                onChange={(e) => setNewItemPrice(e.target.value)}
+                                className="w-32"
+                            />
+                            <Button onClick={() => handleAddItem(set.id)}>
+                                <PlusCircle className="mr-2 h-4 w-4" /> Add
+                            </Button>
+                        </div>
+                    </div>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </CardContent>
+      </Card>
     </div>
   );
 }
