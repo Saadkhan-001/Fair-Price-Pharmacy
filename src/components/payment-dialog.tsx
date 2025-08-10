@@ -9,11 +9,28 @@ import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { BillView } from './bill-view';
 import type { OrderItem } from '@/app/page';
-import { useAppSettings, type SehatCardPatientInfo } from '@/context/app-settings-context';
+import { useAppSettings, type BillSettings, type SehatCardPatientInfo } from '@/context/app-settings-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { ScrollArea } from './ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
 import { PrintTrigger } from './print-trigger';
+
+export type BillData = {
+  order: OrderItem[];
+  total: number;
+  discount: number;
+  billSettings?: BillSettings,
+  orderId?: string;
+  paymentMethod?: string;
+  cashierName?: string;
+  sehatCardInfo?: SehatCardPatientInfo;
+  receivedBy?: string;
+  billTo?: string;
+  receivedAmount?: number;
+  remainingAmount?: number;
+  templateType?: 'general' | 'sehatCard' | 'wholesale';
+};
+
 
 interface PaymentDialogProps {
   isOpen: boolean;
@@ -22,6 +39,7 @@ interface PaymentDialogProps {
   discount: number;
   order: OrderItem[];
   onPaymentSuccess: () => void;
+  onPrintRequest: (billData: BillData) => void;
 }
 
 export type BillTemplateType = 'general' | 'sehatCard' | 'wholesale';
@@ -34,7 +52,7 @@ const initialSehatCardInfo: Omit<SehatCardPatientInfo, 'visitNumber'> = {
     sehatCardNumber: '',
 };
 
-export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, discount, order, onPaymentSuccess }: PaymentDialogProps) {
+export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, discount, order, onPaymentSuccess, onPrintRequest }: PaymentDialogProps) {
   const [paymentStatus, setPaymentStatus] = useState<'pending' | 'processing' | 'success'>('pending');
   const [paymentMethod, setPaymentMethod] = useState<string>('');
   const [cashierName, setCashierName] = useState<string>('');
@@ -53,7 +71,6 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
 
   const { settings, setSettings, updateInventory, addSaleRecord } = useAppSettings();
   const { toast } = useToast();
-  const billRef = useRef<HTMLDivElement>(null);
   
   const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const isWholesale = billTemplate === 'wholesale';
@@ -93,6 +110,23 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
         resetLocalState();
     }
   }, [isOpen, settings.paymentMethods, settings.cashiers, paymentMethod, cashierName, resetLocalState]);
+
+  const billDataForView: BillData = {
+    order: order,
+    total: total,
+    discount: isSehatCard ? 0 : discount,
+    billSettings: settings[billTemplate],
+    orderId: orderId || finalOrderId,
+    paymentMethod: isSehatCard ? 'Sehat Card' : paymentMethod,
+    cashierName: cashierName,
+    sehatCardInfo: isSehatCard ? finalSehatCardInfo : undefined,
+    receivedBy: isWholesale ? receivedBy : undefined,
+    billTo: isWholesale ? billTo : undefined,
+    receivedAmount: isWholesale ? cashReceived ?? undefined : undefined,
+    remainingAmount: isWholesale ? remainingAmount : undefined,
+    templateType: billTemplate,
+  };
+
 
   const handlePayment = () => {
     setPaymentStatus('processing');
@@ -205,8 +239,6 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
           setReceivedBy(value);
       }
   }
-
-  const selectedBillSettings = settings[billTemplate];
   
   const isActionDisabled = () => {
     if (paymentStatus !== 'pending') return true;
@@ -214,22 +246,12 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     if (isWholesale && !billTo) return true;
     return false;
   }
+
+  const handlePrintRequest = () => {
+      onPrintRequest(billDataForView);
+      setIsBillViewOpen(false); // Close the preview dialog
+  }
   
-  const billDataForView = {
-    order: order,
-    total: total,
-    discount: isSehatCard ? 0 : discount,
-    billSettings: selectedBillSettings,
-    orderId: orderId,
-    paymentMethod: isSehatCard ? 'Sehat Card' : paymentMethod,
-    cashierName: cashierName,
-    sehatCardInfo: isSehatCard ? finalSehatCardInfo : undefined,
-    receivedBy: isWholesale ? receivedBy : undefined,
-    billTo: isWholesale ? billTo : undefined,
-    receivedAmount: isWholesale ? cashReceived ?? undefined : undefined,
-    remainingAmount: isWholesale ? remainingAmount : undefined,
-    templateType: billTemplate,
-  };
 
   return (
     <>
@@ -338,23 +360,12 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
       <BlurredDialogContent className="max-w-xs p-2">
           <BlurredDialogHeader className="flex flex-row justify-between items-center p-4">
               <BlurredDialogTitle>Bill Preview</BlurredDialogTitle>
-              <PrintTrigger
-                  trigger={
-                      <Button variant="outline" size="sm">
-                          <Printer className="mr-2 h-4 w-4" /> Print
-                      </Button>
-                  }
-                  content={() => billRef.current}
-              />
+                <Button variant="outline" size="sm" onClick={handlePrintRequest}>
+                    <Printer className="mr-2 h-4 w-4" /> Print
+                </Button>
           </BlurredDialogHeader>
           <div className="max-h-[70vh] overflow-y-auto">
             <BillView {...billDataForView} />
-          </div>
-          {/* This is the hidden, off-screen component that react-to-print will use */}
-          <div className="print-only-content">
-             <div ref={billRef}>
-                <BillView {...billDataForView} />
-             </div>
           </div>
       </BlurredDialogContent>
     </BlurredDialog>
