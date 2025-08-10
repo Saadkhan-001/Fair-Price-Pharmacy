@@ -253,9 +253,8 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   const handlePrint = () => {
     setTimeout(() => {
       window.print();
-    }, 500); // 500ms delay to ensure content is rendered
+    }, 500);
   };
-
 
   return (
     <>
@@ -359,6 +358,12 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
       </BlurredDialogContent>
     </BlurredDialog>
 
+    <div className="hidden">
+      <div ref={billContentRef} className="printable-area">
+          {billDataForView && <BillView {...billDataForView} />}
+      </div>
+    </div>
+
     <BlurredDialog open={isBillViewOpen} onOpenChange={setIsBillViewOpen}>
       <BlurredDialogContent className="max-w-xs p-0">
           <BlurredDialogHeader className="flex flex-row justify-between items-center p-4">
@@ -369,7 +374,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
               </Button>
           </BlurredDialogHeader>
           <div className="max-h-[70vh] overflow-y-auto px-2 pb-2">
-            <div ref={billContentRef} className="printable-area">
+            <div className="printable-area">
                 {billDataForView && <BillView {...billDataForView} />}
             </div>
           </div>
