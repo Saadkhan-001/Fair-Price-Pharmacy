@@ -38,7 +38,6 @@ interface PaymentDialogProps {
   discount: number;
   order: OrderItem[];
   onPaymentSuccess: () => void;
-  setBillToPrint: (data: BillData | null) => void;
 }
 
 export type BillTemplateType = 'general' | 'sehatCard' | 'wholesale';
@@ -51,7 +50,7 @@ const initialSehatCardInfo: Omit<SehatCardPatientInfo, 'visitNumber'> = {
     sehatCardNumber: '',
 };
 
-export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, discount, order, onPaymentSuccess, setBillToPrint }: PaymentDialogProps) {
+export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, discount, order, onPaymentSuccess }: PaymentDialogProps) {
   const [paymentStatus, setPaymentStatus] = useState<'pending' | 'processing' | 'success'>('pending');
   const [paymentMethod, setPaymentMethod] = useState<string>('');
   const [cashierName, setCashierName] = useState<string>('');
@@ -60,6 +59,8 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   const [orderId, setOrderId] = useState('');
   const [isBillViewOpen, setIsBillViewOpen] = useState(false);
   const [billDataForView, setBillDataForView] = useState<BillData | null>(null);
+  
+  const billContentRef = useRef<HTMLDivElement>(null);
   
   // Sehat Card State
   const [sehatCardInfo, setSehatCardInfo] = useState(initialSehatCardInfo);
@@ -250,10 +251,9 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   }
 
   const handlePrint = () => {
-    if (billDataForView) {
-        setBillToPrint(billDataForView);
-        setIsBillViewOpen(false);
-    }
+    setTimeout(() => {
+      window.print();
+    }, 500); // 500ms delay to ensure content is rendered
   };
 
 
@@ -361,7 +361,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
 
     <BlurredDialog open={isBillViewOpen} onOpenChange={setIsBillViewOpen}>
       <BlurredDialogContent className="max-w-xs p-0">
-          <BlurredDialogHeader className="flex flex-row justify-between items-center p-4 no-print">
+          <BlurredDialogHeader className="flex flex-row justify-between items-center p-4">
               <BlurredDialogTitle>Bill Preview</BlurredDialogTitle>
               <Button variant="outline" size="sm" onClick={handlePrint}>
                 <Printer className="mr-2 h-4 w-4" />
@@ -369,7 +369,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
               </Button>
           </BlurredDialogHeader>
           <div className="max-h-[70vh] overflow-y-auto px-2 pb-2">
-            <div className="printable-area">
+            <div ref={billContentRef} className="printable-area">
                 {billDataForView && <BillView {...billDataForView} />}
             </div>
           </div>

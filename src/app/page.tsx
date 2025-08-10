@@ -3,19 +3,18 @@
 
 import { useState, useMemo, useEffect, useRef } from 'react';
 import Image from 'next/image';
-import { PlusCircle, Trash2, Search, Printer } from 'lucide-react';
+import { PlusCircle, Trash2, Search } from 'lucide-react';
 import { Product } from '@/lib/products';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { PaymentDialog, type BillData } from '@/components/payment-dialog';
+import { PaymentDialog } from '@/components/payment-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAppSettings } from '@/context/app-settings-context';
 import { AddProductDialog } from '@/components/add-product-dialog';
-import { BillView } from '@/components/bill-view';
 
 export type OrderItem = Product & {
   quantity: number;
@@ -30,23 +29,11 @@ export default function POSPage() {
   const { toast } = useToast();
   const { settings, isLoaded } = useAppSettings();
   
-  const [billToPrint, setBillToPrint] = useState<BillData | null>(null);
-  const billRef = useRef<HTMLDivElement>(null);
-
   useEffect(() => {
     if (isLoaded) {
       setDiscountPercentage(settings.defaultDiscountPercentage || 0);
     }
   }, [isLoaded, settings.defaultDiscountPercentage]);
-
-  useEffect(() => {
-    if (billToPrint) {
-      setTimeout(() => {
-        window.print();
-        setBillToPrint(null);
-      }, 500);
-    }
-  }, [billToPrint]);
 
   const filteredProducts = useMemo(() => {
     return settings.inventory.filter(product =>
@@ -313,15 +300,7 @@ export default function POSPage() {
         discount={discountAmount}
         order={order}
         onPaymentSuccess={handlePaymentSuccess}
-        setBillToPrint={setBillToPrint}
       />
-      {billToPrint && (
-        <div className="print-only-content">
-          <div ref={billRef} className="printable-area">
-              <BillView {...billToPrint} />
-          </div>
-        </div>
-      )}
     </>
   );
 }

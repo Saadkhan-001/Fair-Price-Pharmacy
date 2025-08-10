@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -87,12 +88,6 @@
   }
 }
 
-.print-only-content {
-  position: absolute;
-  left: -9999px;
-  top: -9999px;
-}
-
 @media print {
   body * {
     visibility: hidden;
@@ -108,8 +103,6 @@
     top: 0;
     width: 100%;
     height: auto;
-    padding: 0;
-    margin: 0;
   }
 
   .printable-card {
