@@ -89,7 +89,7 @@
 }
 
 .print-only-content {
-    display: none;
+  display: none;
 }
 
 @media print {
@@ -107,6 +107,7 @@
     left: 0;
     top: 0;
     width: 100%;
+    height: auto;
   }
 
   .no-print {
