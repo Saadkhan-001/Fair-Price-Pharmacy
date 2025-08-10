@@ -166,9 +166,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   };
   
   const handlePrintReceipt = () => {
-    document.body.classList.add('printing');
     window.print();
-    document.body.classList.remove('printing');
   };
 
   const handlePaymentMethodChange = (value: string) => {
@@ -313,7 +311,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
 
      {/* Hidden div for printing */}
       {paymentStatus === 'success' && (
-        <div className="printable-area" style={{display: 'none'}}>
+        <div className="printable-area" style={{ position: 'absolute', left: '-9999px' }}>
             <BillView 
               order={order} 
               total={total}
