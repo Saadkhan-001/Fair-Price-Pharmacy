@@ -20,7 +20,6 @@ import { cn } from '@/lib/utils';
 export default function LoadsheetPage() {
   const { settings, isLoaded } = useAppSettings();
   const { toast } = useToast();
-  const printIframeRef = useRef<HTMLIFrameElement>(null);
   
   const [globalDateRange, setGlobalDateRange] = useState<{ from: Date | undefined, to: Date | undefined }>({
     from: startOfMonth(new Date()),
@@ -30,53 +29,17 @@ export default function LoadsheetPage() {
   const [stockSearchTerm, setStockSearchTerm] = useState('');
   const [sehatCardSearchTerm, setSehatCardSearchTerm] = useState('');
 
-  const triggerPrint = (content: string) => {
-    const iframe = printIframeRef.current;
-    if (!iframe?.contentWindow) return;
-    
-    const printDoc = iframe.contentWindow.document;
-    printDoc.open();
-    printDoc.write('<html><head><title>Print</title>');
-
-    // Copy all stylesheets from the main document
-    Array.from(document.styleSheets).forEach(styleSheet => {
-      if (styleSheet.href) {
-        const link = printDoc.createElement('link');
-        link.rel = 'stylesheet';
-        link.type = 'text/css';
-        link.href = styleSheet.href;
-        printDoc.head.appendChild(link);
-      } else if (styleSheet.cssRules) {
-        const style = printDoc.createElement('style');
-        style.textContent = Array.from(styleSheet.cssRules).map(rule => rule.cssText).join('');
-        printDoc.head.appendChild(style);
-      }
-    });
-
-    // Add specific print styles
-    printDoc.write('<style>@media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .no-print { display: none !important; } .printable-card { page-break-after: always; break-inside: avoid; } }</style>');
-    printDoc.write('</head><body>');
-    printDoc.write(content);
-    printDoc.write('</body></html>');
-    printDoc.close();
-
-    iframe.onload = () => {
-        iframe.contentWindow?.focus();
-        iframe.contentWindow?.print();
-    };
-  };
-
   const handlePrint = () => {
-    const printableArea = document.querySelector('.printable-area');
-    if (printableArea) {
-      triggerPrint(printableArea.innerHTML);
-    }
+    window.print();
   };
 
   const handlePrintCard = (cardId: string) => {
      const cardElement = document.getElementById(cardId);
      if(cardElement) {
-       triggerPrint(cardElement.outerHTML);
+       const parent = cardElement.parentElement;
+       parent?.classList.add('printable-area');
+       window.print();
+       parent?.classList.remove('printable-area');
      }
   }
 
@@ -557,7 +520,6 @@ export default function LoadsheetPage() {
             </CardContent>
         </Card>
         </div>
-        <iframe ref={printIframeRef} style={{ display: 'none' }} title="Print Frame" />
     </div>
   );
 }

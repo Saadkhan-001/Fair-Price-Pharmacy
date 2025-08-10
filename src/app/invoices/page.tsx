@@ -127,11 +127,9 @@ export default function SalesPage() {
   
   const handlePrint = () => {
     const printContentEl = document.getElementById('bill-to-print-invoice');
-    if (printContentEl && printIframeRef.current) {
-        const iframe = printIframeRef.current;
-        const printDoc = iframe.contentWindow?.document;
-        if (!printDoc) return;
-
+    const iframe = printIframeRef.current;
+    if (printContentEl && iframe?.contentWindow) {
+        const printDoc = iframe.contentWindow.document;
         printDoc.open();
         printDoc.write('<html><head><title>Print Bill</title>');
         Array.from(document.styleSheets).forEach(styleSheet => {
@@ -257,8 +255,8 @@ export default function SalesPage() {
         <h2 className="text-3xl font-bold tracking-tight">Sales History</h2>
       </div>
 
-      <Card>
-        <CardHeader className="no-print">
+      <Card className="no-print">
+        <CardHeader>
             <CardTitle>Filter & Export Sales Data</CardTitle>
             <CardDescription>Select a date range to view and export sales records.</CardDescription>
             <div className="pt-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -289,7 +287,8 @@ export default function SalesPage() {
                 </div>
               )}
         </CardHeader>
-        <CardContent className="pt-0 printable-area">
+        <CardContent className="pt-0">
+          <div className="printable-area">
           <Table>
             <TableHeader>
               <TableRow>
@@ -399,6 +398,7 @@ export default function SalesPage() {
                 )}
             </TableBody>
           </Table>
+          </div>
         </CardContent>
       </Card>
     </div>

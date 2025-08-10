@@ -63,53 +63,18 @@ export default function ReceivingPage() {
   const [records, setRecords] = useState<DistributionRecord[]>(initialRecords);
   const { toast } = useToast();
   const { updateInventory, settings } = useAppSettings();
-  const printIframeRef = useRef<HTMLIFrameElement>(null);
-
-  const triggerPrint = (content: string) => {
-    const iframe = printIframeRef.current;
-    if (!iframe?.contentWindow) return;
-    
-    const printDoc = iframe.contentWindow.document;
-    printDoc.open();
-    printDoc.write('<html><head><title>Print</title>');
-
-    // Copy all stylesheets from the main document
-    Array.from(document.styleSheets).forEach(styleSheet => {
-      if (styleSheet.href) {
-        const link = printDoc.createElement('link');
-        link.rel = 'stylesheet';
-        link.type = 'text/css';
-        link.href = styleSheet.href;
-        printDoc.head.appendChild(link);
-      } else if (styleSheet.cssRules) {
-        const style = printDoc.createElement('style');
-        style.textContent = Array.from(styleSheet.cssRules).map(rule => rule.cssText).join('');
-        printDoc.head.appendChild(style);
-      }
-    });
-
-    // Add specific print styles
-    printDoc.write('<style>@media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .no-print { display: none !important; } .printable-card { page-break-inside: avoid; box-shadow: none !important; border: 1px solid #ccc !important; } .no-print-input { border: none !important; background: transparent !important; box-shadow: none !important; } }</style>');
-    printDoc.write('</head><body>');
-    printDoc.write(content);
-    printDoc.write('</body></html>');
-    printDoc.close();
-
-    iframe.contentWindow.focus();
-    iframe.contentWindow.print();
-  };
 
   const handlePrintAll = () => {
-    const printableArea = document.querySelector('.printable-area');
-    if (printableArea) {
-      triggerPrint(printableArea.innerHTML);
-    }
+    window.print();
   };
 
   const handlePrintCard = (recordId: string) => {
     const cardElement = document.getElementById(`record-${recordId}`);
     if (cardElement) {
-      triggerPrint(cardElement.innerHTML);
+       const parent = cardElement.parentElement;
+       parent?.classList.add('printable-area');
+       window.print();
+       parent?.classList.remove('printable-area');
     }
   }
   
@@ -375,7 +340,6 @@ export default function ReceivingPage() {
       })}
       </div>
     </div>
-    <iframe ref={printIframeRef} style={{ display: 'none' }} title="Print Frame" />
     </>
   );
 }
