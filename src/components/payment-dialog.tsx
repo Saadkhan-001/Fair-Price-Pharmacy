@@ -166,12 +166,6 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   };
   
   const handlePrintReceipt = () => {
-    const printContentEl = document.getElementById('bill-to-print-dialog');
-    if (!printContentEl) {
-      toast({ variant: 'destructive', title: 'Print Error', description: 'Could not find bill content to print.' });
-      return;
-    }
-    
     document.body.classList.add('printing');
     window.print();
     document.body.classList.remove('printing');
@@ -224,6 +218,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   }
   
   return (
+    <>
     <BlurredDialog open={isOpen} onOpenChange={onOpenChange}>
       <BlurredDialogContent className="max-w-[425px]">
             <BlurredDialogHeader>
@@ -313,28 +308,29 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                     </div>
                 ) : null}
             </BlurredDialogFooter>
-            
-            {/* Hidden div for printing */}
-            {paymentStatus === 'success' && (
-              <div className="printable-area" style={{display: 'none'}}>
-                  <BillView 
-                    order={order} 
-                    total={total}
-                    discount={isSehatCard ? 0 : discount}
-                    billSettings={selectedBillSettings}
-                    orderId={orderId}
-                    paymentMethod={isSehatCard ? 'Sehat Card' : paymentMethod}
-                    cashierName={cashierName}
-                    sehatCardInfo={isSehatCard ? finalSehatCardInfo : undefined}
-                    receivedBy={isWholesale ? receivedBy : undefined}
-                    billTo={isWholesale ? billTo : undefined}
-                    receivedAmount={isWholesale ? cashReceived ?? undefined : undefined}
-                    remainingAmount={isWholesale ? remainingAmount : undefined}
-                    templateType={billTemplate}
-                  />
-              </div>
-            )}
       </BlurredDialogContent>
     </BlurredDialog>
+
+     {/* Hidden div for printing */}
+      {paymentStatus === 'success' && (
+        <div className="printable-area" style={{display: 'none'}}>
+            <BillView 
+              order={order} 
+              total={total}
+              discount={isSehatCard ? 0 : discount}
+              billSettings={selectedBillSettings}
+              orderId={orderId}
+              paymentMethod={isSehatCard ? 'Sehat Card' : paymentMethod}
+              cashierName={cashierName}
+              sehatCardInfo={isSehatCard ? finalSehatCardInfo : undefined}
+              receivedBy={isWholesale ? receivedBy : undefined}
+              billTo={isWholesale ? billTo : undefined}
+              receivedAmount={isWholesale ? cashReceived ?? undefined : undefined}
+              remainingAmount={isWholesale ? remainingAmount : undefined}
+              templateType={billTemplate}
+            />
+        </div>
+      )}
+    </>
   );
 }
