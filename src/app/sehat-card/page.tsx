@@ -68,42 +68,63 @@ export default function SehatCardPage() {
   }
 
   const handlePrint = () => {
-    const printContent = document.getElementById('bill-to-print-dialog')?.innerHTML;
-    if (printContent) {
-      const printWindow = window.open('', '', 'height=800,width=800');
-      if (printWindow) {
-        printWindow.document.write('<html><head><title>Print Bill</title>');
-        
-        Array.from(document.styleSheets).forEach(styleSheet => {
-          if (styleSheet.href) {
-            const link = printWindow.document.createElement('link');
-            link.rel = 'stylesheet';
-            link.href = styleSheet.href;
-            printWindow.document.head.appendChild(link);
-          } else if (styleSheet.cssRules) {
-            const style = printWindow.document.createElement('style');
-            style.textContent = Array.from(styleSheet.cssRules).map(rule => rule.cssText).join('');
-            printWindow.document.head.appendChild(style);
-          }
-        });
+    const printContentEl = document.getElementById('bill-to-print-dialog');
+    if (printContentEl) {
+        const printWindow = window.open('', '_blank');
+        if (printWindow) {
+            printWindow.document.write('<html><head><title>Print Bill</title>');
+            // Copy styles
+            Array.from(document.styleSheets).forEach(styleSheet => {
+                if (styleSheet.href) {
+                    const link = printWindow.document.createElement('link');
+                    link.rel = 'stylesheet';
+                    link.href = styleSheet.href;
+                    printWindow.document.head.appendChild(link);
+                } else if (styleSheet.cssRules) {
+                    const style = printWindow.document.createElement('style');
+                    style.textContent = Array.from(styleSheet.cssRules).map(rule => rule.cssText).join('');
+                    printWindow.document.head.appendChild(style);
+                }
+            });
+            printWindow.document.write('<style>@media print{body{-webkit-print-color-adjust: exact; print-color-adjust: exact;}} .no-print{display:none !important;}</style>');
+            printWindow.document.write('</head><body>');
+            printWindow.document.write(printContentEl.innerHTML);
+            printWindow.document.write('</body></html>');
+            printWindow.document.close();
 
-        printWindow.document.write('<style>body { -webkit-print-color-adjust: exact; print-color-adjust: exact; margin: 20px; }</style>');
-        printWindow.document.write('</head><body>');
-        printWindow.document.write(printContent);
-        printWindow.document.write('</body></html>');
-        printWindow.document.close();
-        
-        setTimeout(() => {
-            if (!printWindow.closed) {
-                 printWindow.focus();
-                 printWindow.print();
-                 printWindow.close();
+            const doPrint = () => {
+                printWindow.focus();
+                printWindow.print();
+                printWindow.close();
+            };
+
+            // Use onload for external stylesheets, with a timeout fallback
+            const links = printWindow.document.head.getElementsByTagName('link');
+            if (links.length === 0) {
+                doPrint();
+            } else {
+                let stylesLoaded = 0;
+                Array.from(links).forEach(link => {
+                    link.onload = () => {
+                        stylesLoaded++;
+                        if (stylesLoaded === links.length) {
+                            doPrint();
+                        }
+                    };
+                    link.onerror = () => {
+                        stylesLoaded++;
+                        if (stylesLoaded === links.length) {
+                            doPrint();
+                        }
+                    };
+                });
+                setTimeout(() => {
+                    if (!printWindow.closed) {
+                        doPrint();
+                    }
+                }, 1000); // 1 second fallback
             }
-        }, 500);
-
-      }
-    } else {
-        toast({ variant: 'destructive', title: 'Error', description: 'Could not find bill content to print.' });
+        }
     }
   };
   

@@ -69,7 +69,7 @@ export function BillView({
   return (
     <div className="bg-white p-4 rounded-lg font-mono text-sm text-black w-full relative">
       {logoUrl && (
-        <div className="absolute inset-0 flex items-center justify-center opacity-5 pointer-events-none">
+        <div className="absolute inset-0 flex items-center justify-center opacity-5 pointer-events-none no-print">
           <Image src={logoUrl} alt="Watermark" layout="fill" objectFit="contain" />
         </div>
       )}

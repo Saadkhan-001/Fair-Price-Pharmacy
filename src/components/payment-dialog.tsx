@@ -184,7 +184,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                     printWindow.document.head.appendChild(style);
                 }
             });
-            printWindow.document.write('<style>body { -webkit-print-color-adjust: exact; print-color-adjust: exact; margin: 20px; }</style>');
+            printWindow.document.write('<style>@media print{body{-webkit-print-color-adjust: exact; print-color-adjust: exact;}} .no-print{display:none !important;}</style>');
             printWindow.document.write('</head><body>');
             printWindow.document.write(billContent.innerHTML);
             printWindow.document.write('</body></html>');
@@ -203,18 +203,18 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                 doPrint();
                 return;
             }
-
             const links = printWindow.document.head.getElementsByTagName('link');
+            let stylesLoaded = 0;
             Array.from(links).forEach(link => {
                 link.onload = () => {
-                    loadedStyles++;
-                    if (loadedStyles === styleSheets.length) {
+                    stylesLoaded++;
+                    if (stylesLoaded === links.length) {
                         doPrint();
                     }
                 };
                  link.onerror = () => { // Handle potential loading errors
-                    loadedStyles++;
-                    if (loadedStyles === styleSheets.length) {
+                    stylesLoaded++;
+                    if (stylesLoaded === links.length) {
                         doPrint();
                     }
                 };
