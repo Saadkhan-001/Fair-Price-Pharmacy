@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Printer } from 'lucide-react';
+import { Eye, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BlurredDialog, BlurredDialogContent, BlurredDialogHeader, BlurredDialogTitle, BlurredDialogFooter } from '@/components/ui/blurred-dialog';
 import { Input } from './ui/input';
@@ -41,6 +41,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   const [billTemplate, setBillTemplate] = useState<BillTemplateType>('general');
   const [cashReceived, setCashReceived] = useState<number | null>(null);
   const [orderId, setOrderId] = useState('');
+  const [isBillViewOpen, setIsBillViewOpen] = useState(false);
   
   // Sehat Card State
   const [sehatCardInfo, setSehatCardInfo] = useState(initialSehatCardInfo);
@@ -70,6 +71,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     setFinalSehatCardInfo(undefined);
     setReceivedBy('');
     setBillTo('');
+    setIsBillViewOpen(false);
     if (settings.paymentMethods.length > 0) {
       setPaymentMethod(settings.paymentMethods[0]);
     }
@@ -215,79 +217,87 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   
   return (
     <>
-    <BlurredDialog open={isOpen} onOpenChange={onOpenChange}>
+    <BlurredDialog open={isOpen && !isBillViewOpen} onOpenChange={onOpenChange}>
       <BlurredDialogContent className="max-w-[425px]">
             <BlurredDialogHeader>
               <BlurredDialogTitle className="text-2xl">
-                Payment
+                {paymentStatus === 'success' ? 'Payment Successful' : 'Payment'}
               </BlurredDialogTitle>
             </BlurredDialogHeader>
             <div className="py-4 space-y-4 max-h-[70vh] overflow-y-auto px-1">
-                <div className="text-center px-6">
-                    <p className="text-muted-foreground">Total Amount Due</p>
-                    <p className="text-4xl font-bold">PKR {total.toFixed(2)}</p>
-                </div>
+                {paymentStatus !== 'success' && (
+                  <div className="text-center px-6">
+                      <p className="text-muted-foreground">Total Amount Due</p>
+                      <p className="text-4xl font-bold">PKR {total.toFixed(2)}</p>
+                  </div>
+                )}
                 
                 <ScrollArea className="h-full px-6">
-                <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
-                            <Label htmlFor="cashier">Cashier</Label>
-                            <Select value={cashierName} onValueChange={setCashierName} disabled={paymentStatus !== 'pending'}>
-                            <SelectTrigger id="cashier"><SelectValue placeholder="Select cashier" /></SelectTrigger>
-                            <SelectContent>
-                                {(settings.cashiers || []).map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                            </SelectContent>
-                            </Select>
+                 {paymentStatus === 'pending' ? (
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="cashier">Cashier</Label>
+                                <Select value={cashierName} onValueChange={setCashierName} disabled={paymentStatus !== 'pending'}>
+                                <SelectTrigger id="cashier"><SelectValue placeholder="Select cashier" /></SelectTrigger>
+                                <SelectContent>
+                                    {(settings.cashiers || []).map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                                </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="payment-method">Paid Via</Label>
+                                <Select value={paymentMethod} onValueChange={handlePaymentMethodChange} disabled={paymentStatus !== 'pending'}>
+                                <SelectTrigger id="payment-method"><SelectValue placeholder="Select method" /></SelectTrigger>
+                                <SelectContent>
+                                    {(settings.paymentMethods || []).map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                                </SelectContent>
+                                </Select>
+                            </div>
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="payment-method">Paid Via</Label>
-                            <Select value={paymentMethod} onValueChange={handlePaymentMethodChange} disabled={paymentStatus !== 'pending'}>
-                            <SelectTrigger id="payment-method"><SelectValue placeholder="Select method" /></SelectTrigger>
-                            <SelectContent>
-                                {(settings.paymentMethods || []).map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
-                            </SelectContent>
+                            <Label htmlFor="bill-template">Bill Template</Label>
+                            <Select value={billTemplate} onValueChange={(v) => setBillTemplate(v as BillTemplateType)} disabled={paymentStatus !== 'pending' || paymentMethod === 'Sehat Card'}>
+                                <SelectTrigger id="bill-template"><SelectValue placeholder="Select template" /></SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="general">General</SelectItem>
+                                    {paymentMethod === 'Sehat Card' && <SelectItem value="sehatCard">Sehat Card</SelectItem>}
+                                    <SelectItem value="wholesale">Wholesale</SelectItem>
+                                </SelectContent>
                             </Select>
                         </div>
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="bill-template">Bill Template</Label>
-                        <Select value={billTemplate} onValueChange={(v) => setBillTemplate(v as BillTemplateType)} disabled={paymentStatus !== 'pending' || paymentMethod === 'Sehat Card'}>
-                            <SelectTrigger id="bill-template"><SelectValue placeholder="Select template" /></SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="general">General</SelectItem>
-                                {paymentMethod === 'Sehat Card' && <SelectItem value="sehatCard">Sehat Card</SelectItem>}
-                                <SelectItem value="wholesale">Wholesale</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
 
-                    {isSehatCard && (
-                        <div className="border-t pt-4 mt-4 space-y-4">
-                            <h3 className="text-lg font-semibold">Sehat Card Patient Details</h3>
-                            <div className="grid grid-cols-2 gap-4">
-                                <Input id="name" placeholder="Patient Name" value={sehatCardInfo.name} onChange={handleSehatCardInfoChange} disabled={paymentStatus !== 'pending'} />
-                                <Input id="phone" placeholder="Phone Number" value={sehatCardInfo.phone} onChange={handleSehatCardInfoChange} disabled={paymentStatus !== 'pending'} />
-                                <Input id="cnic" placeholder="CNIC" value={sehatCardInfo.cnic} onChange={handleSehatCardInfoChange} disabled={paymentStatus !== 'pending'} />
-                                <Input id="block" placeholder="Block" value={sehatCardInfo.block} onChange={handleSehatCardInfoChange} disabled={paymentStatus !== 'pending'} />
-                                <Input className="col-span-2" id="sehatCardNumber" placeholder="Sehat Card Number" value={sehatCardInfo.sehatCardNumber} onChange={handleSehatCardInfoChange} disabled={paymentStatus !== 'pending'} />
+                        {isSehatCard && (
+                            <div className="border-t pt-4 mt-4 space-y-4">
+                                <h3 className="text-lg font-semibold">Sehat Card Patient Details</h3>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <Input id="name" placeholder="Patient Name" value={sehatCardInfo.name} onChange={handleSehatCardInfoChange} disabled={paymentStatus !== 'pending'} />
+                                    <Input id="phone" placeholder="Phone Number" value={sehatCardInfo.phone} onChange={handleSehatCardInfoChange} disabled={paymentStatus !== 'pending'} />
+                                    <Input id="cnic" placeholder="CNIC" value={sehatCardInfo.cnic} onChange={handleSehatCardInfoChange} disabled={paymentStatus !== 'pending'} />
+                                    <Input id="block" placeholder="Block" value={sehatCardInfo.block} onChange={handleSehatCardInfoChange} disabled={paymentStatus !== 'pending'} />
+                                    <Input className="col-span-2" id="sehatCardNumber" placeholder="Sehat Card Number" value={sehatCardInfo.sehatCardNumber} onChange={handleSehatCardInfoChange} disabled={paymentStatus !== 'pending'} />
+                                </div>
                             </div>
-                        </div>
-                    )}
-                    {isWholesale && (
-                        <div className="border-t pt-4 mt-4 space-y-4">
-                            <h3 className="text-lg font-semibold">Wholesale Details</h3>
-                            <Input id="billTo" placeholder="Bill To (Customer Name)" value={billTo} onChange={handleWholesaleInfoChange} disabled={paymentStatus !== 'pending'} />
-                            <Input id="receivedBy" placeholder="Received By" value={receivedBy} onChange={handleWholesaleInfoChange} disabled={paymentStatus !== 'pending'} />
-                            <Input id="amount-received" type="number" placeholder="Amount Received" value={cashReceived ?? ''} onChange={(e) => setCashReceived(parseFloat(e.target.value) || null)} disabled={paymentStatus !== 'pending'} />
-                            {cashReceived !== null && (
-                            <div className="text-center text-lg">
-                                <p>Remaining Amount: <span className="font-bold">PKR {remainingAmount > 0 ? remainingAmount.toFixed(2) : '0.00'}</span></p>
+                        )}
+                        {isWholesale && (
+                            <div className="border-t pt-4 mt-4 space-y-4">
+                                <h3 className="text-lg font-semibold">Wholesale Details</h3>
+                                <Input id="billTo" placeholder="Bill To (Customer Name)" value={billTo} onChange={handleWholesaleInfoChange} disabled={paymentStatus !== 'pending'} />
+                                <Input id="receivedBy" placeholder="Received By" value={receivedBy} onChange={handleWholesaleInfoChange} disabled={paymentStatus !== 'pending'} />
+                                <Input id="amount-received" type="number" placeholder="Amount Received" value={cashReceived ?? ''} onChange={(e) => setCashReceived(parseFloat(e.target.value) || null)} disabled={paymentStatus !== 'pending'} />
+                                {cashReceived !== null && (
+                                <div className="text-center text-lg">
+                                    <p>Remaining Amount: <span className="font-bold">PKR {remainingAmount > 0 ? remainingAmount.toFixed(2) : '0.00'}</span></p>
+                                </div>
+                                )}
                             </div>
-                            )}
-                        </div>
-                    )}
-                </div>
+                        )}
+                    </div>
+                  ) : (
+                    <div className="text-center p-8">
+                      <p className="text-muted-foreground">Order #{orderId} processed.</p>
+                    </div>
+                  )}
                 </ScrollArea>
             </div>
             <BlurredDialogFooter>
@@ -297,42 +307,51 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                     </Button>
                 ) : paymentStatus === 'success' ? (
                     <div className="flex w-full space-x-4">
-                         <PrintTrigger
-                            trigger={
-                                <Button variant="outline" className="w-full">
-                                    <Printer className="mr-2 h-4 w-4" /> Print Bill
-                                </Button>
-                            }
-                            content={() => billRef.current}
-                         />
+                        <Button variant="outline" className="w-full" onClick={() => setIsBillViewOpen(true)}>
+                            <Eye className="mr-2 h-4 w-4" /> View Bill
+                        </Button>
                         <Button className="w-full" onClick={handleNewSale}>New Sale</Button>
                     </div>
                 ) : null}
             </BlurredDialogFooter>
       </BlurredDialogContent>
     </BlurredDialog>
-    
-    <div className="print-only-content">
-        <div ref={billRef}>
-            {paymentStatus === 'success' && (
-                 <BillView 
-                    order={order} 
-                    total={total}
-                    discount={isSehatCard ? 0 : discount}
-                    billSettings={selectedBillSettings}
-                    orderId={orderId}
-                    paymentMethod={isSehatCard ? 'Sehat Card' : paymentMethod}
-                    cashierName={cashierName}
-                    sehatCardInfo={isSehatCard ? finalSehatCardInfo : undefined}
-                    receivedBy={isWholesale ? receivedBy : undefined}
-                    billTo={isWholesale ? billTo : undefined}
-                    receivedAmount={isWholesale ? cashReceived ?? undefined : undefined}
-                    remainingAmount={isWholesale ? remainingAmount : undefined}
-                    templateType={billTemplate}
-                />
-            )}
-        </div>
-    </div>
+
+    {/* Bill Preview Dialog */}
+    <BlurredDialog open={isBillViewOpen} onOpenChange={setIsBillViewOpen}>
+      <BlurredDialogContent className="max-w-xs p-0">
+          <BlurredDialogHeader className="flex flex-row justify-between items-center p-4">
+              <BlurredDialogTitle>Bill Preview</BlurredDialogTitle>
+              <PrintTrigger
+                  trigger={
+                      <Button variant="outline" size="sm">
+                          <Printer className="mr-2 h-4 w-4" /> Print
+                      </Button>
+                  }
+                  content={() => billRef.current}
+              />
+          </BlurredDialogHeader>
+          <div className="max-h-[70vh] overflow-y-auto px-2 pb-2">
+            <div ref={billRef}>
+              <BillView 
+                  order={order} 
+                  total={total}
+                  discount={isSehatCard ? 0 : discount}
+                  billSettings={selectedBillSettings}
+                  orderId={orderId}
+                  paymentMethod={isSehatCard ? 'Sehat Card' : paymentMethod}
+                  cashierName={cashierName}
+                  sehatCardInfo={isSehatCard ? finalSehatCardInfo : undefined}
+                  receivedBy={isWholesale ? receivedBy : undefined}
+                  billTo={isWholesale ? billTo : undefined}
+                  receivedAmount={isWholesale ? cashReceived ?? undefined : undefined}
+                  remainingAmount={isWholesale ? remainingAmount : undefined}
+                  templateType={billTemplate}
+              />
+            </div>
+          </div>
+      </BlurredDialogContent>
+    </BlurredDialog>
     </>
   );
 }
