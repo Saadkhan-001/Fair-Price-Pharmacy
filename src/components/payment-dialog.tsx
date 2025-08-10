@@ -215,6 +215,22 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     return false;
   }
   
+  const billDataForView = {
+    order: order,
+    total: total,
+    discount: isSehatCard ? 0 : discount,
+    billSettings: selectedBillSettings,
+    orderId: orderId,
+    paymentMethod: isSehatCard ? 'Sehat Card' : paymentMethod,
+    cashierName: cashierName,
+    sehatCardInfo: isSehatCard ? finalSehatCardInfo : undefined,
+    receivedBy: isWholesale ? receivedBy : undefined,
+    billTo: isWholesale ? billTo : undefined,
+    receivedAmount: isWholesale ? cashReceived ?? undefined : undefined,
+    remainingAmount: isWholesale ? remainingAmount : undefined,
+    templateType: billTemplate,
+  };
+
   return (
     <>
     <BlurredDialog open={isOpen && !isBillViewOpen} onOpenChange={onOpenChange}>
@@ -319,7 +335,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
 
     {/* Bill Preview Dialog */}
     <BlurredDialog open={isBillViewOpen} onOpenChange={setIsBillViewOpen}>
-      <BlurredDialogContent className="max-w-xs p-0">
+      <BlurredDialogContent className="max-w-xs p-2">
           <BlurredDialogHeader className="flex flex-row justify-between items-center p-4">
               <BlurredDialogTitle>Bill Preview</BlurredDialogTitle>
               <PrintTrigger
@@ -331,24 +347,14 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                   content={() => billRef.current}
               />
           </BlurredDialogHeader>
-          <div className="max-h-[70vh] overflow-y-auto px-2 pb-2">
-            <div ref={billRef}>
-              <BillView 
-                  order={order} 
-                  total={total}
-                  discount={isSehatCard ? 0 : discount}
-                  billSettings={selectedBillSettings}
-                  orderId={orderId}
-                  paymentMethod={isSehatCard ? 'Sehat Card' : paymentMethod}
-                  cashierName={cashierName}
-                  sehatCardInfo={isSehatCard ? finalSehatCardInfo : undefined}
-                  receivedBy={isWholesale ? receivedBy : undefined}
-                  billTo={isWholesale ? billTo : undefined}
-                  receivedAmount={isWholesale ? cashReceived ?? undefined : undefined}
-                  remainingAmount={isWholesale ? remainingAmount : undefined}
-                  templateType={billTemplate}
-              />
-            </div>
+          <div className="max-h-[70vh] overflow-y-auto">
+            <BillView {...billDataForView} />
+          </div>
+          {/* This is the hidden, off-screen component that react-to-print will use */}
+          <div className="print-only-content">
+             <div ref={billRef}>
+                <BillView {...billDataForView} />
+             </div>
           </div>
       </BlurredDialogContent>
     </BlurredDialog>
