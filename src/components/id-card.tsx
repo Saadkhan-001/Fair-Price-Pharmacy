@@ -56,10 +56,9 @@ export function IdCard({ member, onDelete }: IdCardProps) {
               width: 100vw;
               height: 100vh;
             }
-            .id-card-print-wrapper {
-              transform: scale(1.1);
-              transform-origin: center;
-            }
+             .id-card-print-wrapper, .id-card-print-wrapper > div, .id-card-print-wrapper > div > div {
+                transform: none !important;
+             }
           </style>
         `);
         printWindow.document.write('</head><body><div class="print-card-container">');
@@ -97,7 +96,7 @@ export function IdCard({ member, onDelete }: IdCardProps) {
 
                 <main className="flex flex-col items-center flex-1 pb-4 pt-8 bg-gray-50 relative">
                   <div className="w-32 h-32 rounded-full overflow-hidden border-4 border-white shadow-lg -mt-20 z-10 bg-white">
-                      <Image src={member.photo} alt={member.name} width={128} height={128} className="object-cover w-full h-full" />
+                      <Image src={member.photo} alt={member.name} width={128} height={128} className="object-cover w-full h-full grayscale" />
                   </div>
                   <div className="text-center mt-4">
                       <h2 className="text-2xl font-bold text-gray-900">{member.name}</h2>
@@ -132,6 +131,13 @@ export function IdCard({ member, onDelete }: IdCardProps) {
                                 <p className="font-medium leading-tight">{member.phone || 'N/A'}</p>
                             </div>
                         </div>
+                         <div className="flex items-center gap-3 border-b py-2">
+                            <Home className="w-5 h-5 text-gray-500" />
+                            <div>
+                                <span className="text-xs text-gray-500">Address</span>
+                                <p className="font-medium leading-tight">{member.address || 'N/A'}</p>
+                            </div>
+                        </div>
                         <div className="flex items-center gap-3 py-2">
                             <Droplet className="w-5 h-5 text-gray-500" />
                             <div>
@@ -145,7 +151,7 @@ export function IdCard({ member, onDelete }: IdCardProps) {
                     </div>
                 </main>
                 <footer className="w-full text-center p-3 mt-auto bg-gray-800 text-white text-xs">
-                    <p>If found, please return to the pharmacy.</p>
+                    <p>If found, please contact the number above.</p>
                 </footer>
               </div>
             </div>
