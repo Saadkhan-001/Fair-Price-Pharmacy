@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { PlusCircle, Printer, Upload, Trash2, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -63,10 +63,55 @@ export default function ReceivingPage() {
   const [records, setRecords] = useState<DistributionRecord[]>(initialRecords);
   const { toast } = useToast();
   const { updateInventory, settings } = useAppSettings();
+  const printIframeRef = useRef<HTMLIFrameElement>(null);
 
-  const handlePrint = () => {
-    window.print();
+  const triggerPrint = (content: string) => {
+    const iframe = printIframeRef.current;
+    if (!iframe?.contentWindow) return;
+    
+    const printDoc = iframe.contentWindow.document;
+    printDoc.open();
+    printDoc.write('<html><head><title>Print</title>');
+
+    // Copy all stylesheets from the main document
+    Array.from(document.styleSheets).forEach(styleSheet => {
+      if (styleSheet.href) {
+        const link = printDoc.createElement('link');
+        link.rel = 'stylesheet';
+        link.type = 'text/css';
+        link.href = styleSheet.href;
+        printDoc.head.appendChild(link);
+      } else if (styleSheet.cssRules) {
+        const style = printDoc.createElement('style');
+        style.textContent = Array.from(styleSheet.cssRules).map(rule => rule.cssText).join('');
+        printDoc.head.appendChild(style);
+      }
+    });
+
+    // Add specific print styles
+    printDoc.write('<style>@media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .no-print { display: none !important; } .printable-card { page-break-inside: avoid; box-shadow: none !important; border: 1px solid #ccc !important; } .no-print-input { border: none !important; background: transparent !important; box-shadow: none !important; } }</style>');
+    printDoc.write('</head><body>');
+    printDoc.write(content);
+    printDoc.write('</body></html>');
+    printDoc.close();
+
+    iframe.contentWindow.focus();
+    iframe.contentWindow.print();
   };
+
+  const handlePrintAll = () => {
+    const printableArea = document.querySelector('.printable-area');
+    if (printableArea) {
+      triggerPrint(printableArea.innerHTML);
+    }
+  };
+
+  const handlePrintCard = (recordId: string) => {
+    const cardElement = document.getElementById(`record-${recordId}`);
+    if (cardElement) {
+      triggerPrint(cardElement.innerHTML);
+    }
+  }
   
   const handleDeleteRecord = (recordId: string) => {
     setRecords(prevRecords => prevRecords.filter(record => record.id !== recordId));
@@ -188,43 +233,6 @@ export default function ReceivingPage() {
     }
   };
 
-  const handlePrintCard = (recordId: string) => {
-    const printContents = document.getElementById(`record-${recordId}`)?.innerHTML;
-    const printWindow = window.open('', '_blank', 'height=800,width=800');
-    
-    if (printWindow && printContents) {
-        printWindow.document.write('<html><head><title>Print Distribution Form</title>');
-
-        // Copy styles from main window to print window
-        Array.from(document.styleSheets).forEach(styleSheet => {
-            if (styleSheet.href) {
-                const link = printWindow.document.createElement('link');
-                link.rel = 'stylesheet';
-                link.href = styleSheet.href;
-                printWindow.document.head.appendChild(link);
-            } else if (styleSheet.cssRules) {
-                const style = printWindow.document.createElement('style');
-                style.textContent = Array.from(styleSheet.cssRules).map(rule => rule.cssText).join('');
-                printWindow.document.head.appendChild(style);
-            }
-        });
-
-        printWindow.document.write('</head><body>');
-        printWindow.document.write(printContents);
-        printWindow.document.write('</body></html>');
-        printWindow.document.close();
-
-        // Use a timeout to ensure all content and styles load before printing
-        setTimeout(() => {
-            if(!printWindow.closed) {
-                printWindow.focus();
-                printWindow.print();
-                printWindow.close();
-            }
-        }, 500); // 500ms delay as a fallback
-    }
-  }
-
 
   return (
     <>
@@ -241,7 +249,7 @@ export default function ReceivingPage() {
                 <input type="file" id="import-file" className="hidden" accept=".xlsx, .xls" onChange={handleImport} />
               </label>
             </Button>
-            <Button variant="outline" onClick={handlePrint}>
+            <Button variant="outline" onClick={handlePrintAll}>
               <Printer className="mr-2 h-4 w-4" /> Print All
             </Button>
         </div>
@@ -367,6 +375,7 @@ export default function ReceivingPage() {
       })}
       </div>
     </div>
+    <iframe ref={printIframeRef} style={{ display: 'none' }} title="Print Frame" />
     </>
   );
 }

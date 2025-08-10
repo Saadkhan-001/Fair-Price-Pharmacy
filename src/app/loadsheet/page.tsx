@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
 export default function LoadsheetPage() {
   const { settings, isLoaded } = useAppSettings();
   const { toast } = useToast();
+  const printIframeRef = useRef<HTMLIFrameElement>(null);
   
   const [globalDateRange, setGlobalDateRange] = useState<{ from: Date | undefined, to: Date | undefined }>({
     from: startOfMonth(new Date()),
@@ -29,9 +30,56 @@ export default function LoadsheetPage() {
   const [stockSearchTerm, setStockSearchTerm] = useState('');
   const [sehatCardSearchTerm, setSehatCardSearchTerm] = useState('');
 
-  const handlePrint = () => {
-    window.print();
+  const triggerPrint = (content: string) => {
+    const iframe = printIframeRef.current;
+    if (!iframe?.contentWindow) return;
+    
+    const printDoc = iframe.contentWindow.document;
+    printDoc.open();
+    printDoc.write('<html><head><title>Print</title>');
+
+    // Copy all stylesheets from the main document
+    Array.from(document.styleSheets).forEach(styleSheet => {
+      if (styleSheet.href) {
+        const link = printDoc.createElement('link');
+        link.rel = 'stylesheet';
+        link.type = 'text/css';
+        link.href = styleSheet.href;
+        printDoc.head.appendChild(link);
+      } else if (styleSheet.cssRules) {
+        const style = printDoc.createElement('style');
+        style.textContent = Array.from(styleSheet.cssRules).map(rule => rule.cssText).join('');
+        printDoc.head.appendChild(style);
+      }
+    });
+
+    // Add specific print styles
+    printDoc.write('<style>@media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .no-print { display: none !important; } .printable-card { page-break-after: always; break-inside: avoid; } }</style>');
+    printDoc.write('</head><body>');
+    printDoc.write(content);
+    printDoc.write('</body></html>');
+    printDoc.close();
+
+    iframe.onload = () => {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+    };
   };
+
+  const handlePrint = () => {
+    const printableArea = document.querySelector('.printable-area');
+    if (printableArea) {
+      triggerPrint(printableArea.innerHTML);
+    }
+  };
+
+  const handlePrintCard = (cardId: string) => {
+     const cardElement = document.getElementById(cardId);
+     if(cardElement) {
+       triggerPrint(cardElement.outerHTML);
+     }
+  }
+
 
   // Memoized Data
   const filteredSalesData = useMemo(() => {
@@ -197,7 +245,7 @@ export default function LoadsheetPage() {
       </Card>
       
       <div className="printable-area space-y-4">
-          <Card className="printable-card">
+          <Card className="printable-card" id="stock-report-card">
             <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 card-header">
                 <div>
                     <CardTitle>Stock Load Sheet</CardTitle>
@@ -213,7 +261,7 @@ export default function LoadsheetPage() {
                             onChange={(e) => setStockSearchTerm(e.target.value)}
                         />
                     </div>
-                    <Button onClick={() => window.print()} variant="outline" className="w-full md:w-auto">
+                    <Button onClick={() => handlePrintCard('stock-report-card')} variant="outline" className="w-full md:w-auto">
                         <Printer className="mr-2 h-4 w-4" /> Print
                     </Button>
                     <Button onClick={() => handleExport(
@@ -261,14 +309,14 @@ export default function LoadsheetPage() {
             </CardContent>
         </Card>
           
-          <Card className="printable-card">
+          <Card className="printable-card" id="sales-report-card">
             <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 card-header">
             <div>
                 <CardTitle>Sales Load Sheet</CardTitle>
                 <CardDescription>Review sales data for the selected period.</CardDescription>
             </div>
             <div className="flex flex-col md:flex-row items-center gap-2 w-full md:w-auto no-print">
-                <Button onClick={() => window.print()} variant="outline" className="w-full md:w-auto"><Printer className="mr-2 h-4 w-4" /> Print</Button>
+                <Button onClick={() => handlePrintCard('sales-report-card')} variant="outline" className="w-full md:w-auto"><Printer className="mr-2 h-4 w-4" /> Print</Button>
                 <Button onClick={() => handleExport(
                     filteredSalesData.map((s, i) => ({'S.no': i + 1, 'Medicine': s.productName, 'Unit Sold': s.unitsSold, 'Total Sale Price': s.totalPrice, 'Remaining Stock': s.remainingStock, 'Date': format(parseISO(s.date), 'yyyy-MM-dd')})),
                     `sales-report-${format(globalDateRange.from || new Date(), 'yyyy-MM-dd')}-to-${format(globalDateRange.to || new Date(), 'yyyy-MM-dd')}`,
@@ -314,14 +362,14 @@ export default function LoadsheetPage() {
             </CardContent>
         </Card>
           
-          <Card className="printable-card">
+          <Card className="printable-card" id="wholesale-report-card">
             <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 card-header">
             <div>
                 <CardTitle>Wholesale Loadsheet</CardTitle>
                 <CardDescription>Review sales data for wholesale customers for the selected period.</CardDescription>
             </div>
             <div className="flex flex-col md:flex-row items-center gap-2 w-full md:w-auto no-print">
-                <Button onClick={() => window.print()} variant="outline" className="w-full md:w-auto"><Printer className="mr-2 h-4 w-4" /> Print</Button>
+                <Button onClick={() => handlePrintCard('wholesale-report-card')} variant="outline" className="w-full md:w-auto"><Printer className="mr-2 h-4 w-4" /> Print</Button>
                 <Button onClick={() => handleExport(
                     filteredWholesale.map((r, i) => ({'S.NO': i + 1, 'Medicines': r.medicines, 'Units': r.units, 'Paid Amount': r.paidAmount, 'Remaining Amount': r.totalAmount - r.paidAmount, 'Bill #': r.billNumber, 'Received by': r.receivedBy, 'Billed to': r.billedTo, 'Date': r.date})),
                     'wholesale-report', 
@@ -375,7 +423,7 @@ export default function LoadsheetPage() {
             </CardContent>
         </Card>
 
-          <Card className="printable-card">
+          <Card className="printable-card" id="sehat-card-report-card">
             <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 card-header">
                 <div>
                     <CardTitle>Sehat Card Records</CardTitle>
@@ -386,7 +434,7 @@ export default function LoadsheetPage() {
                         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input placeholder="Search by name, CNIC, or bill number..." className="pl-8" value={sehatCardSearchTerm} onChange={e => setSehatCardSearchTerm(e.target.value)} />
                     </div>
-                    <Button variant="outline" onClick={() => window.print()}>
+                    <Button variant="outline" onClick={() => handlePrintCard('sehat-card-report-card')}>
                         <Printer className="mr-2 h-4 w-4" /> Print Report
                     </Button>
                     <Button variant="outline" onClick={() => handleExport(
@@ -440,7 +488,7 @@ export default function LoadsheetPage() {
             </CardContent>
         </Card>
 
-          <Card className="printable-card">
+          <Card className="printable-card" id="expiry-report-card">
             <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 card-header">
             <div>
                 <CardTitle>Expiry Reports</CardTitle>
@@ -449,7 +497,7 @@ export default function LoadsheetPage() {
                 </CardDescription>
             </div>
             <div className="flex items-center gap-2 no-print">
-                <Button onClick={() => window.print()} variant="outline"><Printer className="mr-2 h-4 w-4" /> Print Report</Button>
+                <Button onClick={() => handlePrintCard('expiry-report-card')} variant="outline"><Printer className="mr-2 h-4 w-4" /> Print Report</Button>
                 <Button onClick={() => handleExport(
                     expiryReportItems.map((item, index) => ({'S.NO': index + 1, 'Product': item.name, 'Stock': item.stock, 'Expiry Date': format(parseISO(item.expiryDate!), 'yyyy-MM-dd'), 'Days Left': differenceInDays(parseISO(item.expiryDate!), new Date())})),
                     'expiry-report',
@@ -509,6 +557,7 @@ export default function LoadsheetPage() {
             </CardContent>
         </Card>
         </div>
+        <iframe ref={printIframeRef} style={{ display: 'none' }} title="Print Frame" />
     </div>
   );
 }
