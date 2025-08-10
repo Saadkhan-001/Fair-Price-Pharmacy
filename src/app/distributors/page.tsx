@@ -65,16 +65,20 @@ export default function ReceivingPage() {
   const { updateInventory, settings } = useAppSettings();
 
   const handlePrintAll = () => {
+    document.body.classList.add('printing');
     window.print();
+    document.body.classList.remove('printing');
   };
 
   const handlePrintCard = (recordId: string) => {
     const cardElement = document.getElementById(`record-${recordId}`);
-    if (cardElement) {
-       const parent = cardElement.parentElement;
-       parent?.classList.add('printable-area');
-       window.print();
-       parent?.classList.remove('printable-area');
+    const parent = cardElement?.parentElement;
+    if(parent) {
+      parent.classList.add('printing-card');
+      document.body.classList.add('printing');
+      window.print();
+      document.body.classList.remove('printing');
+      parent.classList.remove('printing-card');
     }
   }
   
@@ -224,7 +228,8 @@ export default function ReceivingPage() {
       {records.map(record => {
         const totalBill = record.items.reduce((acc, item) => acc + item.price * item.quantity, 0);
         return (
-          <Card key={record.id} id={`record-${record.id}`} className="printable-card">
+          <div key={record.id} id={`record-wrapper-${record.id}`}>
+          <Card id={`record-${record.id}`} className="printable-card">
             <CardHeader className="flex flex-row justify-between items-start">
               <div>
                 <CardTitle>Distribution Form</CardTitle>
@@ -336,6 +341,7 @@ export default function ReceivingPage() {
               </div>
             </CardContent>
           </Card>
+          </div>
         )
       })}
       </div>

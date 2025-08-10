@@ -68,64 +68,9 @@ export default function SehatCardPage() {
   }
 
   const handlePrint = () => {
-    const printContentEl = document.getElementById('bill-to-print-dialog');
-    if (printContentEl) {
-        const printWindow = window.open('', '_blank');
-        if (printWindow) {
-            printWindow.document.write('<html><head><title>Print Bill</title>');
-            // Copy styles
-            Array.from(document.styleSheets).forEach(styleSheet => {
-                if (styleSheet.href) {
-                    const link = printWindow.document.createElement('link');
-                    link.rel = 'stylesheet';
-                    link.href = styleSheet.href;
-                    printWindow.document.head.appendChild(link);
-                } else if (styleSheet.cssRules) {
-                    const style = printWindow.document.createElement('style');
-                    style.textContent = Array.from(styleSheet.cssRules).map(rule => rule.cssText).join('');
-                    printWindow.document.head.appendChild(style);
-                }
-            });
-            printWindow.document.write('<style>@media print{body{-webkit-print-color-adjust: exact; print-color-adjust: exact;}} .no-print{display:none !important;}</style>');
-            printWindow.document.write('</head><body>');
-            printWindow.document.write(printContentEl.innerHTML);
-            printWindow.document.write('</body></html>');
-            printWindow.document.close();
-
-            const doPrint = () => {
-                printWindow.focus();
-                printWindow.print();
-                printWindow.close();
-            };
-
-            // Use onload for external stylesheets, with a timeout fallback
-            const links = printWindow.document.head.getElementsByTagName('link');
-            if (links.length === 0) {
-                doPrint();
-            } else {
-                let stylesLoaded = 0;
-                Array.from(links).forEach(link => {
-                    link.onload = () => {
-                        stylesLoaded++;
-                        if (stylesLoaded === links.length) {
-                            doPrint();
-                        }
-                    };
-                    link.onerror = () => {
-                        stylesLoaded++;
-                        if (stylesLoaded === links.length) {
-                            doPrint();
-                        }
-                    };
-                });
-                setTimeout(() => {
-                    if (!printWindow.closed) {
-                        doPrint();
-                    }
-                }, 1000); // 1 second fallback
-            }
-        }
-    }
+    document.body.classList.add('printing');
+    window.print();
+    document.body.classList.remove('printing');
   };
   
   const handleView = (billNumber: string) => {
@@ -142,11 +87,11 @@ export default function SehatCardPage() {
   return (
     <>
       <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between no-print">
           <h2 className="text-3xl font-bold tracking-tight">Sehat Card Records</h2>
         </div>
 
-        <Card>
+        <Card className="no-print">
            <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle>Patient Bills</CardTitle>
@@ -256,7 +201,7 @@ export default function SehatCardPage() {
       {/* View Dialog */}
       <Dialog open={!!recordToView} onOpenChange={(open) => !open && setRecordToView(null)}>
         <DialogContent className="max-w-3xl">
-            <DialogHeader className="flex-row justify-between items-center">
+            <DialogHeader className="flex-row justify-between items-center no-print">
                 <DialogTitle>Bill Preview</DialogTitle>
                 {recordToView && (
                     <Button variant="outline" onClick={handlePrint}>
@@ -265,11 +210,18 @@ export default function SehatCardPage() {
                     </Button>
                 )}
             </DialogHeader>
-            <div id="bill-to-print-dialog" className="max-h-[70vh] overflow-y-auto p-1">
+            <div className="max-h-[70vh] overflow-y-auto p-1">
                  {recordToView && <SehatCardBill record={recordToView} />}
             </div>
         </DialogContent>
       </Dialog>
+      
+      {/* Hidden div for printing */}
+      {recordToView && (
+        <div className="printable-area" style={{ display: 'none' }}>
+          <SehatCardBill record={recordToView} />
+        </div>
+      )}
     </>
   );
 }

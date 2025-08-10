@@ -166,72 +166,15 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   };
   
   const handlePrintReceipt = () => {
-    const billContent = document.getElementById('bill-to-print-dialog');
-    if (billContent) {
-        const printWindow = window.open('', '_blank', 'height=800,width=800');
-        if (printWindow) {
-            printWindow.document.write('<html><head><title>Print Bill</title>');
-            // Copy styles
-            Array.from(document.styleSheets).forEach(styleSheet => {
-                if (styleSheet.href) {
-                    const link = printWindow.document.createElement('link');
-                    link.rel = 'stylesheet';
-                    link.href = styleSheet.href;
-                    printWindow.document.head.appendChild(link);
-                } else if (styleSheet.cssRules) {
-                    const style = printWindow.document.createElement('style');
-                    style.textContent = Array.from(styleSheet.cssRules).map(rule => rule.cssText).join('');
-                    printWindow.document.head.appendChild(style);
-                }
-            });
-            printWindow.document.write('<style>@media print{body{-webkit-print-color-adjust: exact; print-color-adjust: exact;}} .no-print{display:none !important;}</style>');
-            printWindow.document.write('</head><body>');
-            printWindow.document.write(billContent.innerHTML);
-            printWindow.document.write('</body></html>');
-            printWindow.document.close();
-
-            const doPrint = () => {
-                printWindow.focus();
-                printWindow.print();
-                printWindow.close();
-            };
-
-            // Use onload for external stylesheets, with a timeout fallback
-            let loadedStyles = 0;
-            const styleSheets = Array.from(document.styleSheets).filter(s => s.href);
-            if(styleSheets.length === 0) {
-                doPrint();
-                return;
-            }
-            const links = printWindow.document.head.getElementsByTagName('link');
-            let stylesLoaded = 0;
-            Array.from(links).forEach(link => {
-                link.onload = () => {
-                    stylesLoaded++;
-                    if (stylesLoaded === links.length) {
-                        doPrint();
-                    }
-                };
-                 link.onerror = () => { // Handle potential loading errors
-                    stylesLoaded++;
-                    if (stylesLoaded === links.length) {
-                        doPrint();
-                    }
-                };
-            });
-
-             // Fallback timeout in case onload events don't fire
-            setTimeout(() => {
-                if (!printWindow.closed) {
-                   doPrint();
-                }
-            }, 1000);
-        } else {
-            toast({ variant: 'destructive', title: 'Print Error', description: 'Could not open print window. Please check your browser settings.' });
-        }
-    } else {
-        toast({ variant: 'destructive', title: 'Print Error', description: 'Could not find bill content to print.' });
+    const printContentEl = document.getElementById('bill-to-print-dialog');
+    if (!printContentEl) {
+      toast({ variant: 'destructive', title: 'Print Error', description: 'Could not find bill content to print.' });
+      return;
     }
+    
+    document.body.classList.add('printing');
+    window.print();
+    document.body.classList.remove('printing');
   };
 
   const handlePaymentMethodChange = (value: string) => {
@@ -370,10 +313,10 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                     </div>
                 ) : null}
             </DialogFooter>
-             {/* Hidden div for printing */}
-            <div className="hidden">
-              <div id="bill-to-print-dialog">
-                {paymentStatus === 'success' && (
+            
+            {/* Hidden div for printing */}
+            {paymentStatus === 'success' && (
+              <div className="printable-area" style={{display: 'none'}}>
                   <BillView 
                     order={order} 
                     total={total}
@@ -389,9 +332,8 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                     remainingAmount={isWholesale ? remainingAmount : undefined}
                     templateType={billTemplate}
                   />
-                )}
               </div>
-            </div>
+            )}
       </DialogContent>
     </Dialog>
   );

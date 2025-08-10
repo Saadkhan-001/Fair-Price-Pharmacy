@@ -2,7 +2,6 @@
 'use client';
 
 import React, { useState, useMemo, useCallback, useRef } from 'react';
-import { createRoot } from 'react-dom/client';
 import { Download, Calendar as CalendarIcon, ChevronDown, Eye, Printer, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -12,7 +11,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import { format, parseISO, startOfMonth } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
-import { useAppSettings, AppSettingsProvider } from '@/context/app-settings-context';
+import { useAppSettings } from '@/context/app-settings-context';
 import type { SalesRecord } from '@/context/app-settings-context';
 import * as XLSX from 'xlsx';
 import { Badge } from '@/components/ui/badge';
@@ -46,7 +45,6 @@ export default function SalesPage() {
   const { toast } = useToast();
   const [isAccessDialogOpen, setAccessDialogOpen] = useState(false);
   const [isConfirmDeleteDialogOpen, setConfirmDeleteDialogOpen] = useState(false);
-  const printIframeRef = useRef<HTMLIFrameElement>(null);
 
 
   const filteredSales = useMemo(() => {
@@ -126,37 +124,10 @@ export default function SalesPage() {
   };
   
   const handlePrint = () => {
-    const printContentEl = document.getElementById('bill-to-print-invoice');
-    const iframe = printIframeRef.current;
-    if (printContentEl && iframe?.contentWindow) {
-        const printDoc = iframe.contentWindow.document;
-        printDoc.open();
-        printDoc.write('<html><head><title>Print Bill</title>');
-        Array.from(document.styleSheets).forEach(styleSheet => {
-            if (styleSheet.href) {
-                const link = printDoc.createElement('link');
-                link.rel = 'stylesheet';
-                link.href = styleSheet.href;
-                printDoc.head.appendChild(link);
-            } else if (styleSheet.cssRules) {
-                const style = printDoc.createElement('style');
-                style.textContent = Array.from(styleSheet.cssRules).map(rule => rule.cssText).join('');
-                printDoc.head.appendChild(style);
-            }
-        });
-        printDoc.write('<style>@media print{body{-webkit-print-color-adjust: exact; print-color-adjust: exact;}}</style>');
-        printDoc.write('</head><body>');
-        printDoc.write(printContentEl.innerHTML);
-        printDoc.write('</body></html>');
-        printDoc.close();
-        
-        iframe.onload = () => {
-            iframe.contentWindow?.focus();
-            iframe.contentWindow?.print();
-        };
-    }
+    document.body.classList.add('printing');
+    window.print();
+    document.body.classList.remove('printing');
   };
-
 
   const getBillSettingsForSale = (sale: SalesRecord) => {
     if (sale.paymentMethod === 'Sehat Card') {
@@ -181,66 +152,11 @@ export default function SalesPage() {
   }
 
   const handleBulkPrint = () => {
-    const idsToPrint = Object.keys(selectedRows).filter(id => selectedRows[id]);
-    const salesToPrint = filteredSales.filter(sale => idsToPrint.includes(sale.id));
-    
-    const iframe = printIframeRef.current;
-    if (!iframe?.contentWindow) return;
-
-    const printDoc = iframe.contentWindow.document;
-    printDoc.open();
-    printDoc.write('<html><head><title>Print Bills</title>');
-    
-    Array.from(document.styleSheets).forEach(styleSheet => {
-        if (styleSheet.href) {
-            const link = printDoc.createElement('link');
-            link.rel = 'stylesheet';
-            link.href = styleSheet.href;
-            printDoc.head.appendChild(link);
-        } else if (styleSheet.cssRules) {
-            const style = printDoc.createElement('style');
-            style.textContent = Array.from(styleSheet.cssRules).map(rule => rule.cssText).join('');
-            printDoc.head.appendChild(style);
-        }
+    toast({
+      variant: 'destructive',
+      title: 'Not Implemented',
+      description: 'Bulk printing is not yet supported with the new printing system.',
     });
-
-    printDoc.write('<style>@media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .bill-container { page-break-after: always; margin: 20px; } }</style>');
-    printDoc.write('</head><body><div id="print-root"></div></body></html>');
-    printDoc.close();
-
-    const printRoot = iframe.contentWindow.document.getElementById('print-root');
-    if (printRoot) {
-        const root = createRoot(printRoot);
-        root.render(
-            <React.StrictMode>
-                <AppSettingsProvider>
-                    {salesToPrint.map(sale => {
-                        const { settings, info, type } = getBillSettingsForSale(sale);
-                        return (
-                            <div key={sale.id} className="bill-container">
-                                <BillView
-                                    order={sale.items}
-                                    total={sale.totalAmount}
-                                    discount={sale.discount}
-                                    billSettings={settings}
-                                    orderId={sale.orderId}
-                                    paymentMethod={sale.paymentMethod}
-                                    cashierName={sale.cashier}
-                                    sehatCardInfo={type === 'sehatCard' ? info : undefined}
-                                    templateType={type}
-                                />
-                            </div>
-                        );
-                    })}
-                </AppSettingsProvider>
-            </React.StrictMode>
-        );
-    }
-
-    iframe.onload = () => {
-        iframe.contentWindow?.focus();
-        iframe.contentWindow?.print();
-    };
   }
 
   const handleAccessSuccess = () => {
@@ -278,7 +194,7 @@ export default function SalesPage() {
              {numSelected > 0 && (
                 <div className="mt-4 flex items-center gap-4 p-2 rounded-md bg-muted/50">
                    <p className="text-sm font-medium">{numSelected} record(s) selected.</p>
-                   <Button variant="outline" size="sm" onClick={handleBulkPrint}>
+                   <Button variant="outline" size="sm" onClick={handleBulkPrint} disabled>
                         <Printer className="mr-2 h-4 w-4" /> Bulk Print
                    </Button>
                    <Button variant="destructive" size="sm" onClick={() => setAccessDialogOpen(true)}>
@@ -288,7 +204,7 @@ export default function SalesPage() {
               )}
         </CardHeader>
         <CardContent className="pt-0">
-          <div className="printable-area">
+          <div>
           <Table>
             <TableHeader>
               <TableRow>
@@ -410,7 +326,8 @@ export default function SalesPage() {
                     <Printer className="mr-2 h-4 w-4" /> Print
                 </Button>
             </DialogHeader>
-            <div id="bill-to-print-invoice" className="max-h-[70vh] overflow-y-auto">
+            <div className="max-h-[70vh] overflow-y-auto">
+                {/* This div is only for on-screen preview. A separate div is used for printing. */}
                 {recordToView && (() => {
                     const { settings, info, type } = getBillSettingsForSale(recordToView);
                     return (
@@ -430,6 +347,29 @@ export default function SalesPage() {
             </div>
         </DialogContent>
     </Dialog>
+
+    {/* This is the hidden div that will be targeted for printing */}
+    {recordToView && (
+      <div className="printable-area" style={{ display: 'none' }}>
+        {(() => {
+          const { settings, info, type } = getBillSettingsForSale(recordToView);
+          return (
+            <BillView
+              order={recordToView.items}
+              total={recordToView.totalAmount}
+              discount={recordToView.discount}
+              billSettings={settings}
+              orderId={recordToView.orderId}
+              paymentMethod={recordToView.paymentMethod}
+              cashierName={recordToView.cashier}
+              sehatCardInfo={type === 'sehatCard' ? info : undefined}
+              templateType={type}
+            />
+          );
+        })()}
+      </div>
+    )}
+
      <AccessKeyDialog
         isOpen={isAccessDialogOpen}
         onOpenChange={setAccessDialogOpen}
@@ -449,7 +389,6 @@ export default function SalesPage() {
               </AlertDialogFooter>
           </AlertDialogContent>
       </AlertDialog>
-      <iframe ref={printIframeRef} style={{ display: 'none' }} title="Print Frame"></iframe>
     </>
   );
 }
