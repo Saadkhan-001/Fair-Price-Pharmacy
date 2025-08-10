@@ -12,7 +12,6 @@ import type { OrderItem } from '@/app/page';
 import { useAppSettings, type BillSettings, type SehatCardPatientInfo } from '@/context/app-settings-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { ScrollArea } from './ui/scroll-area';
-import { PrintTrigger } from './print-trigger';
 
 
 export type BillData = {
@@ -39,7 +38,6 @@ interface PaymentDialogProps {
   discount: number;
   order: OrderItem[];
   onPaymentSuccess: () => void;
-  onPrintRequest: (billData: BillData) => void;
 }
 
 export type BillTemplateType = 'general' | 'sehatCard' | 'wholesale';
@@ -52,7 +50,7 @@ const initialSehatCardInfo: Omit<SehatCardPatientInfo, 'visitNumber'> = {
     sehatCardNumber: '',
 };
 
-export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, discount, order, onPaymentSuccess, onPrintRequest }: PaymentDialogProps) {
+export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, discount, order, onPaymentSuccess }: PaymentDialogProps) {
   const [paymentStatus, setPaymentStatus] = useState<'pending' | 'processing' | 'success'>('pending');
   const [paymentMethod, setPaymentMethod] = useState<string>('');
   const [cashierName, setCashierName] = useState<string>('');
@@ -61,7 +59,6 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   const [orderId, setOrderId] = useState('');
   const [isBillViewOpen, setIsBillViewOpen] = useState(false);
   const [billDataForView, setBillDataForView] = useState<BillData | null>(null);
-  const billRef = useRef<HTMLDivElement>(null);
   
   // Sehat Card State
   const [sehatCardInfo, setSehatCardInfo] = useState(initialSehatCardInfo);
@@ -251,12 +248,42 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
       }
   }
 
-  const handlePrintRequest = () => {
-    if (billDataForView) {
-      onPrintRequest(billDataForView);
-      setIsBillViewOpen(false); // Close preview dialog after requesting print
-    }
-  }
+  const handlePrint = () => {
+    const content = document.getElementById('printable-bill-content');
+    if (!content) return;
+
+    const printWindow = window.open('', '', 'height=800,width=800');
+    if (!printWindow) return;
+
+    const billHtml = content.innerHTML;
+    const styles = Array.from(document.styleSheets)
+      .map(styleSheet => {
+        try {
+          return Array.from(styleSheet.cssRules)
+            .map(rule => rule.cssText)
+            .join('');
+        } catch (e) {
+          return '';
+        }
+      })
+      .join('\n');
+
+    printWindow.document.write('<html><head><title>Print Bill</title>');
+    printWindow.document.write('<style>');
+    printWindow.document.write(styles);
+    printWindow.document.write('@page { size: 80mm auto; margin: 2mm; } body { visibility: visible !important; }');
+    printWindow.document.write('</style></head><body>');
+    printWindow.document.write(billHtml);
+    printWindow.document.write('</body></html>');
+    printWindow.document.close();
+    
+    // Use a timeout to ensure content is loaded before printing
+    setTimeout(() => {
+        printWindow.print();
+        printWindow.close();
+    }, 500);
+  };
+
 
   return (
     <>
@@ -364,13 +391,13 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
       <BlurredDialogContent className="max-w-xs p-0">
           <BlurredDialogHeader className="flex flex-row justify-between items-center p-4">
               <BlurredDialogTitle>Bill Preview</BlurredDialogTitle>
-              <Button variant="outline" size="sm" onClick={handlePrintRequest}>
+              <Button variant="outline" size="sm" onClick={handlePrint}>
                 <Printer className="mr-2 h-4 w-4" />
                 Print
               </Button>
           </BlurredDialogHeader>
           <div className="max-h-[70vh] overflow-y-auto px-2 pb-2">
-            <div ref={billRef}>
+            <div id="printable-bill-content">
                 {billDataForView && <BillView {...billDataForView} />}
             </div>
           </div>

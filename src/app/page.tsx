@@ -15,7 +15,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAppSettings } from '@/context/app-settings-context';
 import { AddProductDialog } from '@/components/add-product-dialog';
-import { useReactToPrint } from 'react-to-print';
 import { BillView } from '@/components/bill-view';
 
 export type OrderItem = Product & {
@@ -32,19 +31,6 @@ export default function POSPage() {
   const { settings, isLoaded } = useAppSettings();
   
   const [billToPrint, setBillToPrint] = useState<BillData | null>(null);
-  const printRef = useRef<HTMLDivElement>(null);
-
-  const handlePrint = useReactToPrint({
-    content: () => printRef.current,
-    onAfterPrint: () => setBillToPrint(null),
-  });
-
-  useEffect(() => {
-    if (billToPrint && printRef.current) {
-      handlePrint();
-    }
-  }, [billToPrint, handlePrint]);
-
 
   useEffect(() => {
     if (isLoaded) {
@@ -317,14 +303,7 @@ export default function POSPage() {
         discount={discountAmount}
         order={order}
         onPaymentSuccess={handlePaymentSuccess}
-        onPrintRequest={setBillToPrint}
       />
-      
-      <div className="print-only-content">
-        <div ref={printRef}>
-          {billToPrint && <BillView {...billToPrint} />}
-        </div>
-      </div>
     </>
   );
 }

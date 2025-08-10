@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useRef, Component } from 'react';
-import { PlusCircle, Upload, Trash2, MoreHorizontal } from 'lucide-react';
+import { PlusCircle, Upload, Trash2, MoreHorizontal, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -26,6 +26,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 
 
@@ -64,6 +65,10 @@ export default function ReceivingPage() {
   const [records, setRecords] = useState<DistributionRecord[]>(initialRecords);
   const { toast } = useToast();
   const { updateInventory, settings } = useAppSettings();
+
+  const handlePrint = () => {
+    window.print();
+  };
 
   const handleDeleteRecord = (recordId: string) => {
     setRecords(prevRecords => prevRecords.filter(record => record.id !== recordId));
@@ -189,7 +194,7 @@ export default function ReceivingPage() {
   return (
     <>
     <div className="flex flex-1 flex-col space-y-4 p-4 md:p-8 pt-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between no-print">
         <h2 className="text-3xl font-bold tracking-tight">Distribution Form</h2>
         <div className="flex items-center gap-2">
             <Button onClick={handleAddNewRecord}>
@@ -201,21 +206,24 @@ export default function ReceivingPage() {
                 <input type="file" id="import-file" className="hidden" accept=".xlsx, .xls" onChange={handleImport} />
               </label>
             </Button>
+             <Button variant="outline" onClick={handlePrint}>
+              <Printer className="mr-2 h-4 w-4" /> Print All
+            </Button>
         </div>
       </div>
       
-      <div className="space-y-6">
+      <div className="space-y-6 printable-area">
       {records.map(record => {
         const totalBill = record.items.reduce((acc, item) => acc + item.price * item.quantity, 0);
         return (
-          <div key={record.id}>
+          <div key={record.id} className="printable-card break-inside-avoid">
             <Card>
               <CardHeader className="flex flex-row justify-between items-start">
                 <div>
                   <CardTitle>Distribution Form</CardTitle>
                   <CardDescription>Loadsheet for stock received from distributors.</CardDescription>
                 </div>
-                <div>
+                <div className="no-print">
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button variant="ghost" className="h-8 w-8 p-0">
@@ -261,7 +269,7 @@ export default function ReceivingPage() {
                       <TableHead className="text-center">Quantity</TableHead>
                       <TableHead className="text-right">Price</TableHead>
                       <TableHead className="text-right">Subtotal</TableHead>
-                      <TableHead className="w-[50px]"></TableHead>
+                      <TableHead className="w-[50px] no-print"></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -272,7 +280,7 @@ export default function ReceivingPage() {
                               type="text"
                               defaultValue={item.medicine}
                               onChange={e => handleInputChange(record.id, item.id, 'medicine', e.target.value)}
-                              className="h-8"
+                              className="h-8 print:border-none print:bg-transparent print:p-0"
                               placeholder="Medicine Name"
                             />
                         </TableCell>
@@ -281,7 +289,7 @@ export default function ReceivingPage() {
                               type="number"
                               defaultValue={item.quantity}
                               onChange={e => handleInputChange(record.id, item.id, 'quantity', e.target.value)}
-                              className="h-8 w-24 mx-auto"
+                              className="h-8 w-24 mx-auto print:border-none print:bg-transparent print:p-0"
                             />
                         </TableCell>
                         <TableCell className="text-right p-1">
@@ -289,12 +297,12 @@ export default function ReceivingPage() {
                               type="number"
                               defaultValue={item.price}
                               onChange={e => handleInputChange(record.id, item.id, 'price', e.target.value)}
-                              className="h-8 w-24 ml-auto text-right"
+                              className="h-8 w-24 ml-auto text-right print:border-none print:bg-transparent print:p-0"
                               prefix="PKR "
                             />
                         </TableCell>
                         <TableCell className="text-right">PKR {(item.price * item.quantity).toFixed(2)}</TableCell>
-                        <TableCell className="p-1">
+                        <TableCell className="p-1 no-print">
                           <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(record.id, item.id)}>
                               <Trash2 className="h-4 w-4 text-destructive" />
                           </Button>
@@ -303,7 +311,7 @@ export default function ReceivingPage() {
                     ))}
                   </TableBody>
                 </Table>
-                <div className="flex justify-end mt-4">
+                <div className="flex justify-end mt-4 no-print">
                    <Button variant="outline" size="sm" onClick={() => handleAddItem(record.id)}>
                       <PlusCircle className="mr-2 h-4 w-4" />
                       Add Item

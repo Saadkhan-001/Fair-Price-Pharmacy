@@ -168,7 +168,7 @@ export default function ReceivingPage() {
 
   return (
     <>
-    <div className="flex flex-1 flex-col space-y-4 p-4 md:p-8 pt-6 printable-area">
+    <div className="flex flex-1 flex-col space-y-4 p-4 md:p-8 pt-6">
       <div className="flex items-center justify-between no-print">
         <h2 className="text-3xl font-bold tracking-tight">Distribution Form</h2>
         <div className="flex items-center gap-2">
@@ -187,21 +187,21 @@ export default function ReceivingPage() {
         </div>
       </div>
       
-      <div className="space-y-6">
+      <div className="space-y-6 printable-area">
       {records.map(record => {
         const totalBill = record.items.reduce((acc, item) => acc + item.price * item.quantity, 0);
         return (
-          <Card key={record.id} className="printable-card">
+          <Card key={record.id} className="printable-card break-inside-avoid">
             <CardHeader>
               <CardTitle>Distribution Form</CardTitle>
               <CardDescription>Loadsheet for stock received from distributors.</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-                <Input className="no-print-input" defaultValue={record.distributor} placeholder="Distributor Name"/>
-                <Input className="no-print-input" defaultValue={record.date} placeholder="Date" type="date"/>
-                <Input className="no-print-input" defaultValue={record.phone} placeholder="Phone Number"/>
-                <Input className="no-print-input" defaultValue={record.distributedBy} placeholder="Distributed By"/>
+                <Input className="print:border-none print:p-0 print:bg-transparent" defaultValue={record.distributor} placeholder="Distributor Name"/>
+                <Input className="print:border-none print:p-0 print:bg-transparent" defaultValue={record.date} placeholder="Date" type="date"/>
+                <Input className="print:border-none print:p-0 print:bg-transparent" defaultValue={record.phone} placeholder="Phone Number"/>
+                <Input className="print:border-none print:p-0 print:bg-transparent" defaultValue={record.distributedBy} placeholder="Distributed By"/>
               </div>
               <Table>
                 <TableHeader>
@@ -221,7 +221,7 @@ export default function ReceivingPage() {
                             type="text"
                             defaultValue={item.medicine}
                             onChange={e => handleInputChange(record.id, item.id, 'medicine', e.target.value)}
-                            className="h-8 no-print-input"
+                            className="h-8 print:border-none print:p-0 print:bg-transparent"
                             placeholder="Medicine Name"
                           />
                       </TableCell>
@@ -230,7 +230,7 @@ export default function ReceivingPage() {
                             type="number"
                             defaultValue={item.quantity}
                             onChange={e => handleInputChange(record.id, item.id, 'quantity', e.target.value)}
-                            className="h-8 w-24 mx-auto no-print-input"
+                            className="h-8 w-24 mx-auto print:border-none print:p-0 print:bg-transparent"
                           />
                       </TableCell>
                       <TableCell className="text-right p-1">
@@ -238,7 +238,7 @@ export default function ReceivingPage() {
                             type="number"
                             defaultValue={item.price}
                             onChange={e => handleInputChange(record.id, item.id, 'price', e.target.value)}
-                            className="h-8 w-24 ml-auto text-right no-print-input"
+                            className="h-8 w-24 ml-auto text-right print:border-none print:p-0 print:bg-transparent"
                             prefix="PKR "
                           />
                       </TableCell>

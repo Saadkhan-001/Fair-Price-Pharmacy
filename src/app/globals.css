@@ -87,55 +87,21 @@
   }
 }
 
-@media print {
-  body {
-    visibility: hidden;
-  }
-  #print-content, #print-content * {
-    visibility: visible;
-  }
-  #print-content {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-  }
-  .no-print {
-      display: none !important;
-  }
-  @page {
-    size: 80mm auto;
-    margin: 2mm;
-  }
-}
-
-.printable-area {
-  display: none;
-}
-
-@media print {
-  .no-print {
-    display: none;
-  }
-  .printable-area {
-    display: block;
-  }
-}
-
 .print-only-content {
   position: absolute;
   left: -9999px;
   top: -9999px;
 }
 
-
 @media print {
   body * {
     visibility: hidden;
   }
+
   .printable-area, .printable-area * {
     visibility: visible;
   }
+  
   .printable-area {
     position: absolute;
     left: 0;
@@ -144,13 +110,17 @@
     height: auto;
     padding: 0;
     margin: 0;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
   }
-  .printable-card-content {
+
+  .printable-card {
     box-shadow: none !important;
     border: none !important;
   }
+
+  .no-print {
+    display: none !important;
+  }
+
   @page {
     size: 80mm auto;
     margin: 2mm;
