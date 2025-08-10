@@ -2,8 +2,8 @@
 
 'use client';
 
-import { useState, useMemo, useCallback, useRef } from 'react';
-import { Download, Search, Printer, Calendar as CalendarIcon } from 'lucide-react';
+import { useState, useMemo, useCallback } from 'react';
+import { Download, Search, Calendar as CalendarIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -28,21 +28,6 @@ export default function LoadsheetPage() {
   
   const [stockSearchTerm, setStockSearchTerm] = useState('');
   const [sehatCardSearchTerm, setSehatCardSearchTerm] = useState('');
-
-  const handlePrint = () => {
-    window.print();
-  };
-
-  const handlePrintCard = (cardId: string) => {
-     const cardElement = document.getElementById(cardId);
-     if(cardElement) {
-       const parent = cardElement.parentElement;
-       parent?.classList.add('printable-area');
-       window.print();
-       parent?.classList.remove('printable-area');
-     }
-  }
-
 
   // Memoized Data
   const filteredSalesData = useMemo(() => {
@@ -201,7 +186,6 @@ export default function LoadsheetPage() {
               </PopoverContent>
             </Popover>
             <div className="flex gap-2 w-full md:w-auto">
-                <Button variant="outline" className="w-full" onClick={handlePrint}><Printer className="mr-2 h-4 w-4" /> Print All</Button>
                 <Button variant="outline" className="w-full" onClick={handleExportAll}><Download className="mr-2 h-4 w-4" /> Export All</Button>
             </div>
         </CardContent>
@@ -224,9 +208,6 @@ export default function LoadsheetPage() {
                             onChange={(e) => setStockSearchTerm(e.target.value)}
                         />
                     </div>
-                    <Button onClick={() => handlePrintCard('stock-report-card')} variant="outline" className="w-full md:w-auto">
-                        <Printer className="mr-2 h-4 w-4" /> Print
-                    </Button>
                     <Button onClick={() => handleExport(
                         filteredStock.map((p, i) => ({'S.No': i + 1, 'Medicine': p.name, 'Sold': p.unitsSold, 'Manufacturer': p.manufacturer, 'Remaining': p.stock})), 
                         'stock-report', 
@@ -279,7 +260,6 @@ export default function LoadsheetPage() {
                 <CardDescription>Review sales data for the selected period.</CardDescription>
             </div>
             <div className="flex flex-col md:flex-row items-center gap-2 w-full md:w-auto no-print">
-                <Button onClick={() => handlePrintCard('sales-report-card')} variant="outline" className="w-full md:w-auto"><Printer className="mr-2 h-4 w-4" /> Print</Button>
                 <Button onClick={() => handleExport(
                     filteredSalesData.map((s, i) => ({'S.no': i + 1, 'Medicine': s.productName, 'Unit Sold': s.unitsSold, 'Total Sale Price': s.totalPrice, 'Remaining Stock': s.remainingStock, 'Date': format(parseISO(s.date), 'yyyy-MM-dd')})),
                     `sales-report-${format(globalDateRange.from || new Date(), 'yyyy-MM-dd')}-to-${format(globalDateRange.to || new Date(), 'yyyy-MM-dd')}`,
@@ -332,7 +312,6 @@ export default function LoadsheetPage() {
                 <CardDescription>Review sales data for wholesale customers for the selected period.</CardDescription>
             </div>
             <div className="flex flex-col md:flex-row items-center gap-2 w-full md:w-auto no-print">
-                <Button onClick={() => handlePrintCard('wholesale-report-card')} variant="outline" className="w-full md:w-auto"><Printer className="mr-2 h-4 w-4" /> Print</Button>
                 <Button onClick={() => handleExport(
                     filteredWholesale.map((r, i) => ({'S.NO': i + 1, 'Medicines': r.medicines, 'Units': r.units, 'Paid Amount': r.paidAmount, 'Remaining Amount': r.totalAmount - r.paidAmount, 'Bill #': r.billNumber, 'Received by': r.receivedBy, 'Billed to': r.billedTo, 'Date': r.date})),
                     'wholesale-report', 
@@ -397,9 +376,6 @@ export default function LoadsheetPage() {
                         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input placeholder="Search by name, CNIC, or bill number..." className="pl-8" value={sehatCardSearchTerm} onChange={e => setSehatCardSearchTerm(e.target.value)} />
                     </div>
-                    <Button variant="outline" onClick={() => handlePrintCard('sehat-card-report-card')}>
-                        <Printer className="mr-2 h-4 w-4" /> Print Report
-                    </Button>
                     <Button variant="outline" onClick={() => handleExport(
                         filteredSehatCardRecords.map((r, i) => ({ 'S.No': i + 1, 'Name': r.name, 'Phone Number': r.phoneNumber, 'CNIC Number': r.cnicNumber, 'Block': r.block, 'Sehat Card #': r.sehatCardNumber, 'Bill #': r.billNumber, 'Bill Amount': r.billAmount, 'Bill Date': r.billDate})),
                         'sehat-card-report',
@@ -460,7 +436,6 @@ export default function LoadsheetPage() {
                 </CardDescription>
             </div>
             <div className="flex items-center gap-2 no-print">
-                <Button onClick={() => handlePrintCard('expiry-report-card')} variant="outline"><Printer className="mr-2 h-4 w-4" /> Print Report</Button>
                 <Button onClick={() => handleExport(
                     expiryReportItems.map((item, index) => ({'S.NO': index + 1, 'Product': item.name, 'Stock': item.stock, 'Expiry Date': format(parseISO(item.expiryDate!), 'yyyy-MM-dd'), 'Days Left': differenceInDays(parseISO(item.expiryDate!), new Date())})),
                     'expiry-report',

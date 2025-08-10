@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { PlusCircle, Printer, Download, Upload, Search, Trash2, Pencil, AlertCircle } from 'lucide-react';
+import { PlusCircle, Download, Upload, Search, Trash2, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -11,7 +11,6 @@ import { useAppSettings } from '@/context/app-settings-context';
 import { differenceInDays, format, parseISO, isValid } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import * as XLSX from 'xlsx';
-import { PrintLabelsDialog } from '@/components/print-labels-dialog';
 import type { Product } from '@/lib/products';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -27,7 +26,6 @@ type FilterType = 'all' | 'inStock' | 'outOfStock' | 'lowStock' | 'shortExpiry';
 export default function InventoryPage() {
   const { settings, isLoaded, updateInventory } = useAppSettings();
   const [clientLoaded, setClientLoaded] = useState(false);
-  const [isPrintDialogOpen, setPrintDialogOpen] = useState(false);
   const [isAddDialogOpen, setAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setEditDialogOpen] = useState(false);
   const [productToEdit, setProductToEdit] = useState<Product | null>(null);
@@ -221,9 +219,6 @@ export default function InventoryPage() {
                 <input type="file" id="import-file" className="hidden" accept=".xlsx, .xls" onChange={handleImportFile} />
               </label>
             </Button>
-            <Button onClick={() => setPrintDialogOpen(true)} disabled={numSelected === 0}>
-              <Printer className="mr-2 h-4 w-4" /> Print Labels
-            </Button>
             <Button onClick={() => setAddDialogOpen(true)}>
               <PlusCircle className="mr-2 h-4 w-4" /> Add Product
             </Button>
@@ -391,11 +386,6 @@ export default function InventoryPage() {
           </Card>
         </Tabs>
       </div>
-      <PrintLabelsDialog 
-        isOpen={isPrintDialogOpen}
-        onOpenChange={setPrintDialogOpen}
-        products={filteredInventory.filter(p => selectedProducts[p.id])}
-      />
       {productToEdit && (
         <EditProductDialog
             isOpen={isEditDialogOpen}

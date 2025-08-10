@@ -9,14 +9,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { PaymentDialog, type BillData } from '@/components/payment-dialog';
+import { PaymentDialog } from '@/components/payment-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAppSettings } from '@/context/app-settings-context';
 import { AddProductDialog } from '@/components/add-product-dialog';
-import { useReactToPrint } from 'react-to-print';
-import { BillView } from '@/components/bill-view';
 
 export type OrderItem = Product & {
   quantity: number;
@@ -30,23 +28,6 @@ export default function POSPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const { toast } = useToast();
   const { settings, isLoaded } = useAppSettings();
-
-  // --- New state and logic for reliable printing ---
-  const [billToPrint, setBillToPrint] = useState<BillData | null>(null);
-  const printRef = useRef<HTMLDivElement>(null);
-
-  const handlePrint = useReactToPrint({
-    content: () => printRef.current,
-    onAfterPrint: () => setBillToPrint(null), // Clear the print state after printing
-  });
-
-  useEffect(() => {
-    if (billToPrint) {
-      handlePrint();
-    }
-  }, [billToPrint, handlePrint]);
-  // --- End of new logic ---
-
 
   useEffect(() => {
     if (isLoaded) {
@@ -319,15 +300,7 @@ export default function POSPage() {
         discount={discountAmount}
         order={order}
         onPaymentSuccess={handlePaymentSuccess}
-        onPrintRequest={setBillToPrint}
       />
-      
-      {/* This component is hidden and only used for printing */}
-      <div className="print-only-content">
-        <div ref={printRef}>
-          {billToPrint && <BillView {...billToPrint} />}
-        </div>
-      </div>
     </>
   );
 }

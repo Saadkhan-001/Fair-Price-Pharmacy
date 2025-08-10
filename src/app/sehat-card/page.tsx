@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { Printer, Search, Eye, Trash2, ChevronDown } from 'lucide-react';
+import { Search, Eye, Trash2, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -31,7 +31,6 @@ import {
 import { BlurredDialog, BlurredDialogContent, BlurredDialogHeader, BlurredDialogTitle } from '@/components/ui/blurred-dialog';
 import { Badge } from '@/components/ui/badge';
 import { format, parseISO } from 'date-fns';
-import { PrintTrigger } from '@/components/print-trigger';
 
 export default function SehatCardPage() {
   const { settings, setSettings } = useAppSettings();
@@ -199,16 +198,6 @@ export default function SehatCardPage() {
         <BlurredDialogContent className="max-w-3xl">
             <BlurredDialogHeader className="flex-row justify-between items-center">
                 <BlurredDialogTitle>Bill Preview</BlurredDialogTitle>
-                {recordToView && (
-                     <PrintTrigger
-                        trigger={
-                            <Button variant="outline">
-                                <Printer className="mr-2 h-4 w-4" /> Print
-                            </Button>
-                        }
-                        content={() => billRef.current}
-                    />
-                )}
             </BlurredDialogHeader>
             <div className="max-h-[70vh] overflow-y-auto p-1">
                  <div>

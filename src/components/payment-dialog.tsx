@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Eye, Printer } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BlurredDialog, BlurredDialogContent, BlurredDialogHeader, BlurredDialogTitle, BlurredDialogFooter } from '@/components/ui/blurred-dialog';
 import { Input } from './ui/input';
@@ -12,8 +12,6 @@ import type { OrderItem } from '@/app/page';
 import { useAppSettings, type BillSettings, type SehatCardPatientInfo } from '@/context/app-settings-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { ScrollArea } from './ui/scroll-area';
-import { useToast } from '@/hooks/use-toast';
-import { PrintTrigger } from './print-trigger';
 
 export type BillData = {
   order: OrderItem[];
@@ -39,7 +37,6 @@ interface PaymentDialogProps {
   discount: number;
   order: OrderItem[];
   onPaymentSuccess: () => void;
-  onPrintRequest: (billData: BillData) => void;
 }
 
 export type BillTemplateType = 'general' | 'sehatCard' | 'wholesale';
@@ -52,7 +49,7 @@ const initialSehatCardInfo: Omit<SehatCardPatientInfo, 'visitNumber'> = {
     sehatCardNumber: '',
 };
 
-export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, discount, order, onPaymentSuccess, onPrintRequest }: PaymentDialogProps) {
+export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, discount, order, onPaymentSuccess }: PaymentDialogProps) {
   const [paymentStatus, setPaymentStatus] = useState<'pending' | 'processing' | 'success'>('pending');
   const [paymentMethod, setPaymentMethod] = useState<string>('');
   const [cashierName, setCashierName] = useState<string>('');
@@ -60,17 +57,16 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   const [cashReceived, setCashReceived] = useState<number | null>(null);
   const [orderId, setOrderId] = useState('');
   const [isBillViewOpen, setIsBillViewOpen] = useState(false);
+  const [billDataForView, setBillDataForView] = useState<BillData | null>(null);
   
   // Sehat Card State
   const [sehatCardInfo, setSehatCardInfo] = useState(initialSehatCardInfo);
-  const [finalSehatCardInfo, setFinalSehatCardInfo] = useState<SehatCardPatientInfo | undefined>();
 
   // Wholesale State
   const [receivedBy, setReceivedBy] = useState('');
   const [billTo, setBillTo] = useState('');
 
   const { settings, setSettings, updateInventory, addSaleRecord } = useAppSettings();
-  const { toast } = useToast();
   
   const subtotal = order.reduce((acc, item) => acc + item.price * item.quantity, 0);
   const isWholesale = billTemplate === 'wholesale';
@@ -85,10 +81,10 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     setOrderId('');
     setBillTemplate('general');
     setSehatCardInfo(initialSehatCardInfo);
-    setFinalSehatCardInfo(undefined);
     setReceivedBy('');
     setBillTo('');
     setIsBillViewOpen(false);
+    setBillDataForView(null);
     if (settings.paymentMethods.length > 0) {
       setPaymentMethod(settings.paymentMethods[0]);
     }
@@ -106,33 +102,15 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
             setCashierName(settings.cashiers[0]);
         }
     } else {
-        // Reset state when dialog is closed
         resetLocalState();
     }
   }, [isOpen, settings.paymentMethods, settings.cashiers, paymentMethod, cashierName, resetLocalState]);
 
-  const billDataForView: BillData = {
-    order: order,
-    total: total,
-    discount: isSehatCard ? 0 : discount,
-    billSettings: settings[billTemplate],
-    orderId: orderId || finalOrderId,
-    paymentMethod: isSehatCard ? 'Sehat Card' : paymentMethod,
-    cashierName: cashierName,
-    sehatCardInfo: isSehatCard ? finalSehatCardInfo : undefined,
-    receivedBy: isWholesale ? receivedBy : undefined,
-    billTo: isWholesale ? billTo : undefined,
-    receivedAmount: isWholesale ? cashReceived ?? undefined : undefined,
-    remainingAmount: isWholesale ? remainingAmount : undefined,
-    templateType: billTemplate,
-  };
-
-
   const handlePayment = () => {
     setPaymentStatus('processing');
-    setOrderId(finalOrderId);
+    const currentOrderId = finalOrderId;
+    setOrderId(currentOrderId);
     
-    // Decrement stock
     const newInventory = [...settings.inventory];
     order.forEach(orderItem => {
         const productIndex = newInventory.findIndex(p => p.id === orderItem.id);
@@ -144,9 +122,8 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
 
     const customerName = isSehatCard ? sehatCardInfo.name : isWholesale ? billTo : 'Walk-in Customer';
 
-    // Record Sale
     addSaleRecord({
-        orderId: finalOrderId,
+        orderId: currentOrderId,
         date: new Date().toISOString(),
         items: order,
         subtotal: subtotal,
@@ -157,21 +134,20 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
         customerName: customerName,
     });
 
-
     const newSettings: any = { nextOrderNumber: settings.nextOrderNumber + 1 };
     
+    let finalSehatCardInfo: SehatCardPatientInfo | undefined;
     if (isSehatCard) {
         const newVisitId = `${settings.visitIdPrefix || 'V'}-${settings.nextVisitId}`;
-        const finalInfo = { ...sehatCardInfo, visitNumber: newVisitId };
-        setFinalSehatCardInfo(finalInfo);
+        finalSehatCardInfo = { ...sehatCardInfo, visitNumber: newVisitId };
         newSettings.nextVisitId = settings.nextVisitId + 1;
         newSettings.sehatCardRecords = [...settings.sehatCardRecords, {
-            name: finalInfo.name,
-            phoneNumber: finalInfo.phone,
-            cnicNumber: finalInfo.cnic,
-            block: finalInfo.block,
-            sehatCardNumber: finalInfo.sehatCardNumber,
-            billNumber: finalOrderId,
+            name: finalSehatCardInfo.name,
+            phoneNumber: finalSehatCardInfo.phone,
+            cnicNumber: finalSehatCardInfo.cnic,
+            block: finalSehatCardInfo.block,
+            sehatCardNumber: finalSehatCardInfo.sehatCardNumber,
+            billNumber: currentOrderId,
             billAmount: total,
             billDate: new Date().toISOString(),
             medicines: order.map(item => ({ name: item.name, price: item.price * item.quantity })),
@@ -184,7 +160,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
             units: order.reduce((acc, item) => acc + item.quantity, 0),
             totalAmount: total,
             paidAmount: cashReceived || 0,
-            billNumber: finalOrderId,
+            billNumber: currentOrderId,
             receivedBy: receivedBy,
             billedTo: billTo,
             date: new Date().toISOString(),
@@ -192,6 +168,22 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     }
     
     setSettings(newSettings);
+    
+    setBillDataForView({
+        order: order,
+        total: total,
+        discount: isSehatCard ? 0 : discount,
+        billSettings: settings[billTemplate],
+        orderId: currentOrderId,
+        paymentMethod: isSehatCard ? 'Sehat Card' : paymentMethod,
+        cashierName: cashierName,
+        sehatCardInfo: isSehatCard ? finalSehatCardInfo : undefined,
+        receivedBy: isWholesale ? receivedBy : undefined,
+        billTo: isWholesale ? billTo : undefined,
+        receivedAmount: isWholesale ? cashReceived ?? undefined : undefined,
+        remainingAmount: isWholesale ? remainingAmount : undefined,
+        templateType: billTemplate,
+    });
     
     setTimeout(() => {
       setPaymentStatus('success');
@@ -246,10 +238,11 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     if (isWholesale && !billTo) return true;
     return false;
   }
-
-  const handlePrintRequest = () => {
-      onPrintRequest(billDataForView);
-      setIsBillViewOpen(false); // Close the preview dialog
+  
+  const handleViewBill = () => {
+      if(billDataForView){
+        setIsBillViewOpen(true)
+      }
   }
   
 
@@ -345,7 +338,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                     </Button>
                 ) : paymentStatus === 'success' ? (
                     <div className="flex w-full space-x-4">
-                        <Button variant="outline" className="w-full" onClick={() => setIsBillViewOpen(true)}>
+                        <Button variant="outline" className="w-full" onClick={handleViewBill}>
                             <Eye className="mr-2 h-4 w-4" /> View Bill
                         </Button>
                         <Button className="w-full" onClick={handleNewSale}>New Sale</Button>
@@ -355,17 +348,13 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
       </BlurredDialogContent>
     </BlurredDialog>
 
-    {/* Bill Preview Dialog */}
     <BlurredDialog open={isBillViewOpen} onOpenChange={setIsBillViewOpen}>
       <BlurredDialogContent className="max-w-xs p-2">
           <BlurredDialogHeader className="flex flex-row justify-between items-center p-4">
               <BlurredDialogTitle>Bill Preview</BlurredDialogTitle>
-                <Button variant="outline" size="sm" onClick={handlePrintRequest}>
-                    <Printer className="mr-2 h-4 w-4" /> Print
-                </Button>
           </BlurredDialogHeader>
           <div className="max-h-[70vh] overflow-y-auto">
-            <BillView {...billDataForView} />
+            {billDataForView && <BillView {...billDataForView} />}
           </div>
       </BlurredDialogContent>
     </BlurredDialog>

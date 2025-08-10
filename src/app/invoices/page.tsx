@@ -2,7 +2,7 @@
 'use client';
 
 import React, { useState, useMemo, useCallback, useRef } from 'react';
-import { Download, Calendar as CalendarIcon, ChevronDown, Eye, Printer, Trash2 } from 'lucide-react';
+import { Download, Calendar as CalendarIcon, ChevronDown, Eye, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -31,8 +31,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import { AccessKeyDialog } from '@/components/access-key-dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { PrintTrigger } from '@/components/print-trigger';
-
 
 export default function SalesPage() {
   const { settings, deleteSalesRecords } = useAppSettings();
@@ -307,14 +305,6 @@ export default function SalesPage() {
         <BlurredDialogContent className="max-w-xs p-2">
             <BlurredDialogHeader className="flex flex-row justify-between items-center p-4">
                 <BlurredDialogTitle>Bill Preview</BlurredDialogTitle>
-                <PrintTrigger
-                    trigger={
-                        <Button variant="outline" size="sm">
-                            <Printer className="mr-2 h-4 w-4" /> Print
-                        </Button>
-                    }
-                    content={() => billRef.current}
-                />
             </BlurredDialogHeader>
             <div className="max-h-[70vh] overflow-y-auto">
                 {recordToView && (() => {

@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useRef, Component } from 'react';
-import { PlusCircle, Printer, Upload, Trash2, MoreHorizontal } from 'lucide-react';
+import { PlusCircle, Upload, Trash2, MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -26,9 +26,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { PrintTrigger } from '@/components/print-trigger';
 
 
 type ReceivedStock = {
@@ -62,64 +60,10 @@ const initialRecords: DistributionRecord[] = [
 ];
 
 
-class PrintableCard extends Component<{ record: DistributionRecord }> {
-  render() {
-    const { record } = this.props;
-    const totalBill = record.items.reduce((acc, item) => acc + item.price * item.quantity, 0);
-    return (
-       <Card className="printable-card-content w-[80mm] p-2 bg-white text-black font-mono text-xs">
-            <CardHeader className="p-0 text-center mb-2">
-              <CardTitle className="text-base font-bold">Distribution Form</CardTitle>
-              <CardDescription className="text-xs">Stock Received</CardDescription>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="grid grid-cols-2 gap-x-2 mb-2">
-                <div className="font-medium">Distributor: {record.distributor}</div>
-                <div className="font-medium">Date: {record.date}</div>
-                <div className="font-medium">Phone: {record.phone}</div>
-                <div className="font-medium">Distributed By: {record.distributedBy}</div>
-              </div>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="h-auto p-1">Medicine</TableHead>
-                    <TableHead className="h-auto p-1 text-center">Qty</TableHead>
-                    <TableHead className="h-auto p-1 text-right">Price</TableHead>
-                    <TableHead className="h-auto p-1 text-right">Subtotal</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {record.items.map((item) => (
-                    <TableRow key={item.id}>
-                      <TableCell className="font-medium p-1">{item.medicine}</TableCell>
-                      <TableCell className="text-center p-1">{item.quantity}</TableCell>
-                      <TableCell className="text-right p-1">{item.price.toFixed(2)}</TableCell>
-                      <TableCell className="text-right p-1">{(item.price * item.quantity).toFixed(2)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              <div className="flex justify-between items-center mt-4 border-t border-black pt-2">
-                <div className="text-base font-bold">Total: PKR {totalBill.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-              </div>
-               <div className="w-full mt-8">
-                  <p className="text-center pt-8 border-t border-black">____________________</p>
-                  <p className="text-center text-sm font-medium">Manager's Signature</p>
-                </div>
-            </CardContent>
-          </Card>
-    );
-  }
-}
-
-
 export default function ReceivingPage() {
   const [records, setRecords] = useState<DistributionRecord[]>(initialRecords);
   const { toast } = useToast();
   const { updateInventory, settings } = useAppSettings();
-  const printRefs = useRef<Record<string, React.ReactInstance | null>>({});
-  const allRecordsRef = useRef<HTMLDivElement>(null);
-
 
   const handleDeleteRecord = (recordId: string) => {
     setRecords(prevRecords => prevRecords.filter(record => record.id !== recordId));
@@ -257,14 +201,6 @@ export default function ReceivingPage() {
                 <input type="file" id="import-file" className="hidden" accept=".xlsx, .xls" onChange={handleImport} />
               </label>
             </Button>
-             <PrintTrigger
-                trigger={
-                    <Button variant="outline">
-                        <Printer className="mr-2 h-4 w-4" /> Print All
-                    </Button>
-                }
-                content={() => allRecordsRef.current}
-             />
         </div>
       </div>
       
@@ -288,14 +224,6 @@ export default function ReceivingPage() {
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                            <PrintTrigger
-                              trigger={
-                                  <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
-                                      <Printer className="mr-2 h-4 w-4"/> Print
-                                  </DropdownMenuItem>
-                              }
-                              content={() => printRefs.current[record.id]}
-                            />
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
                                 <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">
@@ -390,17 +318,6 @@ export default function ReceivingPage() {
         )
       })}
       </div>
-    </div>
-    
-    <div className="print-only-content">
-       <div ref={allRecordsRef}>
-         {records.map(record => <PrintableCard key={`print-all-${record.id}`} record={record} />)}
-       </div>
-       {records.map(record => (
-          <div key={`print-single-${record.id}`} ref={(el) => (printRefs.current[record.id] = el)}>
-             <PrintableCard record={record} />
-          </div>
-        ))}
     </div>
     </>
   );
