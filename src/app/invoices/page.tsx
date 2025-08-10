@@ -16,7 +16,7 @@ import type { SalesRecord } from '@/context/app-settings-context';
 import * as XLSX from 'xlsx';
 import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { BlurredDialog, BlurredDialogContent, BlurredDialogHeader, BlurredDialogTitle } from '@/components/ui/blurred-dialog';
 import { BillView } from '@/components/bill-view';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -318,14 +318,14 @@ export default function SalesPage() {
         </CardContent>
       </Card>
     </div>
-    <Dialog open={!!recordToView} onOpenChange={(open) => !open && setRecordToView(null)}>
-        <DialogContent className="max-w-xs p-2">
-            <DialogHeader className="flex flex-row justify-between items-center p-4">
-                <DialogTitle>Bill Preview</DialogTitle>
+    <BlurredDialog open={!!recordToView} onOpenChange={(open) => !open && setRecordToView(null)}>
+        <BlurredDialogContent className="max-w-xs p-2">
+            <BlurredDialogHeader className="flex flex-row justify-between items-center p-4">
+                <BlurredDialogTitle>Bill Preview</BlurredDialogTitle>
                 <Button variant="outline" size="sm" onClick={handlePrint}>
                     <Printer className="mr-2 h-4 w-4" /> Print
                 </Button>
-            </DialogHeader>
+            </BlurredDialogHeader>
             <div className="max-h-[70vh] overflow-y-auto">
                 {/* This div is only for on-screen preview. A separate div is used for printing. */}
                 {recordToView && (() => {
@@ -345,8 +345,8 @@ export default function SalesPage() {
                     );
                 })()}
             </div>
-        </DialogContent>
-    </Dialog>
+        </BlurredDialogContent>
+    </BlurredDialog>
 
     {/* This is the hidden div that will be targeted for printing */}
     {recordToView && (

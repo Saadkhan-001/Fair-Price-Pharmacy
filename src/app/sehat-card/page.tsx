@@ -28,7 +28,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { BlurredDialog, BlurredDialogContent, BlurredDialogHeader, BlurredDialogTitle } from '@/components/ui/blurred-dialog';
 import { Badge } from '@/components/ui/badge';
 import { format, parseISO } from 'date-fns';
 
@@ -199,22 +199,22 @@ export default function SehatCardPage() {
       </div>
       
       {/* View Dialog */}
-      <Dialog open={!!recordToView} onOpenChange={(open) => !open && setRecordToView(null)}>
-        <DialogContent className="max-w-3xl">
-            <DialogHeader className="flex-row justify-between items-center no-print">
-                <DialogTitle>Bill Preview</DialogTitle>
+      <BlurredDialog open={!!recordToView} onOpenChange={(open) => !open && setRecordToView(null)}>
+        <BlurredDialogContent className="max-w-3xl">
+            <BlurredDialogHeader className="flex-row justify-between items-center no-print">
+                <BlurredDialogTitle>Bill Preview</BlurredDialogTitle>
                 {recordToView && (
                     <Button variant="outline" onClick={handlePrint}>
                         <Printer className="mr-2 h-4 w-4" />
                         Print
                     </Button>
                 )}
-            </DialogHeader>
+            </BlurredDialogHeader>
             <div className="max-h-[70vh] overflow-y-auto p-1">
                  {recordToView && <SehatCardBill record={recordToView} />}
             </div>
-        </DialogContent>
-      </Dialog>
+        </BlurredDialogContent>
+      </BlurredDialog>
       
       {/* Hidden div for printing */}
       {recordToView && (

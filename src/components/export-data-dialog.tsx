@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { BlurredDialog, BlurredDialogContent, BlurredDialogHeader, BlurredDialogTitle, BlurredDialogDescription, BlurredDialogFooter } from '@/components/ui/blurred-dialog';
 import { useAppSettings } from '@/context/app-settings-context';
 import { useToast } from '@/hooks/use-toast';
 import { Calendar } from './ui/calendar';
@@ -75,14 +75,14 @@ export function ExportDataDialog({ isOpen, onOpenChange }: ExportDataDialogProps
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Export Application Data</DialogTitle>
-          <DialogDescription>
+    <BlurredDialog open={isOpen} onOpenChange={onOpenChange}>
+      <BlurredDialogContent className="sm:max-w-md">
+        <BlurredDialogHeader>
+          <BlurredDialogTitle>Export Application Data</BlurredDialogTitle>
+          <BlurredDialogDescription>
             Select a date range to filter transactional records. All settings and product data will be included regardless of the date range.
-          </DialogDescription>
-        </DialogHeader>
+          </BlurredDialogDescription>
+        </BlurredDialogHeader>
         <div className="py-4 flex justify-center">
             <Popover>
               <PopoverTrigger asChild>
@@ -96,15 +96,15 @@ export function ExportDataDialog({ isOpen, onOpenChange }: ExportDataDialogProps
               </PopoverContent>
             </Popover>
         </div>
-        <DialogFooter>
+        <BlurredDialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
           <Button type="button" onClick={handleExport} disabled={!dateRange?.from || !dateRange?.to}>
             Download Backup
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </BlurredDialogFooter>
+      </BlurredDialogContent>
+    </BlurredDialog>
   );
 }

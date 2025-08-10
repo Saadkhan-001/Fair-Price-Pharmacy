@@ -4,7 +4,7 @@
 import { useState, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { BlurredDialog, BlurredDialogContent, BlurredDialogFooter, BlurredDialogHeader, BlurredDialogTitle, BlurredDialogDescription } from '@/components/ui/blurred-dialog';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -55,8 +55,8 @@ export function PrintLabelsDialog({ isOpen, onOpenChange, products }: PrintLabel
   const productsToPrint = products.filter(p => selectedProducts[p.id]);
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl no-print">
+    <BlurredDialog open={isOpen} onOpenChange={onOpenChange}>
+      <BlurredDialogContent className="max-w-4xl no-print">
          <style>{`
             @media print {
                 body > div:not(.printable-labels-container) {
@@ -76,12 +76,12 @@ export function PrintLabelsDialog({ isOpen, onOpenChange, products }: PrintLabel
                 }
             }
         `}</style>
-        <DialogHeader>
-          <DialogTitle>Print Product Labels</DialogTitle>
-          <DialogDescription>
+        <BlurredDialogHeader>
+          <BlurredDialogTitle>Print Product Labels</BlurredDialogTitle>
+          <BlurredDialogDescription>
             Select the products you want to print labels for. The labels will be formatted for printing.
-          </DialogDescription>
-        </DialogHeader>
+          </BlurredDialogDescription>
+        </BlurredDialogHeader>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-h-[60vh]">
             <div className="flex flex-col gap-4">
@@ -128,17 +128,17 @@ export function PrintLabelsDialog({ isOpen, onOpenChange, products }: PrintLabel
             </div>
         </div>
 
-        <DialogFooter>
+        <BlurredDialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button onClick={handlePrint} disabled={productsToPrint.length === 0}>Print {productsToPrint.length} Label(s)</Button>
-        </DialogFooter>
-      </DialogContent>
+        </BlurredDialogFooter>
+      </BlurredDialogContent>
       {/* This div is for printing only */}
       <div className="printable-labels-container hidden">
          <div className="grid grid-cols-3 gap-2">
             {productsToPrint.map(product => <ProductLabel key={`print-${product.id}`} product={product} />)}
         </div>
       </div>
-    </Dialog>
+    </BlurredDialog>
   );
 }

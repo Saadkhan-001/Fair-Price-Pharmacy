@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { BlurredDialog, BlurredDialogContent, BlurredDialogHeader, BlurredDialogTitle, BlurredDialogFooter, BlurredDialogDescription } from '@/components/ui/blurred-dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
@@ -71,14 +71,14 @@ export function EditProductDialog({ isOpen, onOpenChange, product }: EditProduct
     };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px]">
-        <DialogHeader>
-          <DialogTitle>Edit Product</DialogTitle>
-          <DialogDescription>
+    <BlurredDialog open={isOpen} onOpenChange={onOpenChange}>
+      <BlurredDialogContent className="sm:max-w-[480px]">
+        <BlurredDialogHeader>
+          <BlurredDialogTitle>Edit Product</BlurredDialogTitle>
+          <BlurredDialogDescription>
             Update the details for {product.name}. Click save when you're done.
-          </DialogDescription>
-        </DialogHeader>
+          </BlurredDialogDescription>
+        </BlurredDialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
             <FormField
@@ -207,13 +207,13 @@ export function EditProductDialog({ isOpen, onOpenChange, product }: EditProduct
                 </FormItem>
               )}
             />
-            <DialogFooter>
+            <BlurredDialogFooter>
                 <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
                 <Button type="submit">Save Changes</Button>
-            </DialogFooter>
+            </BlurredDialogFooter>
           </form>
         </Form>
-      </DialogContent>
-    </Dialog>
+      </BlurredDialogContent>
+    </BlurredDialog>
   );
 }

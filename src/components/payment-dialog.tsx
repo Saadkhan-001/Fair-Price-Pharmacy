@@ -4,7 +4,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { BlurredDialog, BlurredDialogContent, BlurredDialogHeader, BlurredDialogTitle, BlurredDialogFooter } from '@/components/ui/blurred-dialog';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { BillView } from './bill-view';
@@ -224,13 +224,13 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   }
   
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[425px]">
-            <DialogHeader>
-              <DialogTitle className="text-2xl">
+    <BlurredDialog open={isOpen} onOpenChange={onOpenChange}>
+      <BlurredDialogContent className="max-w-[425px]">
+            <BlurredDialogHeader>
+              <BlurredDialogTitle className="text-2xl">
                 Payment
-              </DialogTitle>
-            </DialogHeader>
+              </BlurredDialogTitle>
+            </BlurredDialogHeader>
             <div className="py-4 space-y-4 max-h-[70vh] overflow-y-auto px-1">
                 <div className="text-center px-6">
                     <p className="text-muted-foreground">Total Amount Due</p>
@@ -299,7 +299,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                 </div>
                 </ScrollArea>
             </div>
-            <DialogFooter>
+            <BlurredDialogFooter>
                 {paymentStatus === 'pending' ? (
                     <Button className="w-full text-lg py-6" onClick={handlePayment} disabled={isActionDisabled()}>
                         {paymentStatus === 'processing' ? 'Processing...' : `Finalize Payment`}
@@ -312,7 +312,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                         <Button className="w-full" onClick={handleNewSale}>New Sale</Button>
                     </div>
                 ) : null}
-            </DialogFooter>
+            </BlurredDialogFooter>
             
             {/* Hidden div for printing */}
             {paymentStatus === 'success' && (
@@ -334,7 +334,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
                   />
               </div>
             )}
-      </DialogContent>
-    </Dialog>
+      </BlurredDialogContent>
+    </BlurredDialog>
   );
 }

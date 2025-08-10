@@ -12,7 +12,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { BlurredDialog, BlurredDialogContent, BlurredDialogDescription, BlurredDialogFooter, BlurredDialogHeader, BlurredDialogTitle, BlurredDialogTrigger } from '@/components/ui/blurred-dialog';
 import { Label } from '@/components/ui/label';
 import Image from 'next/image';
 import { PaymentDialog } from '@/components/payment-dialog';
@@ -178,28 +178,28 @@ export default function SurgicalSetsPage() {
       <div className="lg:col-span-2 flex flex-col">
           <header className="mb-4 flex justify-between items-center">
             <h2 className="text-3xl font-bold tracking-tight">Surgical Sets</h2>
-             <Dialog>
-                <DialogTrigger asChild>
+             <BlurredDialog>
+                <BlurredDialogTrigger asChild>
                     <Button>
                         <PlusCircle className="mr-2 h-4 w-4" /> Add New Set
                     </Button>
-                </DialogTrigger>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Create New Surgical Set</DialogTitle>
-                        <DialogDescription>Enter the name for the new set. You can add items after creating it.</DialogDescription>
-                    </DialogHeader>
+                </BlurredDialogTrigger>
+                <BlurredDialogContent>
+                    <BlurredDialogHeader>
+                        <BlurredDialogTitle>Create New Surgical Set</BlurredDialogTitle>
+                        <BlurredDialogDescription>Enter the name for the new set. You can add items after creating it.</BlurredDialogDescription>
+                    </BlurredDialogHeader>
                     <div className="grid gap-4 py-4">
                         <div className="grid grid-cols-4 items-center gap-4">
                             <Label htmlFor="new-set-name" className="text-right">Set Name</Label>
                             <Input id="new-set-name" value={newSetName} onChange={e => setNewSetName(e.target.value)} className="col-span-3" placeholder="e.g., Orthopedic Set" />
                         </div>
                     </div>
-                    <DialogFooter>
+                    <BlurredDialogFooter>
                         <Button type="submit" onClick={handleAddSet}>Create Set</Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+                    </BlurredDialogFooter>
+                </BlurredDialogContent>
+            </BlurredDialog>
           </header>
           <ScrollArea className="flex-1">
           <Accordion type="single" collapsible className="w-full">

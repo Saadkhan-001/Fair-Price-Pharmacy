@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { BlurredDialog, BlurredDialogContent, BlurredDialogDescription, BlurredDialogFooter, BlurredDialogHeader, BlurredDialogTitle } from '@/components/ui/blurred-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAppSettings } from '@/context/app-settings-context';
 import { useToast } from '@/hooks/use-toast';
@@ -113,14 +113,14 @@ export function MapImportDialog({ isOpen, onOpenChange, fileData }: MapImportDia
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Map Spreadsheet Columns</DialogTitle>
-          <DialogDescription>
+    <BlurredDialog open={isOpen} onOpenChange={onOpenChange}>
+      <BlurredDialogContent className="sm:max-w-lg">
+        <BlurredDialogHeader>
+          <BlurredDialogTitle>Map Spreadsheet Columns</BlurredDialogTitle>
+          <BlurredDialogDescription>
             Match the columns from your file to the application fields. Required fields are marked with an asterisk.
-          </DialogDescription>
-        </DialogHeader>
+          </BlurredDialogDescription>
+        </BlurredDialogHeader>
         <div className="space-y-4 py-4 max-h-[60vh] overflow-y-auto">
           {APP_FIELDS.map(field => (
             <div key={field} className="grid grid-cols-2 items-center gap-4">
@@ -145,11 +145,11 @@ export function MapImportDialog({ isOpen, onOpenChange, fileData }: MapImportDia
             </div>
           ))}
         </div>
-        <DialogFooter>
+        <BlurredDialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
           <Button onClick={handleImport}>Import Data</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </BlurredDialogFooter>
+      </BlurredDialogContent>
+    </BlurredDialog>
   );
 }
