@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Eye } from 'lucide-react';
+import { Eye, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BlurredDialog, BlurredDialogContent, BlurredDialogHeader, BlurredDialogTitle, BlurredDialogFooter } from '@/components/ui/blurred-dialog';
 import { Input } from './ui/input';
@@ -12,6 +12,8 @@ import type { OrderItem } from '@/app/page';
 import { useAppSettings, type BillSettings, type SehatCardPatientInfo } from '@/context/app-settings-context';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { ScrollArea } from './ui/scroll-area';
+import { PrintTrigger } from './print-trigger';
+
 
 export type BillData = {
   order: OrderItem[];
@@ -58,6 +60,7 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
   const [orderId, setOrderId] = useState('');
   const [isBillViewOpen, setIsBillViewOpen] = useState(false);
   const [billDataForView, setBillDataForView] = useState<BillData | null>(null);
+  const billRef = useRef<HTMLDivElement>(null);
   
   // Sehat Card State
   const [sehatCardInfo, setSehatCardInfo] = useState(initialSehatCardInfo);
@@ -349,12 +352,23 @@ export function PaymentDialog({ isOpen, onOpenChange, total: initialTotal, disco
     </BlurredDialog>
 
     <BlurredDialog open={isBillViewOpen} onOpenChange={setIsBillViewOpen}>
-      <BlurredDialogContent className="max-w-xs p-2">
+      <BlurredDialogContent className="max-w-xs p-0">
           <BlurredDialogHeader className="flex flex-row justify-between items-center p-4">
               <BlurredDialogTitle>Bill Preview</BlurredDialogTitle>
+              <PrintTrigger
+                trigger={
+                  <Button variant="outline" size="sm">
+                    <Printer className="mr-2 h-4 w-4" />
+                    Print
+                  </Button>
+                }
+                content={() => billRef.current}
+              />
           </BlurredDialogHeader>
-          <div className="max-h-[70vh] overflow-y-auto">
-            {billDataForView && <BillView {...billDataForView} />}
+          <div className="max-h-[70vh] overflow-y-auto px-2 pb-2">
+            <div ref={billRef}>
+                {billDataForView && <BillView {...billDataForView} />}
+            </div>
           </div>
       </BlurredDialogContent>
     </BlurredDialog>
