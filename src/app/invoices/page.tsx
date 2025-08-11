@@ -1,8 +1,8 @@
 
 'use client';
 
-import React, { useState, useMemo, useCallback, useRef } from 'react';
-import { Download, Calendar as CalendarIcon, ChevronDown, Eye, Trash2 } from 'lucide-react';
+import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import { Download, Calendar as CalendarIcon, ChevronDown, Eye, Trash2, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -122,6 +122,10 @@ export default function SalesPage() {
   const handleViewBill = (sale: SalesRecord) => {
     setRecordToView(sale);
   };
+  
+  const handlePrintBill = () => {
+    window.print();
+  }
 
   const getBillSettingsForSale = (sale: SalesRecord) => {
     if (sale.paymentMethod === 'Sehat Card') {
@@ -305,6 +309,9 @@ export default function SalesPage() {
         <BlurredDialogContent className="max-w-xs p-2">
             <BlurredDialogHeader className="flex flex-row justify-between items-center p-4">
                 <BlurredDialogTitle>Bill Preview</BlurredDialogTitle>
+                <Button variant="outline" size="sm" onClick={handlePrintBill}>
+                  <Printer className="mr-2 h-4 w-4" /> Print
+                </Button>
             </BlurredDialogHeader>
             <div className="max-h-[70vh] overflow-y-auto">
                 {recordToView && (() => {
