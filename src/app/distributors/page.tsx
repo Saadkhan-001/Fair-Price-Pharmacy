@@ -1,15 +1,14 @@
 
 'use client';
 
-import { useState, useRef, Component } from 'react';
-import { PlusCircle, Upload, Trash2, MoreHorizontal, Printer } from 'lucide-react';
+import { useState } from 'react';
+import { PlusCircle, Upload, Trash2, MoreHorizontal, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useAppSettings } from '@/context/app-settings-context';
-import type { Product } from '@/lib/products';
 import * as XLSX from 'xlsx';
 import {
   DropdownMenu,
@@ -26,9 +25,11 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import Image from 'next/image';
+import { format } from 'date-fns';
 
 type ReceivedStock = {
   id: string;
@@ -64,10 +65,88 @@ const initialRecords: DistributionRecord[] = [
 export default function ReceivingPage() {
   const [records, setRecords] = useState<DistributionRecord[]>(initialRecords);
   const { toast } = useToast();
-  const { updateInventory, settings } = useAppSettings();
+  const { settings } = useAppSettings();
 
-  const handlePrint = () => {
-    window.print();
+  const handleExportPdf = async () => {
+    const doc = new jsPDF();
+    let isFirstPage = true;
+
+    for (const record of records) {
+        if (!isFirstPage) {
+            doc.addPage();
+        }
+        
+        // Header
+        if (settings.general.logoUrl) {
+            try {
+                const response = await fetch(settings.general.logoUrl);
+                const blob = await response.blob();
+                const reader = new FileReader();
+                await new Promise<void>(resolve => {
+                    reader.onload = () => {
+                        doc.addImage(reader.result as string, 'PNG', 15, 10, 20, 20);
+                        resolve();
+                    };
+                    reader.onerror = () => resolve(); // continue even if image fails
+                    reader.readAsDataURL(blob);
+                });
+            } catch (e) { console.error("Error loading logo for PDF", e); }
+        }
+        
+        doc.setFontSize(20).text(settings.general.storeName, 40, 18);
+        doc.setFontSize(10).text(settings.general.address, 40, 24);
+        doc.setFontSize(10).text(settings.general.phone, 40, 29);
+        doc.setFontSize(16).text('Distribution Form', 14, 45);
+
+        // Record Details
+        const details = [
+            ['Distributor:', record.distributor],
+            ['Date:', format(new Date(record.date), 'PPP')],
+            ['Phone:', record.phone],
+            ['Distributed By:', record.distributedBy]
+        ];
+        autoTable(doc, {
+            body: details,
+            startY: 50,
+            theme: 'plain',
+            styles: { fontSize: 10 },
+            columnStyles: { 0: { fontStyle: 'bold' } },
+        });
+
+        // Items Table
+        const tableBody = record.items.map(item => [
+            item.medicine,
+            item.quantity,
+            `PKR ${item.price.toFixed(2)}`,
+            `PKR ${(item.price * item.quantity).toFixed(2)}`
+        ]);
+        const totalBill = record.items.reduce((acc, item) => acc + item.price * item.quantity, 0);
+        tableBody.push(['', '', 'Total Bill:', `PKR ${totalBill.toFixed(2)}`]);
+
+        autoTable(doc, {
+            head: [['Medicine', 'Quantity', 'Price', 'Subtotal']],
+            body: tableBody,
+            startY: (doc as any).lastAutoTable.finalY + 2,
+            theme: 'grid',
+            headStyles: { fillColor: [65, 65, 65] },
+            didDrawCell: (data) => {
+                if (data.row.index === tableBody.length - 1) {
+                    doc.setFont(undefined, 'bold');
+                }
+            },
+        });
+        
+        // Signature
+        const finalY = (doc as any).lastAutoTable.finalY;
+        doc.setFontSize(10);
+        doc.text('____________________', 150, finalY + 20);
+        doc.text("Manager's Signature", 152, finalY + 25);
+        
+        isFirstPage = false;
+    }
+
+    doc.save(`Aura-POS-Distribution-Forms-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+    toast({ title: 'Success', description: 'Distribution forms exported as a PDF.' });
   };
 
   const handleDeleteRecord = (recordId: string) => {
@@ -169,7 +248,6 @@ export default function ReceivingPage() {
           });
 
           if (updatedCount > 0) {
-            updateInventory(newInventory);
             toast({
               title: 'Import Successful',
               description: `${updatedCount} products have been updated in the inventory.`,
@@ -206,8 +284,8 @@ export default function ReceivingPage() {
                 <input type="file" id="import-file" className="hidden" accept=".xlsx, .xls" onChange={handleImport} />
               </label>
             </Button>
-             <Button variant="outline" onClick={handlePrint}>
-              <Printer className="mr-2 h-4 w-4" /> Print All
+             <Button variant="outline" onClick={handleExportPdf}>
+              <Download className="mr-2 h-4 w-4" /> Download PDF
             </Button>
         </div>
       </div>
@@ -319,6 +397,10 @@ export default function ReceivingPage() {
                 </div>
                 <div className="flex justify-between items-center mt-6">
                   <div className="text-lg font-bold">Total Bill: PKR {totalBill.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                  <div className="w-1/4 signature-area hidden print:block">
+                    <p className="text-center">____________________</p>
+                    <p className="text-center text-sm font-medium">Manager's Signature</p>
+                  </div>
                 </div>
               </CardContent>
             </Card>

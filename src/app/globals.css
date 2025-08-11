@@ -126,7 +126,11 @@
     border: none !important;
     box-shadow: none !important;
     page-break-inside: avoid;
-    page-break-after: always;
+    padding: 0 !important;
+  }
+  
+  .printable-card:not(:first-child) {
+     page-break-before: always;
   }
 
   .printable-card .card-header, .printable-card .card-content {
@@ -150,4 +154,9 @@
     size: auto;
     margin: 1cm;
   }
+  
+  .printable-card .signature-area {
+    display: block !important;
+  }
 }
+
