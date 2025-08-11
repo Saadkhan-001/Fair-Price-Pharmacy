@@ -124,10 +124,13 @@
   
   .printable-card {
     display: none;
-    border: 1px solid #ccc;
-    box-shadow: none;
-    break-inside: avoid;
-    page-break-inside: avoid;
+    border: none !important;
+    box-shadow: none !important;
+    page-break-after: always; /* Ensure each report is on a new page */
+  }
+
+  .printable-card .card-header, .printable-card .card-content {
+      padding: 0 !important;
   }
   
   .printing-all .printable-card,
