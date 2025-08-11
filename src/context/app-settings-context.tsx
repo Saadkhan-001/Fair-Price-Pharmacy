@@ -5,6 +5,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import { products as initialProducts, type Product } from '@/lib/products';
 import type { OrderItem } from '@/app/page';
 import { differenceInWeeks, parseISO } from 'date-fns';
+import type { DateRange } from 'react-day-picker';
 
 export interface SehatCardPatientInfo {
   name: string;
@@ -230,7 +231,7 @@ interface AppSettingsContextType {
     addReturnRecord: (record: Omit<ReturnRecord, 'id'>, originalSale: SalesRecord, refundedAmount: number) => void;
     isLoaded: boolean;
     loadAllSettings: (newSettings: AppSettings) => void;
-    clearOldData: () => void;
+    clearDataByRange: (range: DateRange) => void;
     addInvoice: (invoice: InvoiceRecord) => void;
 }
 
@@ -395,33 +396,34 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
         return updatedSettings;
     });
   };
-
-  const clearOldData = () => {
-    setSettingsState(prevSettings => {
-        const now = new Date();
-        const oneWeekAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
-
-        const filterByDate = (record: { date?: string; billDate?: string; }) => {
-            const recordDateStr = record.date || record.billDate;
-            if (!recordDateStr) return true; // Keep records without a date
-            const recordDate = parseISO(recordDateStr);
-            return recordDate >= oneWeekAgo;
-        };
-
-        const updatedSettings = {
-            ...prevSettings,
-            sales: prevSettings.sales.filter(filterByDate),
-            returns: prevSettings.returns.filter(filterByDate),
-            sehatCardRecords: prevSettings.sehatCardRecords.filter(filterByDate),
-            wholesaleRecords: prevSettings.wholesaleRecords.filter(filterByDate),
-            distributionRecords: prevSettings.distributionRecords.filter(filterByDate),
-        };
-
-        persistSettings(updatedSettings);
-        return updatedSettings;
-    });
-  };
   
+  const clearDataByRange = (range: DateRange) => {
+      if (!range.from || !range.to) return;
+
+      const from = new Date(range.from.setHours(0, 0, 0, 0));
+      const to = new Date(range.to.setHours(23, 59, 59, 999));
+      
+      const isOutsideRange = (record: { date?: string; billDate?: string; }) => {
+          const recordDateStr = record.date || record.billDate;
+          if (!recordDateStr) return true; // Keep records without a date
+          const recordDate = parseISO(recordDateStr);
+          return recordDate < from || recordDate > to;
+      };
+
+      setSettingsState(prevSettings => {
+          const updatedSettings = {
+              ...prevSettings,
+              sales: prevSettings.sales.filter(isOutsideRange),
+              returns: prevSettings.returns.filter(isOutsideRange),
+              sehatCardRecords: prevSettings.sehatCardRecords.filter(isOutsideRange),
+              wholesaleRecords: prevSettings.wholesaleRecords.filter(isOutsideRange),
+              distributionRecords: prevSettings.distributionRecords.filter(isOutsideRange),
+          };
+          persistSettings(updatedSettings);
+          return updatedSettings;
+      });
+  };
+
    const addInvoice = (invoice: InvoiceRecord) => {
     setSettingsState(prevSettings => {
         const updatedSettings = {
@@ -444,7 +446,7 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
     addReturnRecord,
     isLoaded,
     loadAllSettings,
-    clearOldData,
+    clearDataByRange,
     addInvoice
   };
 

@@ -23,7 +23,6 @@ import { useAppSettings } from '@/context/app-settings-context';
 import { AccessKeyDialog } from './access-key-dialog';
 import { ExportDataDialog } from './export-data-dialog';
 import { useToast } from '@/hooks/use-toast';
-import { ClearDataDialog } from './clear-data-dialog';
 
 
 export function AppSidebar() {
@@ -32,7 +31,6 @@ export function AppSidebar() {
   const { settings, loadAllSettings } = useAppSettings();
   const [isAccessDialogOpen, setAccessDialogOpen] = useState(false);
   const [isExportDialogOpen, setExportDialogOpen] = useState(false);
-  const [isClearDataOpen, setClearDataOpen] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
 
@@ -133,22 +131,12 @@ export function AppSidebar() {
                       </SidebarMenuButton>
                       <SidebarMenuButton
                         onClick={() => setExportDialogOpen(true)}
-                        tooltip={{ children: 'Export Data' }}
+                        tooltip={{ children: 'Backup & Archive' }}
                         className="flex-1 justify-center !p-2"
                         size="sm"
                       >
                           <Download className="size-4" />
-                          <span className="group-data-[collapsible=icon]:hidden">Export</span>
-                      </SidebarMenuButton>
-                       <SidebarMenuButton
-                        onClick={() => setClearDataOpen(true)}
-                        tooltip={{ children: 'Clear Old Data' }}
-                        className="flex-1 justify-center !p-2"
-                        variant="destructive"
-                        size="sm"
-                      >
-                          <Trash2 className="size-4" />
-                          <span className="group-data-[collapsible=icon]:hidden">Clear</span>
+                          <span className="group-data-[collapsible=icon]:hidden">Backup</span>
                       </SidebarMenuButton>
                   </div>
               </SidebarMenuItem>
@@ -175,10 +163,6 @@ export function AppSidebar() {
       <ExportDataDialog
         isOpen={isExportDialogOpen}
         onOpenChange={setExportDialogOpen}
-      />
-       <ClearDataDialog
-        isOpen={isClearDataOpen}
-        onOpenChange={setClearDataOpen}
       />
     </>
   );
