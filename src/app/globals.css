@@ -123,16 +123,16 @@
   }
   
   .printable-card {
-    display: none;
     border: none !important;
     box-shadow: none !important;
-    page-break-after: always; /* Ensure each report is on a new page */
+    page-break-inside: avoid;
+    page-break-after: always;
   }
 
   .printable-card .card-header, .printable-card .card-content {
       padding: 0 !important;
   }
-  
+
   .printing-all .printable-card,
   .printing-stock-report #stock-report-card,
   .printing-sales-report #sales-report-card,
@@ -140,6 +140,10 @@
   .printing-sehat-card-report #sehat-card-report-card,
   .printing-expiry-report #expiry-report-card {
     display: block !important;
+  }
+  
+  table {
+    table-layout: auto !important;
   }
 
   @page {
