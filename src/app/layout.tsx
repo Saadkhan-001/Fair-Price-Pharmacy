@@ -6,9 +6,10 @@ import { AppSidebar } from '@/components/app-sidebar';
 import { Toaster } from '@/components/ui/toaster';
 import { AppSettingsProvider } from '@/context/app-settings-context';
 import { AppHeader } from '@/components/app-header';
+import { AuthProvider, AuthGuard } from '@/context/auth-context';
 
 export const metadata: Metadata = {
-  title: 'Fair Price Pharmacy',
+  title: 'Aura POS',
   description: 'A modern and intuitive POS for pharmacies.',
 };
 
@@ -28,17 +29,21 @@ export default function RootLayout({
         />
       </head>
       <body className="font-body antialiased">
-        <AppSettingsProvider>
-          <SidebarProvider>
-            <div className="flex min-h-screen">
-              <AppSidebar />
-              <SidebarInset className="flex-1 flex flex-col">
-                <AppHeader />
-                {children}
-              </SidebarInset>
-            </div>
-          </SidebarProvider>
-        </AppSettingsProvider>
+        <AuthProvider>
+          <AppSettingsProvider>
+            <AuthGuard>
+              <SidebarProvider>
+                <div className="flex min-h-screen">
+                  <AppSidebar />
+                  <SidebarInset className="flex-1 flex flex-col">
+                    <AppHeader />
+                    {children}
+                  </SidebarInset>
+                </div>
+              </SidebarProvider>
+            </AuthGuard>
+          </AppSettingsProvider>
+        </AuthProvider>
         <Toaster />
       </body>
     </html>
