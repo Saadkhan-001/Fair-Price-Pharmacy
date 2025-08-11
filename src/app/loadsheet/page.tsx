@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import { useState, useMemo, useCallback } from 'react';
@@ -10,13 +9,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { useAppSettings } from '@/context/app-settings-context';
 import { differenceInDays, format, parseISO, startOfMonth } from 'date-fns';
-import * as XLSX from 'xlsx';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+
 
 export default function LoadsheetPage() {
   const { settings, isLoaded } = useAppSettings();
@@ -118,52 +119,91 @@ export default function LoadsheetPage() {
         });
   }, [settings.inventory, isLoaded]);
 
+  const handleExportPdf = useCallback(async (reportIds: string[]) => {
+    const doc = new jsPDF();
+    let isFirstPage = true;
 
-  // Export Handlers
-  const handleExport = useCallback((data: any[], fileName: string, sheetName: string) => {
-    if (data.length === 0) {
-      toast({ variant: 'destructive', title: 'No Data', description: 'There is no data to export for the selected criteria.' });
-      return;
-    }
-    const worksheet = XLSX.utils.json_to_sheet(data);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
-    XLSX.writeFile(workbook, `${fileName}.xlsx`);
-    toast({ title: 'Success', description: `${sheetName} has been exported.` });
-  }, [toast]);
+    const addHeader = (title: string, pageNumber: number) => {
+      if (isFirstPage && settings.general.logoUrl) {
+          try {
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.src = settings.general.logoUrl;
+            img.onload = () => {
+              doc.addImage(img, 'PNG', 15, 10, 20, 20);
+              doc.setFontSize(20).text(settings.general.storeName, 40, 18);
+              doc.setFontSize(10).text(settings.general.address, 40, 24);
+              doc.setFontSize(10).text(settings.general.phone, 40, 29);
+              addReportTitle(title);
+            };
+            img.onerror = () => {
+                doc.setFontSize(20).text(settings.general.storeName, 15, 18);
+                doc.setFontSize(10).text(settings.general.address, 15, 24);
+                doc.setFontSize(10).text(settings.general.phone, 15, 29);
+                addReportTitle(title);
+            }
+          } catch (e) {
+             doc.setFontSize(20).text(settings.general.storeName, 15, 18);
+             doc.setFontSize(10).text(settings.general.address, 15, 24);
+             doc.setFontSize(10).text(settings.general.phone, 15, 29);
+             addReportTitle(title);
+          }
+      } else {
+        addReportTitle(title);
+      }
+
+      function addReportTitle(reportTitle: string) {
+          doc.setFontSize(16);
+          doc.text(reportTitle, 14, isFirstPage ? 45 : 20);
+          doc.setFontSize(10);
+          const dateStr = `Report for: ${format(globalDateRange.from || new Date(), 'PPP')} to ${format(globalDateRange.to || new Date(), 'PPP')}`;
+          doc.text(dateStr, 14, isFirstPage ? 50 : 25);
+      }
+      isFirstPage = false;
+    };
+    
+    const generateTable = (title: string, head: any[], body: any[][], startY?: number) => {
+        if (!isFirstPage) {
+            doc.addPage();
+        }
+        addHeader(title, doc.internal.pages.length);
+        autoTable(doc, {
+            head: head,
+            body: body,
+            startY: startY || (isFirstPage ? 60 : 35),
+            theme: 'grid',
+            headStyles: { fillColor: [65, 65, 65] },
+        });
+    };
+
+    const reports: {[key: string]: () => void} = {
+        'stock-report': () => generateTable('Stock Load Sheet', 
+            [['S.No', 'Medicine', 'Sold', 'Manufacturer', 'Remaining', 'Manager Signature']],
+            filteredStock.map((p, i) => [i + 1, p.name, p.unitsSold, p.manufacturer, p.stock, ''])),
+        'sales-report': () => generateTable('Sales Load Sheet',
+            [['S.No', 'Medicine', 'Unit Sold', 'Total Sold Price', 'Remaining Stock', 'Manager Signature']],
+            filteredSalesData.map((s, i) => [i + 1, s.productName, s.unitsSold, `PKR ${s.totalPrice.toFixed(2)}`, s.remainingStock, ''])),
+        'wholesale-report': () => generateTable('Wholesale Loadsheet',
+            [['S.NO', 'Medicines', 'Units', 'Paid', 'Remaining', 'Bill #', 'Billed to', 'Date']],
+            filteredWholesale.map((r, i) => [i + 1, r.medicines, r.units, `PKR ${r.paidAmount.toFixed(2)}`, `PKR ${(r.totalAmount - r.paidAmount).toFixed(2)}`, r.billNumber, r.billedTo, r.date])),
+        'sehat-card-report': () => generateTable('Sehat Card Records',
+            [['S.No', 'Name', 'CNIC Number', 'Bill #', 'Amount', 'Date']],
+            filteredSehatCardRecords.map((r, i) => [i + 1, r.name, r.cnicNumber, r.billNumber, `PKR ${r.billAmount.toFixed(2)}`, new Date(r.billDate).toLocaleDateString()])),
+        'expiry-report': () => generateTable('Expiry Report',
+            [['S.NO', 'Product', 'Stock', 'Expiry Date', 'Days Left']],
+            expiryReportItems.map((item, i) => [i + 1, item.name, item.stock, format(parseISO(item.expiryDate!), 'yyyy-MM-dd'), `${differenceInDays(parseISO(item.expiryDate!), new Date())} days`]))
+    };
+    
+    reportIds.forEach(id => {
+        if(reports[id]) {
+            reports[id]();
+        }
+    });
+
+    doc.save(`Aura-POS-Reports-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+    toast({ title: 'Success', description: 'Reports have been exported as a PDF.' });
+  }, [toast, settings, globalDateRange, filteredStock, filteredSalesData, filteredWholesale, filteredSehatCardRecords, expiryReportItems]);
   
-  const handleExportAll = useCallback(() => {
-    const workbook = XLSX.utils.book_new();
-
-    const stockData = filteredStock.map((p, i) => ({'S.No': i + 1, 'Medicine': p.name, 'Sold': p.unitsSold, 'Manufacturer': p.manufacturer, 'Remaining': p.stock}));
-    const salesData = filteredSalesData.map((s, i) => ({'S.no': i + 1, 'Medicine': s.productName, 'Unit Sold': s.unitsSold, 'Total Sale Price': s.totalPrice, 'Remaining Stock': s.remainingStock, 'Date': format(parseISO(s.date), 'yyyy-MM-dd')}));
-    const wholesaleData = filteredWholesale.map((r, i) => ({'S.NO': i + 1, 'Medicines': r.medicines, 'Units': r.units, 'Paid Amount': r.paidAmount, 'Remaining Amount': r.totalAmount - r.paidAmount, 'Bill #': r.billNumber, 'Received by': r.receivedBy, 'Billed to': r.billedTo, 'Date': r.date}));
-    const sehatCardData = filteredSehatCardRecords.map((r, i) => ({ 'S.No': i + 1, 'Name': r.name, 'Phone Number': r.phoneNumber, 'CNIC Number': r.cnicNumber, 'Block': r.block, 'Sehat Card #': r.sehatCardNumber, 'Bill #': r.billNumber, 'Bill Amount': r.billAmount, 'Bill Date': r.billDate}));
-    const expiryData = expiryReportItems.map((item, index) => ({'S.NO': index + 1, 'Product': item.name, 'Stock': item.stock, 'Expiry Date': format(parseISO(item.expiryDate!), 'yyyy-MM-dd'), 'Days Left': differenceInDays(parseISO(item.expiryDate!), new Date())}));
-
-    if (stockData.length > 0) XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(stockData), 'Stock Report');
-    if (salesData.length > 0) XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(salesData), 'Sales Report');
-    if (wholesaleData.length > 0) XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(wholesaleData), 'Wholesale Report');
-    if (sehatCardData.length > 0) XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(sehatCardData), 'Sehat Card Report');
-    if (expiryData.length > 0) XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(expiryData), 'Expiry Report');
-
-    if(workbook.SheetNames.length === 0) {
-        toast({ variant: 'destructive', title: 'No Data', description: 'There is no data to export in any report.' });
-        return;
-    }
-
-    XLSX.writeFile(workbook, 'all-reports.xlsx');
-    toast({ title: 'Success', description: `All reports have been exported.` });
-
-  }, [filteredStock, filteredSalesData, filteredWholesale, filteredSehatCardRecords, expiryReportItems, toast]);
-
-  const handlePrint = (reportId?: string) => {
-    const printClass = reportId ? `printing-${reportId}` : 'printing-all';
-    document.body.classList.add(printClass);
-    window.print();
-    document.body.classList.remove(printClass);
-  };
-
 
   if (!isLoaded) {
     return (
@@ -173,6 +213,8 @@ export default function LoadsheetPage() {
       </div>
     );
   }
+  
+  const allReportIds = ['stock-report', 'sales-report', 'wholesale-report', 'sehat-card-report', 'expiry-report'];
 
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-2">
@@ -194,25 +236,13 @@ export default function LoadsheetPage() {
               </PopoverContent>
             </Popover>
             <div className="flex gap-2 w-full md:w-auto">
-                <Button variant="outline" className="w-full" onClick={handleExportAll}><Download className="mr-2 h-4 w-4" /> Export All</Button>
-                <Button variant="outline" className="w-full" onClick={() => handlePrint()}><Printer className="mr-2 h-4 w-4" /> Print All</Button>
+                <Button variant="outline" className="w-full" onClick={() => handleExportPdf(allReportIds)}><Download className="mr-2 h-4 w-4" /> Download All as PDF</Button>
             </div>
         </CardContent>
       </Card>
       
       <div className="printable-area space-y-4">
-          <div className="print-only-content text-center mb-4">
-             {settings.general.logoUrl && (
-              <div className="flex justify-center mb-2">
-                  <Image src={settings.general.logoUrl} alt={`${settings.general.storeName} Logo`} width={80} height={80} className="object-contain" />
-              </div>
-            )}
-            <h2 className="font-bold text-2xl uppercase">{settings.general.storeName}</h2>
-            <p className="text-sm">{settings.general.address}</p>
-            <p className="text-sm">{settings.general.phone}</p>
-            <p className="text-sm mt-2">Reports for: {format(globalDateRange.from || new Date(), "PPP")} to {format(globalDateRange.to || new Date(), "PPP")}</p>
-          </div>
-
+          
           <Card className="printable-card" id="stock-report-card">
             <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 card-header">
                 <div>
@@ -229,15 +259,8 @@ export default function LoadsheetPage() {
                             onChange={(e) => setStockSearchTerm(e.target.value)}
                         />
                     </div>
-                     <Button onClick={() => handlePrint('stock-report')} variant="outline" className="w-full md:w-auto">
-                        <Printer className="mr-2 h-4 w-4" /> Print
-                    </Button>
-                    <Button onClick={() => handleExport(
-                        filteredStock.map((p, i) => ({'S.No': i + 1, 'Medicine': p.name, 'Sold': p.unitsSold, 'Manufacturer': p.manufacturer, 'Remaining': p.stock})), 
-                        'stock-report', 
-                        'Stock Report'
-                    )} variant="outline" className="w-full md:w-auto">
-                        <Download className="mr-2 h-4 w-4" /> Export
+                    <Button onClick={() => handleExportPdf(['stock-report'])} variant="outline" className="w-full md:w-auto">
+                        <Download className="mr-2 h-4 w-4" /> Download PDF
                     </Button>
                 </div>
             </CardHeader>
@@ -284,15 +307,8 @@ export default function LoadsheetPage() {
                 <CardDescription>Review sales data for the selected period.</CardDescription>
             </div>
             <div className="flex flex-col md:flex-row items-center gap-2 w-full md:w-auto no-print">
-                 <Button onClick={() => handlePrint('sales-report')} variant="outline" className="w-full md:w-auto">
-                    <Printer className="mr-2 h-4 w-4" /> Print
-                </Button>
-                <Button onClick={() => handleExport(
-                    filteredSalesData.map((s, i) => ({'S.no': i + 1, 'Medicine': s.productName, 'Unit Sold': s.unitsSold, 'Total Sale Price': s.totalPrice, 'Remaining Stock': s.remainingStock, 'Date': format(parseISO(s.date), 'yyyy-MM-dd')})),
-                    `sales-report-${format(globalDateRange.from || new Date(), 'yyyy-MM-dd')}-to-${format(globalDateRange.to || new Date(), 'yyyy-MM-dd')}`,
-                    'Sales Report'
-                )} variant="outline" className="w-full md:w-auto">
-                <Download className="mr-2 h-4 w-4" /> Export
+                <Button onClick={() => handleExportPdf(['sales-report'])} variant="outline" className="w-full md:w-auto">
+                <Download className="mr-2 h-4 w-4" /> Download PDF
                 </Button>
             </div>
             </CardHeader>
@@ -339,15 +355,8 @@ export default function LoadsheetPage() {
                 <CardDescription>Review sales data for wholesale customers for the selected period.</CardDescription>
             </div>
             <div className="flex flex-col md:flex-row items-center gap-2 w-full md:w-auto no-print">
-                 <Button onClick={() => handlePrint('wholesale-report')} variant="outline" className="w-full md:w-auto">
-                    <Printer className="mr-2 h-4 w-4" /> Print
-                </Button>
-                <Button onClick={() => handleExport(
-                    filteredWholesale.map((r, i) => ({'S.NO': i + 1, 'Medicines': r.medicines, 'Units': r.units, 'Paid Amount': r.paidAmount, 'Remaining Amount': r.totalAmount - r.paidAmount, 'Bill #': r.billNumber, 'Received by': r.receivedBy, 'Billed to': r.billedTo, 'Date': r.date})),
-                    'wholesale-report', 
-                    'Wholesale Report'
-                )} variant="outline" className="w-full md:w-auto">
-                <Download className="mr-2 h-4 w-4" /> Export
+                <Button onClick={() => handleExportPdf(['wholesale-report'])} variant="outline" className="w-full md:w-auto">
+                <Download className="mr-2 h-4 w-4" /> Download PDF
                 </Button>
             </div>
             </CardHeader>
@@ -406,15 +415,8 @@ export default function LoadsheetPage() {
                         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                         <Input placeholder="Search by name, CNIC, or bill number..." className="pl-8" value={sehatCardSearchTerm} onChange={e => setSehatCardSearchTerm(e.target.value)} />
                     </div>
-                     <Button onClick={() => handlePrint('sehat-card-report')} variant="outline" className="w-full md:w-auto">
-                        <Printer className="mr-2 h-4 w-4" /> Print
-                    </Button>
-                    <Button variant="outline" onClick={() => handleExport(
-                        filteredSehatCardRecords.map((r, i) => ({ 'S.No': i + 1, 'Name': r.name, 'Phone Number': r.phoneNumber, 'CNIC Number': r.cnicNumber, 'Block': r.block, 'Sehat Card #': r.sehatCardNumber, 'Bill #': r.billNumber, 'Bill Amount': r.billAmount, 'Bill Date': r.billDate})),
-                        'sehat-card-report',
-                        'Sehat Card Report'
-                    )}>
-                        <Download className="mr-2 h-4 w-4" /> Export
+                    <Button variant="outline" onClick={() => handleExportPdf(['sehat-card-report'])}>
+                        <Download className="mr-2 h-4 w-4" /> Download PDF
                     </Button>
                 </div>
             </CardHeader>
@@ -469,15 +471,8 @@ export default function LoadsheetPage() {
                 </CardDescription>
             </div>
             <div className="flex items-center gap-2 no-print">
-                <Button onClick={() => handlePrint('expiry-report')} variant="outline" className="w-full md:w-auto">
-                    <Printer className="mr-2 h-4 w-4" /> Print
-                </Button>
-                <Button onClick={() => handleExport(
-                    expiryReportItems.map((item, index) => ({'S.NO': index + 1, 'Product': item.name, 'Stock': item.stock, 'Expiry Date': format(parseISO(item.expiryDate!), 'yyyy-MM-dd'), 'Days Left': differenceInDays(parseISO(item.expiryDate!), new Date())})),
-                    'expiry-report',
-                    'Expiry Report'
-                )} variant="outline" className="w-full md:w-auto">
-                <Download className="mr-2 h-4 w-4" /> Export Report
+                <Button onClick={() => handleExportPdf(['expiry-report'])} variant="outline" className="w-full md:w-auto">
+                <Download className="mr-2 h-4 w-4" /> Download PDF
                 </Button>
             </div>
             </CardHeader>
