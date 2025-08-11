@@ -336,7 +336,15 @@ export default function SurgicalSetsPage() {
           )}
         </Card>
     </div>
-     <PaymentDialog isOpen={isPaymentDialogOpen} onOpenChange={setPaymentDialogOpen} total={total} discount={discountAmount} order={order} onPaymentSuccess={handlePaymentSuccess} />
+     <PaymentDialog
+        isOpen={isPaymentDialogOpen}
+        onOpenChange={setPaymentDialogOpen}
+        total={total}
+        discount={discountAmount}
+        order={order}
+        onPaymentSuccess={handlePaymentSuccess}
+        onPrintRequest={() => {}}
+      />
     </>
   );
 }
