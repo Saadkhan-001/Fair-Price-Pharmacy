@@ -14,7 +14,6 @@ import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
-import Image from 'next/image';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -123,57 +122,52 @@ export default function LoadsheetPage() {
     const doc = new jsPDF();
     let isFirstPage = true;
 
-    const addHeader = (title: string, pageNumber: number) => {
-      if (isFirstPage && settings.general.logoUrl) {
-          try {
-            const img = new Image();
-            img.crossOrigin = 'anonymous';
-            img.src = settings.general.logoUrl;
-            img.onload = () => {
-              doc.addImage(img, 'PNG', 15, 10, 20, 20);
-              doc.setFontSize(20).text(settings.general.storeName, 40, 18);
-              doc.setFontSize(10).text(settings.general.address, 40, 24);
-              doc.setFontSize(10).text(settings.general.phone, 40, 29);
-              addReportTitle(title);
-            };
-            img.onerror = () => {
-                doc.setFontSize(20).text(settings.general.storeName, 15, 18);
-                doc.setFontSize(10).text(settings.general.address, 15, 24);
-                doc.setFontSize(10).text(settings.general.phone, 15, 29);
-                addReportTitle(title);
-            }
-          } catch (e) {
-             doc.setFontSize(20).text(settings.general.storeName, 15, 18);
-             doc.setFontSize(10).text(settings.general.address, 15, 24);
-             doc.setFontSize(10).text(settings.general.phone, 15, 29);
-             addReportTitle(title);
-          }
-      } else {
-        addReportTitle(title);
-      }
+    // Pre-load logo image data
+    let logoData: string | null = null;
+    if (settings.general.logoUrl) {
+        try {
+            const response = await fetch(settings.general.logoUrl);
+            const blob = await response.blob();
+            logoData = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result as string);
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        } catch (e) {
+            console.error("Error loading logo for PDF", e);
+        }
+    }
 
-      function addReportTitle(reportTitle: string) {
-          doc.setFontSize(16);
-          doc.text(reportTitle, 14, isFirstPage ? 45 : 20);
-          doc.setFontSize(10);
-          const dateStr = `Report for: ${format(globalDateRange.from || new Date(), 'PPP')} to ${format(globalDateRange.to || new Date(), 'PPP')}`;
-          doc.text(dateStr, 14, isFirstPage ? 50 : 25);
-      }
-      isFirstPage = false;
+    const addHeader = (title: string) => {
+        if (isFirstPage && logoData) {
+            doc.addImage(logoData, 'PNG', 15, 10, 20, 20);
+        }
+        
+        doc.setFontSize(20).text(settings.general.storeName, logoData ? 40 : 15, 18);
+        doc.setFontSize(10).text(settings.general.address, logoData ? 40 : 15, 24);
+        doc.setFontSize(10).text(settings.general.phone, logoData ? 40 : 15, 29);
+
+        doc.setFontSize(16);
+        doc.text(title, 14, isFirstPage ? 45 : 20);
+        doc.setFontSize(10);
+        const dateStr = `Report for: ${format(globalDateRange.from || new Date(), 'PPP')} to ${format(globalDateRange.to || new Date(), 'PPP')}`;
+        doc.text(dateStr, 14, isFirstPage ? 50 : 25);
     };
-    
-    const generateTable = (title: string, head: any[], body: any[][], startY?: number) => {
+
+    const generateTable = (title: string, head: any[], body: any[][]) => {
         if (!isFirstPage) {
             doc.addPage();
         }
-        addHeader(title, doc.internal.pages.length);
+        addHeader(title);
         autoTable(doc, {
             head: head,
             body: body,
-            startY: startY || (isFirstPage ? 60 : 35),
+            startY: isFirstPage ? 60 : 35,
             theme: 'grid',
             headStyles: { fillColor: [65, 65, 65] },
         });
+        isFirstPage = false;
     };
 
     const reports: {[key: string]: () => void} = {

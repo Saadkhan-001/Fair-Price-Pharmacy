@@ -29,7 +29,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import Image from 'next/image';
 import { format } from 'date-fns';
 
 type ReceivedStock = {
@@ -72,78 +71,83 @@ export default function ReceivingPage() {
     const doc = new jsPDF();
     let isFirstPage = true;
 
+    // Pre-load logo image data
+    let logoData: string | null = null;
+    if (settings.general.logoUrl) {
+      try {
+        const response = await fetch(settings.general.logoUrl);
+        const blob = await response.blob();
+        const reader = new FileReader();
+        logoData = await new Promise((resolve) => {
+          reader.onload = () => resolve(reader.result as string);
+          reader.onerror = () => resolve(null); // Fail gracefully
+          reader.readAsDataURL(blob);
+        });
+      } catch (e) {
+        console.error("Error fetching logo for PDF", e);
+      }
+    }
+
     for (const record of records) {
-        if (!isFirstPage) {
-            doc.addPage();
-        }
-        
-        // Header
-        if (settings.general.logoUrl) {
-            try {
-                const response = await fetch(settings.general.logoUrl);
-                const blob = await response.blob();
-                const reader = new FileReader();
-                await new Promise<void>(resolve => {
-                    reader.onload = () => {
-                        doc.addImage(reader.result as string, 'PNG', 15, 10, 20, 20);
-                        resolve();
-                    };
-                    reader.onerror = () => resolve(); // continue even if image fails
-                    reader.readAsDataURL(blob);
-                });
-            } catch (e) { console.error("Error loading logo for PDF", e); }
-        }
-        
-        doc.setFontSize(20).text(settings.general.storeName, 40, 18);
-        doc.setFontSize(10).text(settings.general.address, 40, 24);
-        doc.setFontSize(10).text(settings.general.phone, 40, 29);
-        doc.setFontSize(16).text('Distribution Form', 14, 45);
+      if (!isFirstPage) {
+        doc.addPage();
+      }
+      
+      // Header
+      if (logoData) {
+        doc.addImage(logoData, 'PNG', 15, 10, 20, 20);
+      }
+      
+      doc.setFontSize(20).text(settings.general.storeName, 40, 18);
+      doc.setFontSize(10).text(settings.general.address, 40, 24);
+      doc.setFontSize(10).text(settings.general.phone, 40, 29);
+      doc.setFontSize(16).text('Distribution Form', 14, 45);
 
-        // Record Details
-        const details = [
-            ['Distributor:', record.distributor],
-            ['Date:', format(new Date(record.date), 'PPP')],
-            ['Phone:', record.phone],
-            ['Distributed By:', record.distributedBy]
-        ];
-        autoTable(doc, {
-            body: details,
-            startY: 50,
-            theme: 'plain',
-            styles: { fontSize: 10 },
-            columnStyles: { 0: { fontStyle: 'bold' } },
-        });
+      // Record Details
+      const details = [
+          ['Distributor:', record.distributor],
+          ['Date:', format(new Date(record.date), 'PPP')],
+          ['Phone:', record.phone],
+          ['Distributed By:', record.distributedBy]
+      ];
+      autoTable(doc, {
+          body: details,
+          startY: 50,
+          theme: 'plain',
+          styles: { fontSize: 10 },
+          columnStyles: { 0: { fontStyle: 'bold' } },
+      });
 
-        // Items Table
-        const tableBody = record.items.map(item => [
-            item.medicine,
-            item.quantity,
-            `PKR ${item.price.toFixed(2)}`,
-            `PKR ${(item.price * item.quantity).toFixed(2)}`
-        ]);
-        const totalBill = record.items.reduce((acc, item) => acc + item.price * item.quantity, 0);
-        tableBody.push(['', '', 'Total Bill:', `PKR ${totalBill.toFixed(2)}`]);
+      // Items Table
+      const tableBody = record.items.map(item => [
+          item.medicine,
+          item.quantity,
+          `PKR ${item.price.toFixed(2)}`,
+          `PKR ${(item.price * item.quantity).toFixed(2)}`
+      ]);
+      const totalBill = record.items.reduce((acc, item) => acc + item.price * item.quantity, 0);
+      tableBody.push(['', '', 'Total Bill:', `PKR ${totalBill.toFixed(2)}`]);
 
-        autoTable(doc, {
-            head: [['Medicine', 'Quantity', 'Price', 'Subtotal']],
-            body: tableBody,
-            startY: (doc as any).lastAutoTable.finalY + 2,
-            theme: 'grid',
-            headStyles: { fillColor: [65, 65, 65] },
-            didDrawCell: (data) => {
-                if (data.row.index === tableBody.length - 1) {
-                    doc.setFont(undefined, 'bold');
-                }
-            },
-        });
-        
-        // Signature
-        const finalY = (doc as any).lastAutoTable.finalY;
-        doc.setFontSize(10);
-        doc.text('____________________', 150, finalY + 20);
-        doc.text("Manager's Signature", 152, finalY + 25);
-        
-        isFirstPage = false;
+      autoTable(doc, {
+          head: [['Medicine', 'Quantity', 'Price', 'Subtotal']],
+          body: tableBody,
+          startY: (doc as any).lastAutoTable.finalY + 2,
+          theme: 'grid',
+          headStyles: { fillColor: [65, 65, 65] },
+          didDrawCell: (data) => {
+              if (data.row.index === tableBody.length - 1) {
+                  doc.setFont(undefined, 'bold');
+              }
+          },
+      });
+      
+      // Signature
+      const finalY = (doc as any).lastAutoTable.finalY;
+      doc.setFontSize(10);
+      doc.text('____________________', 150, finalY + 20);
+      doc.text("Manager's Signature", 152, finalY + 25);
+      
+      isFirstPage = false;
     }
 
     doc.save(`Aura-POS-Distribution-Forms-${format(new Date(), 'yyyy-MM-dd')}.pdf`);
