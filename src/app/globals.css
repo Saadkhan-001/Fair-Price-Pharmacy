@@ -97,46 +97,40 @@
     visibility: hidden;
   }
 
-  .print-only-content, .print-only-content * {
-    visibility: visible;
+  .printable-area,
+  .printable-area * {
+    visibility: visible !important;
   }
-  
-  .print-only-content {
-    display: block;
+
+  .printable-area {
     position: absolute;
     left: 0;
     top: 0;
     width: 100%;
-    height: auto;
+  }
+  
+  .print-only-content, .print-only-content * {
+    visibility: visible !important;
+  }
+  
+  .print-only-content {
+    display: block !important;
+    position: static; /* Let it flow in document */
   }
 
   .no-print, .no-print * {
     display: none !important;
   }
   
-  .printable-area {
-    display: block !important;
-    visibility: visible !important;
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-  }
-  .printable-area * {
-    visibility: visible !important;
-  }
-
   .printable-card {
-    break-inside: avoid;
-    page-break-inside: avoid;
+    display: none;
     border: 1px solid #ccc;
     box-shadow: none;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
   
-  .printing-all .printable-card {
-    display: block !important;
-  }
-
+  .printing-all .printable-card,
   .printing-stock-report #stock-report-card,
   .printing-sales-report #sales-report-card,
   .printing-wholesale-report #wholesale-report-card,
