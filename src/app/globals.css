@@ -110,12 +110,43 @@
     height: auto;
   }
 
-  .no-print {
+  .no-print, .no-print * {
     display: none !important;
+  }
+  
+  .printable-area {
+    display: block !important;
+    visibility: visible !important;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+  }
+  .printable-area * {
+    visibility: visible !important;
+  }
+
+  .printable-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    border: 1px solid #ccc;
+    box-shadow: none;
+  }
+  
+  .printing-all .printable-card {
+    display: block !important;
+  }
+
+  .printing-stock-report #stock-report-card,
+  .printing-sales-report #sales-report-card,
+  .printing-wholesale-report #wholesale-report-card,
+  .printing-sehat-card-report #sehat-card-report-card,
+  .printing-expiry-report #expiry-report-card {
+    display: block !important;
   }
 
   @page {
-    size: 80mm auto;
-    margin: 2mm;
+    size: auto;
+    margin: 1cm;
   }
 }
