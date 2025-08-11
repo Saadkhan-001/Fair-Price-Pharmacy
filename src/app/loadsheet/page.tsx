@@ -139,53 +139,85 @@ export default function LoadsheetPage() {
         }
     }
 
-    const addHeader = (title: string) => {
-        if (isFirstPage && logoData) {
-            doc.addImage(logoData, 'PNG', 15, 10, 20, 20);
-        }
-        
-        doc.setFontSize(20).text(settings.general.storeName, logoData ? 40 : 15, 18);
-        doc.setFontSize(10).text(settings.general.address, logoData ? 40 : 15, 24);
-        doc.setFontSize(10).text(settings.general.phone, logoData ? 40 : 15, 29);
-
-        doc.setFontSize(16);
-        doc.text(title, 14, isFirstPage ? 45 : 20);
-        doc.setFontSize(10);
-        const dateStr = `Report for: ${format(globalDateRange.from || new Date(), 'PPP')} to ${format(globalDateRange.to || new Date(), 'PPP')}`;
-        doc.text(dateStr, 14, isFirstPage ? 50 : 25);
-    };
-
-    const generateTable = (title: string, head: any[], body: any[][]) => {
-        if (!isFirstPage) {
-            doc.addPage();
-        }
-        addHeader(title);
-        autoTable(doc, {
-            head: head,
-            body: body,
-            startY: isFirstPage ? 60 : 35,
-            theme: 'grid',
-            headStyles: { fillColor: [65, 65, 65] },
-        });
+    const addPageHeader = () => {
+        if (!isFirstPage) doc.addPage();
         isFirstPage = false;
     };
 
+    const addBrandingHeader = (doc: jsPDF) => {
+        if (logoData) {
+            doc.addImage(logoData, 'PNG', 15, 10, 20, 20);
+        }
+        doc.setFontSize(20).text(settings.general.storeName, logoData ? 40 : 15, 18);
+        doc.setFontSize(10).text(settings.general.address, logoData ? 40 : 15, 24);
+        doc.setFontSize(10).text(settings.general.phone, logoData ? 40 : 15, 29);
+    };
+    
+    // Add branding header only once at the beginning
+    if (reportIds.length > 0) {
+        addBrandingHeader(doc);
+    }
+
+    const generateTable = (title: string, head: any[], body: any[][], doc: jsPDF) => {
+        let startY = (doc as any).lastAutoTable ? (doc as any).lastAutoTable.finalY + 15 : 45;
+        
+        if (startY > 250) { // check if there is enough space for a new table, otherwise add new page
+            addPageHeader();
+            startY = 20;
+        }
+
+        doc.setFontSize(16);
+        doc.text(title, 14, startY);
+        doc.setFontSize(10);
+        const dateStr = `Report for: ${format(globalDateRange.from || new Date(), 'PPP')} to ${format(globalDateRange.to || new Date(), 'PPP')}`;
+        doc.text(dateStr, 14, startY + 5);
+
+        autoTable(doc, {
+            head: head,
+            body: body,
+            startY: startY + 10,
+            theme: 'grid',
+            headStyles: { fillColor: [65, 65, 65] },
+        });
+    };
+    
+    let firstReportProcessed = false;
     const reports: {[key: string]: () => void} = {
-        'stock-report': () => generateTable('Stock Load Sheet', 
-            [['S.No', 'Medicine', 'Sold', 'Manufacturer', 'Remaining', 'Manager Signature']],
-            filteredStock.map((p, i) => [i + 1, p.name, p.unitsSold, p.manufacturer, p.stock, ''])),
-        'sales-report': () => generateTable('Sales Load Sheet',
-            [['S.No', 'Medicine', 'Unit Sold', 'Total Sold Price', 'Remaining Stock', 'Manager Signature']],
-            filteredSalesData.map((s, i) => [i + 1, s.productName, s.unitsSold, `PKR ${s.totalPrice.toFixed(2)}`, s.remainingStock, ''])),
-        'wholesale-report': () => generateTable('Wholesale Loadsheet',
-            [['S.NO', 'Medicines', 'Units', 'Paid', 'Remaining', 'Bill #', 'Billed to', 'Date']],
-            filteredWholesale.map((r, i) => [i + 1, r.medicines, r.units, `PKR ${r.paidAmount.toFixed(2)}`, `PKR ${(r.totalAmount - r.paidAmount).toFixed(2)}`, r.billNumber, r.billedTo, r.date])),
-        'sehat-card-report': () => generateTable('Sehat Card Records',
-            [['S.No', 'Name', 'CNIC Number', 'Bill #', 'Amount', 'Date']],
-            filteredSehatCardRecords.map((r, i) => [i + 1, r.name, r.cnicNumber, r.billNumber, `PKR ${r.billAmount.toFixed(2)}`, new Date(r.billDate).toLocaleDateString()])),
-        'expiry-report': () => generateTable('Expiry Report',
-            [['S.NO', 'Product', 'Stock', 'Expiry Date', 'Days Left']],
-            expiryReportItems.map((item, i) => [i + 1, item.name, item.stock, format(parseISO(item.expiryDate!), 'yyyy-MM-dd'), `${differenceInDays(parseISO(item.expiryDate!), new Date())} days`]))
+        'stock-report': () => {
+            if (firstReportProcessed) addPageHeader();
+            generateTable('Stock Load Sheet', 
+                [['S.No', 'Medicine', 'Sold', 'Manufacturer', 'Remaining', 'Manager Signature']],
+                filteredStock.map((p, i) => [i + 1, p.name, p.unitsSold, p.manufacturer, p.stock, '']), doc);
+            firstReportProcessed = true;
+        },
+        'sales-report': () => {
+            if (firstReportProcessed) addPageHeader();
+            generateTable('Sales Load Sheet',
+                [['S.No', 'Medicine', 'Unit Sold', 'Total Sold Price', 'Remaining Stock', 'Manager Signature']],
+                filteredSalesData.map((s, i) => [i + 1, s.productName, s.unitsSold, `PKR ${s.totalPrice.toFixed(2)}`, s.remainingStock, '']), doc);
+            firstReportProcessed = true;
+        },
+        'wholesale-report': () => {
+            if (firstReportProcessed) addPageHeader();
+            generateTable('Wholesale Loadsheet',
+                [['S.NO', 'Medicines', 'Units', 'Paid', 'Remaining', 'Bill #', 'Billed to', 'Date']],
+                filteredWholesale.map((r, i) => [i + 1, r.medicines, r.units, `PKR ${r.paidAmount.toFixed(2)}`, `PKR ${(r.totalAmount - r.paidAmount).toFixed(2)}`, r.billNumber, r.billedTo, r.date]), doc);
+            firstReportProcessed = true;
+        },
+        'sehat-card-report': () => {
+            if (firstReportProcessed) addPageHeader();
+            generateTable('Sehat Card Records',
+                [['S.No', 'Name', 'CNIC Number', 'Bill #', 'Amount', 'Date']],
+                filteredSehatCardRecords.map((r, i) => [i + 1, r.name, r.cnicNumber, r.billNumber, `PKR ${r.billAmount.toFixed(2)}`, new Date(r.billDate).toLocaleDateString()]), doc);
+            firstReportProcessed = true;
+        },
+        'expiry-report': () => {
+            if (firstReportProcessed) addPageHeader();
+            generateTable('Expiry Report',
+                [['S.NO', 'Product', 'Stock', 'Expiry Date', 'Days Left']],
+                expiryReportItems.map((item, i) => [i + 1, item.name, item.stock, format(parseISO(item.expiryDate!), 'yyyy-MM-dd'), `${differenceInDays(parseISO(item.expiryDate!), new Date())} days`]), doc);
+            firstReportProcessed = true;
+        }
     };
     
     reportIds.forEach(id => {

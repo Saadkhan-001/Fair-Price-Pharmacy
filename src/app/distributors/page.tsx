@@ -87,6 +87,14 @@ export default function ReceivingPage() {
         console.error("Error fetching logo for PDF", e);
       }
     }
+    
+    // Add branding header only once at the beginning
+    if (logoData) {
+        doc.addImage(logoData, 'PNG', 15, 10, 20, 20);
+    }
+    doc.setFontSize(20).text(settings.general.storeName, logoData ? 40 : 15, 18);
+    doc.setFontSize(10).text(settings.general.address, logoData ? 40 : 15, 24);
+    doc.setFontSize(10).text(settings.general.phone, logoData ? 40 : 15, 29);
 
     for (const record of records) {
       if (!isFirstPage) {
@@ -94,13 +102,6 @@ export default function ReceivingPage() {
       }
       
       // Header
-      if (logoData) {
-        doc.addImage(logoData, 'PNG', 15, 10, 20, 20);
-      }
-      
-      doc.setFontSize(20).text(settings.general.storeName, 40, 18);
-      doc.setFontSize(10).text(settings.general.address, 40, 24);
-      doc.setFontSize(10).text(settings.general.phone, 40, 29);
       doc.setFontSize(16).text('Distribution Form', 14, 45);
 
       // Record Details
