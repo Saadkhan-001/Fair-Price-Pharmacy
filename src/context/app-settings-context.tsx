@@ -232,6 +232,7 @@ interface AppSettingsContextType {
     isLoaded: boolean;
     loadAllSettings: (newSettings: AppSettings) => void;
     clearDataByRange: (range: DateRange) => void;
+    clearAllTransactionalData: () => void;
     addInvoice: (invoice: InvoiceRecord) => void;
 }
 
@@ -424,6 +425,24 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
       });
   };
 
+  const clearAllTransactionalData = () => {
+    setSettingsState(prevSettings => {
+        const updatedSettings = {
+            ...prevSettings,
+            inventory: [],
+            sales: [],
+            returns: [],
+            sehatCardRecords: [],
+            wholesaleRecords: [],
+            distributionRecords: [],
+            invoices: [],
+        };
+        persistSettings(updatedSettings);
+        return updatedSettings;
+    });
+  };
+
+
    const addInvoice = (invoice: InvoiceRecord) => {
     setSettingsState(prevSettings => {
         const updatedSettings = {
@@ -447,6 +466,7 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
     isLoaded,
     loadAllSettings,
     clearDataByRange,
+    clearAllTransactionalData,
     addInvoice
   };
 

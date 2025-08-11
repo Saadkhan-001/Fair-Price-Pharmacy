@@ -8,35 +8,37 @@ import { useAppSettings } from '@/context/app-settings-context';
 import { useToast } from '@/hooks/use-toast';
 import { Calendar } from './ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
-import { Calendar as CalendarIcon, Terminal } from 'lucide-react';
+import { Calendar as CalendarIcon, Terminal, Trash2 } from 'lucide-react';
 import { format, parseISO, startOfMonth } from 'date-fns';
 import { cn } from '@/lib/utils';
 import type { DateRange } from 'react-day-picker';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
+import { Separator } from './ui/separator';
 
 interface ExportDataDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-const CONFIRMATION_TEXT = 'CLEAR';
+const ARCHIVE_CONFIRM_TEXT = 'CLEAR';
+const CLEAR_ALL_CONFIRM_TEXT = 'CLEAR ALL DATA';
 
 export function ExportDataDialog({ isOpen, onOpenChange }: ExportDataDialogProps) {
-  const { settings, clearDataByRange } = useAppSettings();
+  const { settings, clearDataByRange, clearAllTransactionalData } = useAppSettings();
   const { toast } = useToast();
   const [dateRange, setDateRange] = useState<DateRange | undefined>({
     from: startOfMonth(new Date()),
     to: new Date(),
   });
-  const [isClearing, setIsClearing] = useState(false);
+  const [activeView, setActiveView] = useState<'main' | 'archive' | 'clearAll'>('main');
   const [confirmation, setConfirmation] = useState('');
 
   const handleClose = () => {
       onOpenChange(false);
       setTimeout(() => {
-        setIsClearing(false);
+        setActiveView('main');
         setConfirmation('');
       }, 300);
   }
@@ -59,7 +61,6 @@ export function ExportDataDialog({ isOpen, onOpenChange }: ExportDataDialogProps
       dataToExport.wholesaleRecords = settings.wholesaleRecords.filter(filterByDate);
       dataToExport.distributionRecords = settings.distributionRecords.filter(filterByDate);
       
-      // We only export transactional data, not inventory or settings
       const transactionalData = {
           sales: dataToExport.sales,
           returns: dataToExport.returns,
@@ -72,7 +73,7 @@ export function ExportDataDialog({ isOpen, onOpenChange }: ExportDataDialogProps
       const blob = new Blob([settingsJson], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url;
+      a.href = `backup-${format(from, 'yyyy-MM-dd')}-to-${format(to, 'yyyy-MM-dd')}.json`;
       a.download = `backup-${format(from, 'yyyy-MM-dd')}-to-${format(to, 'yyyy-MM-dd')}.json`;
       document.body.appendChild(a);
       a.click();
@@ -101,8 +102,8 @@ export function ExportDataDialog({ isOpen, onOpenChange }: ExportDataDialogProps
 
   const handleArchiveAndClear = () => {
       if (!dateRange?.from || !dateRange?.to) return;
-      if (confirmation !== CONFIRMATION_TEXT) {
-          toast({ variant: 'destructive', title: 'Confirmation Failed', description: `Please type "${CONFIRMATION_TEXT}" to confirm.` });
+      if (confirmation !== ARCHIVE_CONFIRM_TEXT) {
+          toast({ variant: 'destructive', title: 'Confirmation Failed', description: `Please type "${ARCHIVE_CONFIRM_TEXT}" to confirm.` });
           return;
       }
       try {
@@ -123,32 +124,59 @@ export function ExportDataDialog({ isOpen, onOpenChange }: ExportDataDialogProps
       }
   }
 
+  const handleClearAllData = () => {
+    if (confirmation !== CLEAR_ALL_CONFIRM_TEXT) {
+        toast({ variant: 'destructive', title: 'Confirmation Failed', description: `Please type "${CLEAR_ALL_CONFIRM_TEXT}" to confirm.` });
+        return;
+    }
+    try {
+        clearAllTransactionalData();
+        toast({
+            title: 'Application Data Cleared',
+            description: 'All transactional data has been removed. Your settings are preserved.',
+        });
+        handleClose();
+    } catch (error) {
+        console.error('Failed to clear all data:', error);
+        toast({
+            variant: 'destructive',
+            title: 'Operation Failed',
+            description: 'An error occurred while trying to clear application data.',
+        });
+    }
+  }
+
 
   return (
-    <BlurredDialog open={isOpen} onOpenChange={onOpenChange}>
+    <BlurredDialog open={isOpen} onOpenChange={handleClose}>
       <BlurredDialogContent className="sm:max-w-md">
         <BlurredDialogHeader>
           <BlurredDialogTitle>Backup & Archive Data</BlurredDialogTitle>
-          <BlurredDialogDescription>
-            Download a backup of transactional data or archive it by clearing it from the app after download.
+           <BlurredDialogDescription>
+            {activeView === 'main' && 'Download a backup or archive data for a specific date range.'}
+            {activeView === 'archive' && 'Archive and clear data within the selected date range.'}
+            {activeView === 'clearAll' && 'Permanently clear all transactional data.'}
           </BlurredDialogDescription>
         </BlurredDialogHeader>
-        <div className="py-4 flex flex-col items-center gap-4">
-            <Label>Select Date Range</Label>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button id="date" variant={"outline"} className={cn("w-[300px] justify-start text-left font-normal", !dateRange && "text-muted-foreground")}>
-                  <CalendarIcon className="mr-2 h-4 w-4" />
-                  {dateRange?.from ? (dateRange.to ? (<>{format(dateRange.from, "LLL dd, y")} - {format(dateRange.to, "LLL dd, y")}</>) : (format(dateRange.from, "LLL dd, y"))) : (<span>Pick a date range</span>)}
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <Calendar initialFocus mode="range" defaultMonth={dateRange?.from} selected={dateRange} onSelect={setDateRange} numberOfMonths={2} />
-              </PopoverContent>
-            </Popover>
-        </div>
 
-        {isClearing && (
+        {activeView === 'main' && (
+             <div className="py-4 flex flex-col items-center gap-4">
+                <Label>Select Date Range</Label>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button id="date" variant={"outline"} className={cn("w-[300px] justify-start text-left font-normal", !dateRange && "text-muted-foreground")}>
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {dateRange?.from ? (dateRange.to ? (<>{format(dateRange.from, "LLL dd, y")} - {format(dateRange.to, "LLL dd, y")}</>) : (format(dateRange.from, "LLL dd, y"))) : (<span>Pick a date range</span>)}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar initialFocus mode="range" defaultMonth={dateRange?.from} selected={dateRange} onSelect={setDateRange} numberOfMonths={2} />
+                  </PopoverContent>
+                </Popover>
+            </div>
+        )}
+
+        {activeView === 'archive' && (
             <div className="space-y-4 pt-4 border-t">
                 <Alert variant="destructive">
                     <Terminal className="h-4 w-4" />
@@ -159,7 +187,7 @@ export function ExportDataDialog({ isOpen, onOpenChange }: ExportDataDialogProps
                 </Alert>
                 <div className="space-y-2">
                     <Label htmlFor="confirmation-text">
-                        To confirm, type "<span className="font-bold">{CONFIRMATION_TEXT}</span>" below.
+                        To confirm, type "<span className="font-bold">{ARCHIVE_CONFIRM_TEXT}</span>" below.
                     </Label>
                     <Input
                         id="confirmation-text"
@@ -172,17 +200,59 @@ export function ExportDataDialog({ isOpen, onOpenChange }: ExportDataDialogProps
             </div>
         )}
 
+        {activeView === 'clearAll' && (
+             <div className="space-y-4 pt-4 border-t">
+                <Alert variant="destructive">
+                    <Terminal className="h-4 w-4" />
+                    <AlertTitle>This is a factory reset for your data!</AlertTitle>
+                    <AlertDescription>
+                        This will permanently delete ALL transactional and inventory data, including: Sales, Returns, Inventory, Distributions, and all patient records. Your settings and templates will NOT be affected.
+                    </AlertDescription>
+                </Alert>
+                <div className="space-y-2">
+                    <Label htmlFor="confirmation-text-all">
+                        To confirm, type "<span className="font-bold">{CLEAR_ALL_CONFIRM_TEXT}</span>" below.
+                    </Label>
+                    <Input
+                        id="confirmation-text-all"
+                        value={confirmation}
+                        onChange={(e) => setConfirmation(e.target.value)}
+                        autoComplete="off"
+                        onKeyDown={(e) => e.key === 'Enter' && handleClearAllData()}
+                    />
+                </div>
+            </div>
+        )}
+
+
+        {activeView === 'main' && (
+            <>
+            <Separator />
+            <div className="p-4 bg-muted/50 rounded-md">
+                 <Button type="button" variant="destructive" className="w-full" onClick={() => setActiveView('clearAll')}>
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Clear All App Data...
+                </Button>
+            </div>
+            </>
+        )}
+
         <BlurredDialogFooter className="gap-2 sm:gap-0">
-          {!isClearing ? (
+          {activeView === 'main' ? (
             <>
                 <Button type="button" variant="outline" onClick={handleClose}>Cancel</Button>
                 <Button type="button" onClick={handleDownloadBackup} disabled={!dateRange?.from || !dateRange?.to}>Download Backup</Button>
-                <Button type="button" variant="destructive" onClick={() => setIsClearing(true)}>Archive & Clear...</Button>
+                <Button type="button" variant="destructive" onClick={() => setActiveView('archive')}>Archive & Clear...</Button>
+            </>
+          ) : activeView === 'archive' ? (
+             <>
+                <Button type="button" variant="outline" onClick={() => setActiveView('main')}>Back</Button>
+                <Button type="button" variant="destructive" onClick={handleArchiveAndClear} disabled={confirmation !== ARCHIVE_CONFIRM_TEXT}>Confirm & Clear</Button>
             </>
           ) : (
-             <>
-                <Button type="button" variant="outline" onClick={() => setIsClearing(false)}>Back</Button>
-                <Button type="button" variant="destructive" onClick={handleArchiveAndClear} disabled={confirmation !== CONFIRMATION_TEXT}>Confirm & Clear</Button>
+            <>
+                <Button type="button" variant="outline" onClick={() => setActiveView('main')}>Back</Button>
+                <Button type="button" variant="destructive" onClick={handleClearAllData} disabled={confirmation !== CLEAR_ALL_CONFIRM_TEXT}>Confirm & Clear All</Button>
             </>
           )}
         </BlurredDialogFooter>
