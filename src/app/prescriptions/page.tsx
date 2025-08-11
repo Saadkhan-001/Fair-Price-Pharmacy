@@ -1,8 +1,8 @@
 
 'use client';
 
-import { useState, useMemo } from 'react';
-import { PlusCircle, Trash2, Scissors, ShoppingCart } from 'lucide-react';
+import { useState, useMemo, useEffect, useRef } from 'react';
+import { PlusCircle, Trash2, Scissors, ShoppingCart, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -15,10 +15,11 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { BlurredDialog, BlurredDialogContent, BlurredDialogDescription, BlurredDialogFooter, BlurredDialogHeader, BlurredDialogTitle, BlurredDialogTrigger } from '@/components/ui/blurred-dialog';
 import { Label } from '@/components/ui/label';
 import Image from 'next/image';
-import { PaymentDialog } from '@/components/payment-dialog';
+import { PaymentDialog, type BillData } from '@/components/payment-dialog';
 import type { OrderItem } from '@/app/page';
 import type { Product } from '@/lib/products';
 import { useAppSettings } from '@/context/app-settings-context';
+import { SurgicalSetPrintView } from '@/components/surgical-set-print-view';
 
 
 type SurgicalItem = {
@@ -67,6 +68,32 @@ export default function SurgicalSetsPage() {
   const [discountPercentage, setDiscountPercentage] = useState(0);
   const [isPaymentDialogOpen, setPaymentDialogOpen] = useState(false);
   const { settings, isLoaded } = useAppSettings();
+
+  const [billToPrint, setBillToPrint] = useState<BillData | null>(null);
+  const printBillRef = useRef<HTMLDivElement>(null);
+  
+  const [setToPrint, setSetToPrint] = useState<SurgicalSet | null>(null);
+  const printSetRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (billToPrint) {
+      const timer = setTimeout(() => {
+        window.print();
+        setBillToPrint(null); // Clear after printing
+      }, 500); // Delay to ensure content is rendered
+      return () => clearTimeout(timer);
+    }
+  }, [billToPrint]);
+
+  useEffect(() => {
+    if (setToPrint) {
+      const timer = setTimeout(() => {
+        window.print();
+        setSetToPrint(null);
+      }, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [setToPrint]);
   
   const handleItemInputChange = (setId: string, field: 'name' | 'price', value: string) => {
     setNewItemDetails(prev => ({ ...prev, [setId]: {...(prev[setId] || {name: '', price: ''}), [field]: value } }));
@@ -111,6 +138,10 @@ export default function SurgicalSetsPage() {
   const handleDeleteSet = (setId: string) => {
     setSets(prev => prev.filter(set => set.id !== setId));
     toast({ title: "Set Deleted", description: "The surgical set has been removed." });
+  }
+  
+  const handlePrintSet = (set: SurgicalSet) => {
+      setSetToPrint(set);
   }
 
   const calculateTotal = (items: SurgicalItem[]) => {
@@ -266,7 +297,12 @@ export default function SurgicalSetsPage() {
                                 </AlertDialogFooter>
                             </AlertDialogContent>
                         </AlertDialog>
-                        <Button onClick={() => addToOrder(set)}><ShoppingCart className="mr-2 h-4 w-4" /> Add to Order</Button>
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" size="sm" onClick={() => handlePrintSet(set)}>
+                                <Printer className="mr-2 h-4 w-4"/> Print
+                            </Button>
+                            <Button onClick={() => addToOrder(set)}><ShoppingCart className="mr-2 h-4 w-4" /> Add to Order</Button>
+                        </div>
                     </div>
                   </div>
                 </AccordionContent>
@@ -336,6 +372,16 @@ export default function SurgicalSetsPage() {
           )}
         </Card>
     </div>
+
+    <div className="print-only-content">
+        <div ref={printBillRef}>
+          {billToPrint && <BillView {...billToPrint} />}
+        </div>
+        <div ref={printSetRef}>
+            {setToPrint && <SurgicalSetPrintView set={setToPrint} billSettings={settings.general} />}
+        </div>
+    </div>
+
      <PaymentDialog
         isOpen={isPaymentDialogOpen}
         onOpenChange={setPaymentDialogOpen}
@@ -343,7 +389,7 @@ export default function SurgicalSetsPage() {
         discount={discountAmount}
         order={order}
         onPaymentSuccess={handlePaymentSuccess}
-        onPrintRequest={() => {}}
+        onPrintRequest={setBillToPrint}
       />
     </>
   );
