@@ -20,6 +20,7 @@ import type { OrderItem } from '@/app/page';
 import type { Product } from '@/lib/products';
 import { useAppSettings } from '@/context/app-settings-context';
 import { SurgicalSetPrintView } from '@/components/surgical-set-print-view';
+import { BillView } from '@/components/bill-view';
 
 
 type SurgicalItem = {
