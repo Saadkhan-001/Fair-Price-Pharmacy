@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { BarChart3, Grid3x3, PanelLeft, Settings, Users, Pill, Truck, Boxes, ClipboardList, Undo2, FileSpreadsheet, CreditCard, Upload, Download, Scissors } from 'lucide-react';
+import { BarChart3, Grid3x3, PanelLeft, Settings, Users, Pill, Truck, Boxes, ClipboardList, Undo2, FileSpreadsheet, CreditCard, Upload, Download, Scissors, Trash2 } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
@@ -23,6 +23,7 @@ import { useAppSettings } from '@/context/app-settings-context';
 import { AccessKeyDialog } from './access-key-dialog';
 import { ExportDataDialog } from './export-data-dialog';
 import { useToast } from '@/hooks/use-toast';
+import { ClearDataDialog } from './clear-data-dialog';
 
 
 export function AppSidebar() {
@@ -31,6 +32,7 @@ export function AppSidebar() {
   const { settings, loadAllSettings } = useAppSettings();
   const [isAccessDialogOpen, setAccessDialogOpen] = useState(false);
   const [isExportDialogOpen, setExportDialogOpen] = useState(false);
+  const [isClearDataOpen, setClearDataOpen] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
 
@@ -138,6 +140,16 @@ export function AppSidebar() {
                           <Download className="size-4" />
                           <span className="group-data-[collapsible=icon]:hidden">Export</span>
                       </SidebarMenuButton>
+                       <SidebarMenuButton
+                        onClick={() => setClearDataOpen(true)}
+                        tooltip={{ children: 'Clear Old Data' }}
+                        className="flex-1 justify-center !p-2"
+                        variant="destructive"
+                        size="sm"
+                      >
+                          <Trash2 className="size-4" />
+                          <span className="group-data-[collapsible=icon]:hidden">Clear</span>
+                      </SidebarMenuButton>
                   </div>
               </SidebarMenuItem>
               <SidebarSeparator className="my-2" />
@@ -163,6 +175,10 @@ export function AppSidebar() {
       <ExportDataDialog
         isOpen={isExportDialogOpen}
         onOpenChange={setExportDialogOpen}
+      />
+       <ClearDataDialog
+        isOpen={isClearDataOpen}
+        onOpenChange={setClearDataOpen}
       />
     </>
   );

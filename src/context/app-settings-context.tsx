@@ -4,6 +4,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { products as initialProducts, type Product } from '@/lib/products';
 import type { OrderItem } from '@/app/page';
+import { differenceInWeeks, parseISO } from 'date-fns';
 
 export interface SehatCardPatientInfo {
   name: string;
@@ -84,6 +85,22 @@ export type WholesaleRecord = {
     date: string; // YYYY-MM-DD
 };
 
+export type ReceivedStock = {
+  id: string;
+  medicine: string;
+  quantity: number;
+  price: number;
+};
+
+export type DistributionRecord = {
+  id: string;
+  distributor: string;
+  date: string;
+  phone: string;
+  distributedBy: string;
+  items: ReceivedStock[];
+};
+
 export type InvoiceRecord = {
     id: string;
     customerName: string;
@@ -110,6 +127,7 @@ export interface AppSettings {
   returns: ReturnRecord[];
   sehatCardRecords: SehatCardRecord[];
   wholesaleRecords: WholesaleRecord[];
+  distributionRecords: DistributionRecord[];
   invoices: InvoiceRecord[];
 }
 
@@ -184,6 +202,19 @@ Contact us for any discrepancies within 24 hours.`,
         date: new Date(new Date().setDate(new Date().getDate() - 2)).toISOString().split('T')[0],
     },
   ],
+  distributionRecords: [
+    {
+      id: 'DIST-001',
+      distributor: 'PharmaDistribute Inc.',
+      date: new Date().toISOString().split('T')[0],
+      phone: '+92 301 1112222',
+      distributedBy: 'Mr. Ahmed',
+      items: [
+        { id: 'item-1', medicine: 'Panadol', quantity: 100, price: 70 },
+        { id: 'item-2', medicine: 'Disprin', quantity: 50, price: 45 },
+      ],
+    },
+  ],
   invoices: [],
 };
 
@@ -193,11 +224,13 @@ interface AppSettingsContextType {
     setSettings: (newSettings: Partial<Omit<AppSettings, 'general' | 'sehatCard' | 'wholesale' | 'inventory' | 'sales' | 'sehatCardRecords' | 'returns'>>) => void;
     updateTemplateSettings: (template: 'general' | 'sehatCard' | 'wholesale', newTemplateSettings: Partial<BillSettings>) => void;
     updateInventory: (updatedProducts: Product[]) => void;
+    updateDistributionRecords: (updatedRecords: DistributionRecord[]) => void;
     addSaleRecord: (sale: Omit<SalesRecord, 'id'>) => void;
     deleteSalesRecords: (ids: string[]) => void;
     addReturnRecord: (record: Omit<ReturnRecord, 'id'>, originalSale: SalesRecord, refundedAmount: number) => void;
     isLoaded: boolean;
     loadAllSettings: (newSettings: AppSettings) => void;
+    clearOldData: () => void;
     addInvoice: (invoice: InvoiceRecord) => void;
 }
 
@@ -223,6 +256,7 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
           returns: parsedSettings.returns || defaultSettings.returns,
           sehatCardRecords: parsedSettings.sehatCardRecords || defaultSettings.sehatCardRecords,
           wholesaleRecords: parsedSettings.wholesaleRecords || defaultSettings.wholesaleRecords,
+          distributionRecords: parsedSettings.distributionRecords || defaultSettings.distributionRecords,
           invoices: parsedSettings.invoices || defaultSettings.invoices,
         };
         setSettingsState(mergedSettings);
@@ -257,6 +291,7 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
         returns: newSettings.returns || defaultSettings.returns,
         sehatCardRecords: newSettings.sehatCardRecords || defaultSettings.sehatCardRecords,
         wholesaleRecords: newSettings.wholesaleRecords || defaultSettings.wholesaleRecords,
+        distributionRecords: newSettings.distributionRecords || defaultSettings.distributionRecords,
         invoices: newSettings.invoices || defaultSettings.invoices,
       };
     persistSettings(mergedSettings);
@@ -292,6 +327,14 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
     });
   };
   
+  const updateDistributionRecords = (updatedRecords: DistributionRecord[]) => {
+    setSettingsState(prevSettings => {
+        const updatedSettings = { ...prevSettings, distributionRecords: updatedRecords };
+        persistSettings(updatedSettings);
+        return updatedSettings;
+    });
+  };
+
   const addSaleRecord = (sale: Omit<SalesRecord, 'id'>) => {
     setSettingsState(prevSettings => {
       const newSaleRecord: SalesRecord = {
@@ -352,6 +395,32 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
         return updatedSettings;
     });
   };
+
+  const clearOldData = () => {
+    setSettingsState(prevSettings => {
+        const now = new Date();
+        const oneWeekAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
+
+        const filterByDate = (record: { date?: string; billDate?: string; }) => {
+            const recordDateStr = record.date || record.billDate;
+            if (!recordDateStr) return true; // Keep records without a date
+            const recordDate = parseISO(recordDateStr);
+            return recordDate >= oneWeekAgo;
+        };
+
+        const updatedSettings = {
+            ...prevSettings,
+            sales: prevSettings.sales.filter(filterByDate),
+            returns: prevSettings.returns.filter(filterByDate),
+            sehatCardRecords: prevSettings.sehatCardRecords.filter(filterByDate),
+            wholesaleRecords: prevSettings.wholesaleRecords.filter(filterByDate),
+            distributionRecords: prevSettings.distributionRecords.filter(filterByDate),
+        };
+
+        persistSettings(updatedSettings);
+        return updatedSettings;
+    });
+  };
   
    const addInvoice = (invoice: InvoiceRecord) => {
     setSettingsState(prevSettings => {
@@ -369,11 +438,13 @@ export const AppSettingsProvider = ({ children }: { children: ReactNode }) => {
     setSettings,
     updateTemplateSettings,
     updateInventory,
+    updateDistributionRecords,
     addSaleRecord,
     deleteSalesRecords,
     addReturnRecord,
     isLoaded,
     loadAllSettings,
+    clearOldData,
     addInvoice
   };
 

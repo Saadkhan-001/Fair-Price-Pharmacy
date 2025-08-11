@@ -30,42 +30,12 @@ import {
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { format } from 'date-fns';
-
-type ReceivedStock = {
-  id: string;
-  medicine: string;
-  quantity: number;
-  price: number;
-};
-
-type DistributionRecord = {
-  id: string;
-  distributor: string;
-  date: string;
-  phone: string;
-  distributedBy: string;
-  items: ReceivedStock[];
-};
-
-const initialRecords: DistributionRecord[] = [
-  {
-    id: 'DIST-001',
-    distributor: 'PharmaDistribute Inc.',
-    date: new Date().toISOString().split('T')[0],
-    phone: '+92 301 1112222',
-    distributedBy: 'Mr. Ahmed',
-    items: [
-      { id: 'item-1', medicine: 'Panadol', quantity: 100, price: 70 },
-      { id: 'item-2', medicine: 'Disprin', quantity: 50, price: 45 },
-    ],
-  },
-];
+import type { DistributionRecord, ReceivedStock } from '@/context/app-settings-context';
 
 
 export default function ReceivingPage() {
-  const [records, setRecords] = useState<DistributionRecord[]>(initialRecords);
+  const { settings, updateDistributionRecords } = useAppSettings();
   const { toast } = useToast();
-  const { settings } = useAppSettings();
 
   const handleExportPdf = async () => {
     const doc = new jsPDF();
@@ -77,10 +47,10 @@ export default function ReceivingPage() {
       try {
         const response = await fetch(settings.general.logoUrl);
         const blob = await response.blob();
-        const reader = new FileReader();
         logoData = await new Promise((resolve) => {
           reader.onload = () => resolve(reader.result as string);
           reader.onerror = () => resolve(null); // Fail gracefully
+          const reader = new FileReader();
           reader.readAsDataURL(blob);
         });
       } catch (e) {
@@ -89,14 +59,16 @@ export default function ReceivingPage() {
     }
     
     // Add branding header only once at the beginning
-    if (logoData) {
-        doc.addImage(logoData, 'PNG', 15, 10, 20, 20);
+    if (settings.distributionRecords.length > 0) {
+        if (logoData) {
+            doc.addImage(logoData, 'PNG', 15, 10, 20, 20);
+        }
+        doc.setFontSize(20).text(settings.general.storeName, logoData ? 40 : 15, 18);
+        doc.setFontSize(10).text(settings.general.address, logoData ? 40 : 15, 24);
+        doc.setFontSize(10).text(settings.general.phone, logoData ? 40 : 15, 29);
     }
-    doc.setFontSize(20).text(settings.general.storeName, logoData ? 40 : 15, 18);
-    doc.setFontSize(10).text(settings.general.address, logoData ? 40 : 15, 24);
-    doc.setFontSize(10).text(settings.general.phone, logoData ? 40 : 15, 29);
 
-    for (const record of records) {
+    for (const record of settings.distributionRecords) {
       if (!isFirstPage) {
         doc.addPage();
       }
@@ -156,7 +128,8 @@ export default function ReceivingPage() {
   };
 
   const handleDeleteRecord = (recordId: string) => {
-    setRecords(prevRecords => prevRecords.filter(record => record.id !== recordId));
+    const updatedRecords = settings.distributionRecords.filter(record => record.id !== recordId);
+    updateDistributionRecords(updatedRecords);
     toast({
         title: "Record Deleted",
         description: `Record ${recordId} has been successfully deleted.`,
@@ -164,27 +137,26 @@ export default function ReceivingPage() {
   };
 
   const handleInputChange = (recordId: string, itemId: string, field: 'medicine' | 'quantity' | 'price', value: string) => {
-    setRecords(prevRecords =>
-      prevRecords.map(record => {
-        if (record.id === recordId) {
-          return {
-            ...record,
-            items: record.items.map(item => {
-              if (item.id === itemId) {
-                const isNumeric = ['quantity', 'price'].includes(field);
-                return { ...item, [field]: isNumeric ? parseFloat(value) || 0 : value };
-              }
-              return item;
-            }),
-          };
-        }
-        return record;
-      })
-    );
+    const updatedRecords = settings.distributionRecords.map(record => {
+      if (record.id === recordId) {
+        return {
+          ...record,
+          items: record.items.map(item => {
+            if (item.id === itemId) {
+              const isNumeric = ['quantity', 'price'].includes(field);
+              return { ...item, [field]: isNumeric ? parseFloat(value) || 0 : value };
+            }
+            return item;
+          }),
+        };
+      }
+      return record;
+    });
+    updateDistributionRecords(updatedRecords);
   };
   
   const handleAddNewRecord = () => {
-    const newRecordId = `DIST-${String(records.length + 1).padStart(3, '0')}`;
+    const newRecordId = `DIST-${String(settings.distributionRecords.length + 1).padStart(3, '0')}`;
     const newRecord: DistributionRecord = {
         id: newRecordId,
         distributor: 'New Distributor',
@@ -193,36 +165,34 @@ export default function ReceivingPage() {
         distributedBy: '',
         items: [{ id: `item-${Date.now()}`, medicine: 'New Medicine', quantity: 0, price: 0 }]
     };
-    setRecords(prev => [newRecord, ...prev]);
+    updateDistributionRecords([newRecord, ...settings.distributionRecords]);
   };
 
   const handleAddItem = (recordId: string) => {
-    setRecords(prevRecords => 
-        prevRecords.map(record => {
-            if (record.id === recordId) {
-                const newItem: ReceivedStock = {
-                    id: `item-${Date.now()}`,
-                    medicine: 'New Item',
-                    quantity: 1,
-                    price: 0,
-                };
-                return { ...record, items: [...record.items, newItem] };
-            }
-            return record;
-        })
-    );
+    const updatedRecords = settings.distributionRecords.map(record => {
+        if (record.id === recordId) {
+            const newItem: ReceivedStock = {
+                id: `item-${Date.now()}`,
+                medicine: 'New Item',
+                quantity: 1,
+                price: 0,
+            };
+            return { ...record, items: [...record.items, newItem] };
+        }
+        return record;
+    });
+    updateDistributionRecords(updatedRecords);
   };
 
   const handleRemoveItem = (recordId: string, itemId: string) => {
-    setRecords(prevRecords => 
-        prevRecords.map(record => {
-            if (record.id === recordId) {
-                const newItems = record.items.filter(item => item.id !== itemId);
-                return { ...record, items: newItems };
-            }
-            return record;
-        })
-    );
+    const updatedRecords = settings.distributionRecords.map(record => {
+        if (record.id === recordId) {
+            const newItems = record.items.filter(item => item.id !== itemId);
+            return { ...record, items: newItems };
+        }
+        return record;
+    });
+    updateDistributionRecords(updatedRecords);
   };
 
   const handleImport = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -297,7 +267,7 @@ export default function ReceivingPage() {
       </div>
       
       <div className="space-y-6 printable-area">
-      {records.map(record => {
+      {settings.distributionRecords.map(record => {
         const totalBill = record.items.reduce((acc, item) => acc + item.price * item.quantity, 0);
         return (
           <div key={record.id} className="printable-card break-inside-avoid">
