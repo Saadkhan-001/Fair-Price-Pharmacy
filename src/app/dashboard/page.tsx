@@ -1,58 +1,103 @@
 
 'use client';
 
-import { Bar, BarChart, CartesianGrid, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Line, LineChart } from 'recharts';
+import { useMemo } from 'react';
+import { Bar, BarChart, CartesianGrid, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Line, LineChart, Legend } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
 import type { ChartConfig } from '@/components/ui/chart';
-
-const salesData = [
-  { month: 'January', sales: 2200000 },
-  { month: 'February', sales: 1900000 },
-  { month: 'March', sales: 2500000 },
-  { month: 'April', sales: 2350000 },
-  { month: 'May', sales: 2800000 },
-  { month: 'June', sales: 2650000 },
-];
-
-const salesChartConfig = {
-  sales: {
-    label: 'Sales (PKR)',
-    color: 'hsl(var(--primary))',
-  },
-} satisfies ChartConfig;
-
-const topProductsData = [
-  { name: 'Panadol', sales: 250, fill: 'hsl(var(--chart-1))' },
-  { name: 'Disprin', sales: 198, fill: 'hsl(var(--chart-2))' },
-  { name: 'Cofcol', sales: 150, fill: 'hsl(var(--chart-3))' },
-  { name: 'Sanitizer', sales: 125, fill: 'hsl(var(--chart-4))' },
-  { name: 'Band-Aids', sales: 110, fill: 'hsl(var(--chart-5))' },
-];
-
-const topProductsChartConfig = {
-  sales: {
-    label: 'Units Sold',
-  },
-  ...Object.fromEntries(topProductsData.map(p => [p.name, {label: p.name, color: p.fill}]))
-} satisfies ChartConfig;
-
-
-const salesByCategoryData = [
-  { name: 'Prescription', value: 550, fill: 'hsl(var(--chart-1))' },
-  { name: 'OTC', value: 350, fill: 'hsl(var(--chart-2))' },
-  { name: 'Personal Care', value: 250, fill: 'hsl(var(--chart-3))' },
-  { name: 'First Aid', value: 150, fill: 'hsl(var(--chart-4))' },
-];
-
-const salesByCategoryChartConfig = {
-  sales: {
-    label: 'Sales',
-  },
-  ...Object.fromEntries(salesByCategoryData.map(p => [p.name, {label: p.name, color: p.fill}]))
-} satisfies ChartConfig;
+import { useAppSettings } from '@/context/app-settings-context';
+import { format, parseISO, startOfMonth, endOfMonth } from 'date-fns';
 
 export default function DashboardPage() {
+  const { settings } = useAppSettings();
+
+  const dashboardData = useMemo(() => {
+    const sales = settings.sales || [];
+    const inventory = settings.inventory || [];
+    
+    // --- Card Metrics ---
+    const totalRevenue = sales.reduce((acc, sale) => acc + sale.totalAmount, 0);
+    const totalSales = sales.length;
+    const totalItemsSold = sales.reduce((acc, sale) => acc + sale.items.reduce((itemAcc, item) => itemAcc + item.quantity, 0), 0);
+    const averageSaleValue = totalSales > 0 ? totalRevenue / totalSales : 0;
+    
+    // --- Sales Overview (Line Chart) ---
+    const monthlySales: { [key: string]: number } = {};
+    sales.forEach(sale => {
+      const month = format(parseISO(sale.date), 'yyyy-MM');
+      monthlySales[month] = (monthlySales[month] || 0) + sale.totalAmount;
+    });
+
+    const salesChartData = Object.keys(monthlySales)
+      .sort()
+      .map(month => ({
+        month: format(new Date(month), 'MMM yyyy'),
+        sales: monthlySales[month],
+      }));
+
+    // --- Top Selling Products (Bar Chart) ---
+    const productSales: { [key: string]: { name: string, unitsSold: number, product: any } } = {};
+    sales.forEach(sale => {
+      sale.items.forEach(item => {
+        if (!productSales[item.id]) {
+          const product = inventory.find(p => p.id === item.id);
+          productSales[item.id] = { name: item.name, unitsSold: 0, product };
+        }
+        productSales[item.id].unitsSold += item.quantity;
+      });
+    });
+
+    const topProductsData = Object.values(productSales)
+      .sort((a, b) => b.unitsSold - a.unitsSold)
+      .slice(0, 5)
+      .map((p, i) => ({
+          name: p.name,
+          sales: p.unitsSold,
+          fill: `hsl(var(--chart-${i + 1}))`
+      }));
+
+    // --- Sales By Category (Pie Chart) ---
+    const categorySales: { [key: string]: number } = {};
+    sales.forEach(sale => {
+        sale.items.forEach(item => {
+            const category = item.category || 'Uncategorized';
+            categorySales[category] = (categorySales[category] || 0) + (item.price * item.quantity);
+        });
+    });
+
+    const salesByCategoryData = Object.keys(categorySales).map((name, i) => ({
+        name,
+        value: categorySales[name],
+        fill: `hsl(var(--chart-${i + 1}))`
+    }));
+
+    return {
+      totalRevenue,
+      totalSales,
+      totalItemsSold,
+      averageSaleValue,
+      salesChartData,
+      topProductsData,
+      salesByCategoryData
+    };
+  }, [settings.sales, settings.inventory]);
+
+  const salesChartConfig = {
+    sales: { label: 'Sales (PKR)', color: 'hsl(var(--primary))' },
+  } satisfies ChartConfig;
+
+  const topProductsChartConfig = {
+    sales: { label: 'Units Sold' },
+    ...Object.fromEntries(dashboardData.topProductsData.map(p => [p.name, {label: p.name, color: p.fill}]))
+  } satisfies ChartConfig;
+
+  const salesByCategoryChartConfig = {
+    sales: { label: 'Sales' },
+    ...Object.fromEntries(dashboardData.salesByCategoryData.map(p => [p.name, {label: p.name, color: p.fill}]))
+  } satisfies ChartConfig;
+
+
   return (
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
        <div className="flex items-center justify-between space-y-2">
@@ -65,18 +110,16 @@ export default function DashboardPage() {
             <span className="text-sm text-muted-foreground">PKR</span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">15,432,190</div>
-            <p className="text-xs text-muted-foreground">+15.2% from last month</p>
+            <div className="text-2xl font-bold">{dashboardData.totalRevenue.toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Prescriptions Filled</CardTitle>
+            <CardTitle className="text-sm font-medium">Total Sales</CardTitle>
             <span className="text-sm text-muted-foreground">#</span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">+1890</div>
-            <p className="text-xs text-muted-foreground">+12.5% from last month</p>
+            <div className="text-2xl font-bold">+{dashboardData.totalSales}</div>
           </CardContent>
         </Card>
         <Card>
@@ -85,18 +128,16 @@ export default function DashboardPage() {
             <span className="text-sm text-muted-foreground">PKR</span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">4,120</div>
-            <p className="text-xs text-muted-foreground">+3.1% from last month</p>
+            <div className="text-2xl font-bold">{dashboardData.averageSaleValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">New Customers</CardTitle>
-            <span className="text-sm text-muted-foreground">#</span>
+            <CardTitle className="text-sm font-medium">Total Items Sold</CardTitle>
+            <span className="text-sm text-muted-foreground">Units</span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">+345</div>
-            <p className="text-xs text-muted-foreground">+15 since last hour</p>
+            <div className="text-2xl font-bold">+{dashboardData.totalItemsSold}</div>
           </CardContent>
         </Card>
       </div>
@@ -108,10 +149,10 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent className="pl-2">
             <ChartContainer config={salesChartConfig} className="h-[350px] w-full">
-              <LineChart data={salesData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
+              <LineChart data={dashboardData.salesChartData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} />
-                <YAxis />
+                <YAxis tickFormatter={(value) => `PKR ${value / 1000}k`} />
                 <Tooltip content={<ChartTooltipContent />} />
                 <Line type="monotone" dataKey="sales" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} />
               </LineChart>
@@ -121,11 +162,11 @@ export default function DashboardPage() {
 
         <Card className="col-span-4 lg:col-span-3">
           <CardHeader>
-            <CardTitle>Top Selling Medicines</CardTitle>
+            <CardTitle>Top Selling Products</CardTitle>
           </CardHeader>
           <CardContent>
              <ChartContainer config={topProductsChartConfig} className="h-[350px] w-full">
-                <BarChart data={topProductsData} layout="vertical" margin={{ left: 10, right: 30 }}>
+                <BarChart data={dashboardData.topProductsData} layout="vertical" margin={{ left: 10, right: 30 }}>
                     <CartesianGrid horizontal={false} />
                     <YAxis dataKey="name" type="category" tickLine={false} axisLine={false} tickMargin={8} width={80} />
                     <XAxis dataKey="sales" type="number" hide />
@@ -144,7 +185,8 @@ export default function DashboardPage() {
             <ChartContainer config={salesByCategoryChartConfig} className="h-[350px] w-full">
                 <PieChart>
                     <Tooltip content={<ChartTooltipContent hideLabel />} />
-                    <Pie data={salesByCategoryData} dataKey="value" nameKey="name" innerRadius={80} outerRadius={120} />
+                    <Legend content={<ChartLegendContent nameKey="name" />} />
+                    <Pie data={dashboardData.salesByCategoryData} dataKey="value" nameKey="name" innerRadius={80} outerRadius={120} />
                 </PieChart>
              </ChartContainer>
           </CardContent>
