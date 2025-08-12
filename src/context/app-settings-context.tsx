@@ -175,47 +175,12 @@ Contact us for any discrepancies within 24 hours.`,
   orderNumberPrefix: 'FPP',
   nextVisitId: 1,
   visitIdPrefix: 'V',
-  inventory: initialProducts,
+  inventory: [],
   sales: [],
   returns: [],
-  sehatCardRecords: [
-    {
-        name: 'Ahmad Wali',
-        phoneNumber: '0300-1112233',
-        cnicNumber: '17301-1234567-1',
-        block: 'A',
-        sehatCardNumber: 'SC-1001',
-        billNumber: 'FPP-101',
-        billAmount: 4500.00,
-        billDate: '2024-05-28',
-        medicines: [{ name: 'Panadol 500mg', price: 2500 }, { name: 'Cofcol Syrup', price: 2000 }]
-    },
-  ],
-  wholesaleRecords: [
-    {
-        medicines: "Panadol, Disprin",
-        units: 200,
-        totalAmount: 15000,
-        paidAmount: 10000,
-        billNumber: "W-001",
-        receivedBy: "Ali Raza",
-        billedTo: "Al-Shifa Medical",
-        date: new Date(new Date().setDate(new Date().getDate() - 2)).toISOString().split('T')[0],
-    },
-  ],
-  distributionRecords: [
-    {
-      id: 'DIST-001',
-      distributor: 'PharmaDistribute Inc.',
-      date: new Date().toISOString().split('T')[0],
-      phone: '+92 301 1112222',
-      distributedBy: 'Mr. Ahmed',
-      items: [
-        { id: 'item-1', medicine: 'Panadol', quantity: 100, price: 70 },
-        { id: 'item-2', medicine: 'Disprin', quantity: 50, price: 45 },
-      ],
-    },
-  ],
+  sehatCardRecords: [],
+  wholesaleRecords: [],
+  distributionRecords: [],
   invoices: [],
 };
 
@@ -484,3 +449,4 @@ export const useAppSettings = (): AppSettingsContextType => {
   }
   return context;
 };
+
