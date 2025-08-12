@@ -1,30 +1,54 @@
 
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, Line, LineChart, Legend } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartLegend, ChartLegendContent } from '@/components/ui/chart';
 import type { ChartConfig } from '@/components/ui/chart';
 import { useAppSettings } from '@/context/app-settings-context';
-import { format, parseISO, startOfMonth, endOfMonth } from 'date-fns';
+import { format, parseISO, subDays, startOfToday, endOfToday, startOfYesterday, endOfYesterday } from 'date-fns';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import type { SalesRecord } from '@/context/app-settings-context';
+
+type FilterType = 'today' | 'yesterday' | 'week' | 'month' | 'lifetime';
 
 export default function DashboardPage() {
   const { settings } = useAppSettings();
+  const [filter, setFilter] = useState<FilterType>('lifetime');
 
   const dashboardData = useMemo(() => {
-    const sales = settings.sales || [];
+    const allSales = settings.sales || [];
     const inventory = settings.inventory || [];
     
+    const filteredSales = allSales.filter(sale => {
+        const saleDate = parseISO(sale.date);
+        const now = new Date();
+        switch (filter) {
+            case 'today':
+                return saleDate >= startOfToday() && saleDate <= endOfToday();
+            case 'yesterday':
+                 return saleDate >= startOfYesterday() && saleDate <= endOfYesterday();
+            case 'week':
+                return saleDate >= subDays(now, 7);
+            case 'month':
+                return saleDate >= subDays(now, 30);
+            case 'lifetime':
+            default:
+                return true;
+        }
+    });
+
     // --- Card Metrics ---
-    const totalRevenue = sales.reduce((acc, sale) => acc + sale.totalAmount, 0);
-    const totalSales = sales.length;
-    const totalItemsSold = sales.reduce((acc, sale) => acc + sale.items.reduce((itemAcc, item) => itemAcc + item.quantity, 0), 0);
+    const totalRevenue = filteredSales.reduce((acc, sale) => acc + sale.totalAmount, 0);
+    const totalSales = filteredSales.length;
+    const totalItemsSold = filteredSales.reduce((acc, sale) => acc + sale.items.reduce((itemAcc, item) => itemAcc + item.quantity, 0), 0);
     const averageSaleValue = totalSales > 0 ? totalRevenue / totalSales : 0;
     
     // --- Sales Overview (Line Chart) ---
+    // This chart will always show lifetime monthly sales for context, regardless of filter
     const monthlySales: { [key: string]: number } = {};
-    sales.forEach(sale => {
+    allSales.forEach(sale => {
       const month = format(parseISO(sale.date), 'yyyy-MM');
       monthlySales[month] = (monthlySales[month] || 0) + sale.totalAmount;
     });
@@ -38,7 +62,7 @@ export default function DashboardPage() {
 
     // --- Top Selling Products (Bar Chart) ---
     const productSales: { [key: string]: { name: string, unitsSold: number, product: any } } = {};
-    sales.forEach(sale => {
+    filteredSales.forEach(sale => {
       sale.items.forEach(item => {
         if (!productSales[item.id]) {
           const product = inventory.find(p => p.id === item.id);
@@ -59,7 +83,7 @@ export default function DashboardPage() {
 
     // --- Sales By Category (Pie Chart) ---
     const categorySales: { [key: string]: number } = {};
-    sales.forEach(sale => {
+    filteredSales.forEach(sale => {
         sale.items.forEach(item => {
             const category = item.category || 'Uncategorized';
             categorySales[category] = (categorySales[category] || 0) + (item.price * item.quantity);
@@ -81,7 +105,7 @@ export default function DashboardPage() {
       topProductsData,
       salesByCategoryData
     };
-  }, [settings.sales, settings.inventory]);
+  }, [settings.sales, settings.inventory, filter]);
 
   const salesChartConfig = {
     sales: { label: 'Sales (PKR)', color: 'hsl(var(--primary))' },
@@ -102,6 +126,15 @@ export default function DashboardPage() {
     <div className="flex-1 space-y-4 p-4 md:p-8 pt-6">
        <div className="flex items-center justify-between space-y-2">
           <h2 className="text-3xl font-bold tracking-tight">Dashboard</h2>
+          <Tabs value={filter} onValueChange={(value) => setFilter(value as FilterType)}>
+            <TabsList>
+                <TabsTrigger value="today">Today</TabsTrigger>
+                <TabsTrigger value="yesterday">Yesterday</TabsTrigger>
+                <TabsTrigger value="week">7 Days</TabsTrigger>
+                <TabsTrigger value="month">30 Days</TabsTrigger>
+                <TabsTrigger value="lifetime">All Time</TabsTrigger>
+            </TabsList>
+          </Tabs>
         </div>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
@@ -145,7 +178,7 @@ export default function DashboardPage() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
         <Card className="col-span-4">
           <CardHeader>
-            <CardTitle>Sales Overview</CardTitle>
+            <CardTitle>Sales Overview (All Time)</CardTitle>
           </CardHeader>
           <CardContent className="pl-2">
             <ChartContainer config={salesChartConfig} className="h-[350px] w-full">
